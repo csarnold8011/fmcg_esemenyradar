@@ -87,7 +87,7 @@ textarea{min-height:80px;resize:vertical}
 .spin{display:inline-block;width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){.spin{animation:none}}
-.filters{display:grid;grid-template-columns:minmax(220px,1.2fr) minmax(160px,.8fr) minmax(160px,.8fr) minmax(200px,1.2fr);gap:12px;align-items:end}
+.filters{display:grid;grid-template-columns:minmax(260px,1.4fr) minmax(200px,1fr) minmax(150px,.7fr) minmax(130px,.6fr) minmax(180px,1fr);gap:12px;align-items:end}
 @media (max-width:900px){.filters{grid-template-columns:1fr 1fr}}
 .empty{color:var(--muted);font-size:15px}
 .tablewrap{overflow-x:auto} table{border-collapse:collapse;width:100%;font-size:13.5px}
@@ -194,6 +194,7 @@ th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertic
 
       <div class="card noprint" style="margin:14px 0">
         <div class="filters">
+          <div><label class="f" for="f-batch">Gyűjtési kör</label><select id="f-batch"></select></div>
           <div><label class="f" for="f-days">Megjelenés az elmúlt</label>
             <div class="range"><input id="f-days" type="range" min="1" max="30" value="30"><output id="f-days-o">30 nap</output></div></div>
           <div><label class="f" for="f-geo">Földrajz</label>
@@ -229,6 +230,7 @@ th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertic
               <div class="range"><input id="bf-days" type="range" min="1" max="30" value="30"><output id="bf-days-o">30 nap</output></div></div>
             <div><label class="f" for="bf-geo">Földrajz</label>
               <select id="bf-geo"><option value="MIND">Magyar és nemzetközi</option><option value="HU">Csak magyar</option><option value="INT">Csak nemzetközi</option></select></div>
+            <div><label class="f" for="bf-batch">Gyűjtési kör</label><select id="bf-batch"></select></div>
             <div><label class="f" for="b-model">Modell</label><select id="b-model"></select><div class="mhelp" id="b-model-h"></div></div>
           </div>
           <label class="f">Témakörök</label>
@@ -364,7 +366,7 @@ function enter(){
 
 function loadHome(){
   $('e-app').textContent = '';
-  return call('home').then(function(d){ S.home = d; initTopicControls(); renderRadar(); briefCount(); })
+  return call('home').then(function(d){ S.home = d; initTopicControls(); batchSelects(); renderRadar(); briefCount(); })
     .catch(function(e){ $('e-app').textContent = e.message; });
 }
 
@@ -375,6 +377,24 @@ function initTopicControls(){
   Array.prototype.forEach.call($('bf-topics').querySelectorAll('input'), function(i){ i.addEventListener('change', briefCount); });
   modelSelect('g-model', S.home.defaults.gather); modelSelect('g-oamodel', S.home.defaults.openalex); modelSelect('b-model', S.home.defaults.brief);
   $('g-oa-h').textContent = S.home.openalexReady ? '' : 'Az OpenAlex API-kulcs még nincs beállítva (Admin fül). Kulcs nélkül napi csak néhány lekérdezés engedélyezett.';
+}
+var GEO_S = { HU: 'magyar', INT: 'nemzetközi', MIND: 'magyar és nemzetközi' };
+function batchLabel(b){
+  var t = String(b.started || ''), when = huDate(t) + ' ' + t.slice(11, 16);
+  var what = b.legacy ? topicName(b.topics[0]) : (b.topics.length + ' témakör');
+  return when + ' · ' + b.days + ' nap · ' + (GEO_S[b.geo] || b.geo) + ' · ' + what + (b.focus ? ' · fókusz: ' + b.focus : '') + ' · ' + b.added + ' új';
+}
+function batchSelects(){
+  var bs = (S.home && S.home.batches) || [];
+  ['f-batch','bf-batch'].forEach(function(id){
+    var el = $(id), cur = el.value;
+    el.innerHTML = '<option value="">Mind (ömlesztve)</option>' + bs.map(function(b){ return '<option value="' + esc(b.id) + '">' + esc(batchLabel(b)) + '</option>'; }).join('');
+    if (cur && bs.some(function(b){ return b.id === cur; })) el.value = cur;
+  });
+  dayLock();
+}
+function dayLock(){
+  $('f-days').disabled = !!$('f-batch').value; $('bf-days').disabled = !!$('bf-batch').value;
 }
 function modelSelect(id, dflt){
   var el = $(id), ms = S.home.models || [];
@@ -389,6 +409,8 @@ function modelSelect(id, dflt){
   $(p[0]).addEventListener('input', function(){ $(p[1]).textContent = $(p[0]).value + ' nap'; if (p[0] === 'f-days') renderRadar(); if (p[0] === 'bf-days') briefCount(); });
 });
 ['f-geo','f-sig'].forEach(function(id){ $(id).addEventListener('change', renderRadar); });
+$('f-batch').addEventListener('change', function(){ dayLock(); renderRadar(); });
+$('bf-batch').addEventListener('change', function(){ dayLock(); briefCount(); });
 $('f-q').addEventListener('input', renderRadar);
 $('bf-geo').addEventListener('change', briefCount);
 $('b-reload').addEventListener('click', loadHome);
@@ -397,9 +419,10 @@ $('b-reload').addEventListener('click', loadHome);
 function filtered(){
   if (!S.home) return [];
   var from = shift(S.home.today, -Number($('f-days').value));
-  var geo = $('f-geo').value, sig = Number($('f-sig').value), q = $('f-q').value.trim().toLowerCase();
+  var geo = $('f-geo').value, sig = Number($('f-sig').value), q = $('f-q').value.trim().toLowerCase(), batch = $('f-batch').value;
   return S.home.events.filter(function(x){
-    if (x.published < from) return false;
+    if (batch) { if (x.batch_id !== batch) return false; }
+    else if (x.published < from) return false;
     if (geo === 'HU' && x.geo !== 'HU') return false;
     if (geo === 'INT' && x.geo === 'HU') return false;
     if (x.significance < sig) return false;
@@ -462,11 +485,11 @@ function story(x){
 /* ---------- CSV ---------- */
 $('b-csv').addEventListener('click', function(){
   var rows = filtered();
-  var head = ['event_id','datum','temakor_id','temakor','foldrajz','jelentoseg','hatas_irany','cim','osszefoglalo','miert_fontos','erintett_kor','begyuruzes','forras','forras_szint','url','tovabbi_forrasok','egyforrasu','teljes_szoveg'];
+  var head = ['event_id','datum','temakor_id','temakor','foldrajz','jelentoseg','hatas_irany','cim','osszefoglalo','miert_fontos','erintett_kor','begyuruzes','forras','forras_szint','url','tovabbi_forrasok','egyforrasu','teljes_szoveg','gyujtesi_kor'];
   function c(v){ v = String(v == null ? '' : v).replace(/\r?\n/g, ' '); return /[";]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
   var lines = [head.join(';')].concat(rows.map(function(x){
     return [x.event_id, x.published, x.topic, topicName(x.topic), x.geo, x.significance, x.direction, x.title, x.summary, x.why, x.segment, x.spillover,
-            x.source_name, x.tier, x.url, (x.extra_sources || []).map(function(s){ return s.url; }).join(' '), x.single_source ? 1 : 0, x.fulltext_ok ? 1 : 0].map(c).join(';');
+            x.source_name, x.tier, x.url, (x.extra_sources || []).map(function(s){ return s.url; }).join(' '), x.single_source ? 1 : 0, x.fulltext_ok ? 1 : 0, x.batch_id].map(c).join(';');
   }));
   var blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
@@ -479,7 +502,7 @@ $('b-gather').addEventListener('click', function(){
   var topics = Array.prototype.map.call($('g-topics').querySelectorAll('input:checked'), function(i){ return i.value; });
   if ($('g-oa').checked) topics.push('OA');
   if (!topics.length) { $('g-sum').innerHTML = '<span class="err">Jelölj be legalább egy témakört.</span>'; return; }
-  var args = { days: Number($('g-days').value), geo: $('g-geo').value, focus: $('g-focus').value.trim(), model: $('g-model').value, oamodel: $('g-oamodel').value };
+  var args = { days: Number($('g-days').value), geo: $('g-geo').value, focus: $('g-focus').value.trim(), model: $('g-model').value, oamodel: $('g-oamodel').value, batch: 'K' + Date.now() };
   var btn = $('b-gather'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Gyűjtés folyamatban';
   $('g-sum').textContent = '';
   $('g-prog').innerHTML = topics.map(function(t){ return '<li id="gp-' + t + '"><span class="st wait">Várakozik</span><span><b>' + esc(topicName(t)) + '</b> <span class="muted gp-msg"></span></span></li>'; }).join('');
@@ -496,8 +519,8 @@ $('b-gather').addEventListener('click', function(){
     var start = Date.now();
     setRow(t, 'run', '<span class="spin"></span>Keres', '');
     timers[t] = setInterval(function(){ setRow(t, 'run', '<span class="spin"></span>' + Math.round((Date.now() - start) / 1000) + ' mp'); }, 1000);
-    var req = t === 'OA' ? call('openalex', { days: args.days, focus: args.focus, model: args.oamodel })
-                         : call('gather', { topic: t, days: args.days, geo: args.geo, focus: args.focus, model: args.model });
+    var req = t === 'OA' ? call('openalex', { days: args.days, focus: args.focus, model: args.oamodel, batch: args.batch })
+                         : call('gather', { topic: t, days: args.days, geo: args.geo, focus: args.focus, model: args.model, batch: args.batch });
     req.then(function(r){
       clearInterval(timers[t]);
       total.added += r.added.length; total.rejected += r.rejected.length; total.cost += Number(r.cost_usd || 0);
@@ -515,7 +538,7 @@ $('b-gather').addEventListener('click', function(){
     $('g-sum').innerHTML = '<b>' + total.added + '</b> új esemény került a nyilvántartásba, <b>' + total.rejected + '</b> tétel kiszűrve' +
       (total.fail ? ', <span class="err">' + total.fail + ' témakör hibával állt le</span>' : '') +
       ' · összesen ' + Math.round((Date.now() - t0) / 1000) + ' mp · $' + total.cost.toFixed(3);
-    loadHome();
+    loadHome().then(function(){ if (total.added && S.home.batches.some(function(b){ return b.id === args.batch; })) { $('f-batch').value = args.batch; dayLock(); renderRadar(); } });
   }
   var n0 = Math.min(PARALLEL, queue.length);
   for (var i = 0; i < n0; i++) next();
@@ -524,14 +547,15 @@ function uniq(a){ return a.filter(function(x, i){ return a.indexOf(x) === i; });
 
 /* ---------- Briefing ---------- */
 function briefFilter(){
-  return { days: Number($('bf-days').value), geo: $('bf-geo').value,
+  return { days: Number($('bf-days').value), geo: $('bf-geo').value, batch: $('bf-batch').value,
            topics: Array.prototype.map.call($('bf-topics').querySelectorAll('input:checked'), function(i){ return i.value; }) };
 }
 function briefCount(){
   if (!S.home) return;
   var f = briefFilter(), from = shift(S.home.today, -f.days);
   var n = S.home.events.filter(function(x){
-    if (x.published < from || f.topics.indexOf(x.topic) < 0) return false;
+    if (f.topics.indexOf(x.topic) < 0) return false;
+    if (f.batch) { if (x.batch_id !== f.batch) return false; } else if (x.published < from) return false;
     if (f.geo === 'HU' && x.geo !== 'HU') return false;
     if (f.geo === 'INT' && x.geo === 'HU') return false;
     return true;
@@ -566,7 +590,7 @@ function renderBrief(r){
   function links(ns){ return (ns || []).map(function(n){ var s = src[n - 1]; return s ? '<a href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener" title="' + esc(s.title) + '">[' + n + ']</a>' : ''; }).join(' '); }
   var f = r.filter || {};
   var prof = '<div class="profile"><b>' + esc(r.role) + '</b> · ' + esc(r.company) + (r.profile_text ? ' · ' + esc(r.profile_text) : '') +
-    '<br>Az elmúlt ' + esc(f.days) + ' nap, ' + esc(f.geo === 'HU' ? 'magyar' : f.geo === 'INT' ? 'nemzetközi' : 'magyar és nemzetközi') + ' események' + (r.event_count ? ' (' + esc(r.event_count) + ' esemény)' : '') +
+    '<br>' + (f.batch ? 'Egy gyűjtési kör eseményei, ' : 'Az elmúlt ' + esc(f.days) + ' nap, ') + '' + esc(f.geo === 'HU' ? 'magyar' : f.geo === 'INT' ? 'nemzetközi' : 'magyar és nemzetközi') + ' események' + (r.event_count ? ' (' + esc(r.event_count) + ' esemény)' : '') +
     (r.created_at ? ' · ' + esc(huDate(r.created_at) + ' ' + String(r.created_at).slice(11, 16)) : '') + '</div>';
   var foot = '<p class="xs muted">' + esc(r.model || '') + (r.ms ? ' · ' + Math.round(r.ms / 1000) + ' mp' : '') + (r.cost_usd != null ? ' · $' + Number(r.cost_usd).toFixed(4) : '') + '</p>';
   if (!r.ok || !r.brief) return '<article class="card brief">' + prof + '<p class="err">' + (r.stop === 'max_tokens' ? 'A válasz a hosszkorlát miatt félbeszakadt. Próbáld újra szűkebb szűréssel.' : 'A válasz nem a várt szerkezetben érkezett, ezért szövegként látható.') + '</p>' +
