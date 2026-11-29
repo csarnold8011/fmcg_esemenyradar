@@ -104,6 +104,7 @@ th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertic
 .brief li{margin:3px 0}
 .hist div.h{padding:8px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .hist div.h:last-child{border-bottom:0}
+.mhelp{font-size:13px;color:var(--muted);margin-top:5px;line-height:1.4}
 .notice{background:var(--mid-soft);border:1px solid #efd9a8;border-radius:10px;padding:14px 16px}
 @media print{
   header.top,.noprint,#t-radar,#t-admin,.hist,#f-brief,.bar{display:none !important}
@@ -171,11 +172,18 @@ th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertic
             <div class="range"><input id="g-days" type="range" min="1" max="30" value="7"><output id="g-days-o">7 nap</output></div></div>
           <div><label class="f" for="g-geo">Földrajzi kör</label>
             <select id="g-geo"><option value="MIND">Magyar és nemzetközi</option><option value="HU">Csak magyar</option><option value="INT">Csak nemzetközi</option></select></div>
-          <div><label class="f" for="g-focus">Kiemelt fókusz (nem kötelező)</label>
-            <input id="g-focus" type="text" placeholder="pl. saját márka, árrés-szabályozás"></div>
+          <div><label class="f" for="g-focus">Szűkítő fókusz (nem kötelező)</label>
+            <input id="g-focus" type="text" placeholder="pl. vegán termékek, saját márka">
+            <div class="mhelp">Ha megadod, csak az ehhez közvetlenül kapcsolódó fejlemények kerülnek be. Szűk témánál szélesebb időablak kell.</div></div>
+        </div>
+        <div class="grid2">
+          <div><label class="f" for="g-model">Modell: webes gyűjtés</label><select id="g-model"></select><div class="mhelp" id="g-model-h"></div></div>
+          <div><label class="f" for="g-oamodel">Modell: tudományos cikkek válogatása</label><select id="g-oamodel"></select><div class="mhelp" id="g-oamodel-h"></div></div>
         </div>
         <label class="f">Témakörök</label>
         <div class="checks" id="g-topics"></div>
+        <div class="checks" style="margin-top:8px"><label><input type="checkbox" id="g-oa" value="OA" checked> Tudományos cikkek (OpenAlex-gyűjtés és AI-válogatás)</label></div>
+        <div class="mhelp" id="g-oa-h"></div>
         <div class="row" style="margin-top:14px">
           <button class="btn" id="b-gather">Gyűjtés indítása</button>
           <span class="muted small" id="g-hint">Témakörönként általában 1 és 3 perc között, egyszerre három fut.</span>
@@ -221,6 +229,7 @@ th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertic
               <div class="range"><input id="bf-days" type="range" min="1" max="30" value="30"><output id="bf-days-o">30 nap</output></div></div>
             <div><label class="f" for="bf-geo">Földrajz</label>
               <select id="bf-geo"><option value="MIND">Magyar és nemzetközi</option><option value="HU">Csak magyar</option><option value="INT">Csak nemzetközi</option></select></div>
+            <div><label class="f" for="b-model">Modell</label><select id="b-model"></select><div class="mhelp" id="b-model-h"></div></div>
           </div>
           <label class="f">Témakörök</label>
           <div class="checks" id="bf-topics"></div>
@@ -265,7 +274,10 @@ th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertic
       <div class="card"><div class="tablewrap"><table id="runs"></table></div></div>
       <h2>Utolsó API-hívások</h2>
       <div class="card"><div class="tablewrap"><table id="calls"></table></div></div>
-      <h2>API-kulcs cseréje</h2>
+      <h2>OpenAlex API-kulcs</h2>
+      <div class="card"><p class="small muted" style="margin-top:0">A tudományos cikkek gyűjtéséhez kell. Ingyenes: openalex.org fiók, majd openalex.org/settings/api. <span id="o-oa"></span></p>
+        <form id="f-oakey" autocomplete="off"><label class="f" for="k-oakey">Kulcs</label><input id="k-oakey" type="password"><button class="btn sec" type="submit" style="margin-top:10px">Mentés</button><div class="err" id="e-oakey" role="alert"></div></form></div>
+      <h2>Anthropic API-kulcs cseréje</h2>
       <div class="card"><form id="f-key" autocomplete="off"><label class="f" for="k-key">Új kulcs</label><input id="k-key" type="password" placeholder="sk-ant-..."><button class="btn sec" type="submit" style="margin-top:10px">Mentés</button><div class="err" id="e-key" role="alert"></div></form></div>
     </section>
   </main>
@@ -288,7 +300,7 @@ function safeUrl(u){ u = String(u || ''); return /^https?:\/\//i.test(u) ? u : '
 function show(id, on){ $(id).classList.toggle('hidden', !on); }
 function huDate(d){ d = String(d || ''); var m = d.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[1] + '. ' + MONTHS[Number(m[2]) - 1] + ' ' + Number(m[3]) + '.' : d; }
 function isAdmin(){ return S.user && S.user.r === 'admin'; }
-function topicName(id){ var t = (S.home && S.home.topics || []).filter(function(x){ return x.id === id; })[0]; return t ? t.name : id; }
+function topicName(id){ if (id === 'OA') return 'Tudományos cikkek (OpenAlex)'; var t = (S.home && S.home.topics || []).filter(function(x){ return x.id === id; })[0]; return t ? t.name : id; }
 function shift(ymd, d){ var x = new Date(ymd + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + d); return x.toISOString().slice(0, 10); }
 function sigDots(n){ var h = '<span class="sig" title="Jelentőség: ' + n + '/5">'; for (var i = 1; i <= 5; i++) h += '<i class="' + (i <= n ? 'on' : '') + '"></i>'; return h + '</span>'; }
 
@@ -361,6 +373,15 @@ function initTopicControls(){
   var html = S.home.topics.map(function(t){ return '<label><input type="checkbox" value="' + esc(t.id) + '" checked> ' + esc(t.name) + '</label>'; }).join('');
   $('g-topics').innerHTML = html; $('bf-topics').innerHTML = html;
   Array.prototype.forEach.call($('bf-topics').querySelectorAll('input'), function(i){ i.addEventListener('change', briefCount); });
+  modelSelect('g-model', S.home.defaults.gather); modelSelect('g-oamodel', S.home.defaults.openalex); modelSelect('b-model', S.home.defaults.brief);
+  $('g-oa-h').textContent = S.home.openalexReady ? '' : 'Az OpenAlex API-kulcs még nincs beállítva (Admin fül). Kulcs nélkül napi csak néhány lekérdezés engedélyezett.';
+}
+function modelSelect(id, dflt){
+  var el = $(id), ms = S.home.models || [];
+  el.innerHTML = ms.map(function(m){ var dis = m.adminOnly && !isAdmin();
+    return '<option value="' + esc(m.id) + '"' + (m.id === dflt ? ' selected' : '') + (dis ? ' disabled' : '') + '>' + esc(m.name + ' (' + m.tag + ')' + (dis ? ', csak admin' : '')) + '</option>'; }).join('');
+  var upd = function(){ var m = ms.filter(function(x){ return x.id === el.value; })[0]; $(id + '-h').textContent = m ? m.help : ''; };
+  el.addEventListener('change', upd); upd();
 }
 
 /* ---------- Range kijelzők ---------- */
@@ -421,6 +442,8 @@ function renderRadar(){
 
 function story(x){
   var dir = DIR[x.direction] || DIR.bizonytalan;
+  var oa = String(x.collected_by || '').indexOf('openalex') === 0;
+  if (oa) dir = ['Tudományos cikk', 't-ok'];
   var srcs = [{ title: x.source_name, url: x.url, tier: x.tier }].concat(x.extra_sources || []);
   return '<article class="card story"><div class="meta"><span class="tag t-topic">' + esc(topicName(x.topic)) + '</span>' +
     '<span class="tag t-lo">' + esc(GEO_L[x.geo] || x.geo) + '</span><span class="tag ' + dir[1] + '">' + dir[0] + '</span>' + sigDots(x.significance) + '</div>' +
@@ -430,8 +453,8 @@ function story(x){
     (x.segment ? '<b>Érintett kör</b><span>' + esc(x.segment) + '</span>' : '') +
     (x.spillover ? '<b>Begyűrűzés</b><span>' + esc(x.spillover) + '</span>' : '') + '</div>' +
     '<div class="srcs">' + srcs.map(function(s){ return '<div><span class="tier t' + esc(s.tier) + '" title="' + esc(TIER[s.tier] || '') + '">' + esc(s.tier) + '</span><a href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener">' + esc(s.title || s.url) + '</a></div>'; }).join('') + '</div>' +
-    '<div class="prov">' + (x.fulltext_ok ? 'Teljes szöveg alapján' : 'Keresési kivonat alapján') +
-    (x.single_source ? ' · <span class="warn">egyforrású</span>' : ' · ' + srcs.length + ' forrás') + '</div>' +
+    '<div class="prov">' + (oa ? 'OpenAlex-rekord, absztrakt alapján, AI-válogatás' : (x.fulltext_ok ? 'Teljes szöveg alapján' : 'Keresési kivonat alapján') +
+    (x.single_source ? ' · <span class="warn">egyforrású</span>' : ' · ' + srcs.length + ' forrás')) + '</div>' +
     (isAdmin() ? '<div class="row noprint" style="margin-top:8px"><button class="btn sm sec" data-del="' + esc(x.event_id) + '">Elvetés</button></div>' : '') +
     '</article>';
 }
@@ -454,8 +477,9 @@ $('b-csv').addEventListener('click', function(){
 /* ---------- Gyűjtés ---------- */
 $('b-gather').addEventListener('click', function(){
   var topics = Array.prototype.map.call($('g-topics').querySelectorAll('input:checked'), function(i){ return i.value; });
+  if ($('g-oa').checked) topics.push('OA');
   if (!topics.length) { $('g-sum').innerHTML = '<span class="err">Jelölj be legalább egy témakört.</span>'; return; }
-  var args = { days: Number($('g-days').value), geo: $('g-geo').value, focus: $('g-focus').value.trim() };
+  var args = { days: Number($('g-days').value), geo: $('g-geo').value, focus: $('g-focus').value.trim(), model: $('g-model').value, oamodel: $('g-oamodel').value };
   var btn = $('b-gather'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Gyűjtés folyamatban';
   $('g-sum').textContent = '';
   $('g-prog').innerHTML = topics.map(function(t){ return '<li id="gp-' + t + '"><span class="st wait">Várakozik</span><span><b>' + esc(topicName(t)) + '</b> <span class="muted gp-msg"></span></span></li>'; }).join('');
@@ -472,11 +496,14 @@ $('b-gather').addEventListener('click', function(){
     var start = Date.now();
     setRow(t, 'run', '<span class="spin"></span>Keres', '');
     timers[t] = setInterval(function(){ setRow(t, 'run', '<span class="spin"></span>' + Math.round((Date.now() - start) / 1000) + ' mp'); }, 1000);
-    call('gather', { topic: t, days: args.days, geo: args.geo, focus: args.focus }).then(function(r){
+    var req = t === 'OA' ? call('openalex', { days: args.days, focus: args.focus, model: args.oamodel })
+                         : call('gather', { topic: t, days: args.days, geo: args.geo, focus: args.focus, model: args.model });
+    req.then(function(r){
       clearInterval(timers[t]);
       total.added += r.added.length; total.rejected += r.rejected.length; total.cost += Number(r.cost_usd || 0);
       var why = r.rejected.length ? ' · ' + r.rejected.length + ' kiszűrve (' + esc(uniq(r.rejected.map(function(x){ return x.ok.replace(/ \(.*\)$/, ''); })).join(', ')) + ')' : '';
-      setRow(t, 'done', 'Kész', '· ' + (r.added.length ? r.added.length + ' új esemény' : 'nem talált új, ellenőrizhető fejleményt') + why +
+      var found = t === 'OA' ? (r.candidates + ' jelöltből ' + (r.added.length ? r.added.length + ' cikk kiválasztva' : 'egy sem felelt meg')) : (r.added.length ? r.added.length + ' új esemény' : 'nem talált új, ellenőrizhető fejleményt');
+      setRow(t, 'done', 'Kész', '· ' + found + why + (r.errors && r.errors.length ? ' · <span class="warn">' + r.errors.length + ' OpenAlex-lekérdezés hibás</span>' : '') +
         ' · ' + Math.round(r.ms / 1000) + ' mp · $' + Number(r.cost_usd).toFixed(3) + (r.raw ? ' · <span class="warn">a válasz nem volt feldolgozható</span>' : ''));
     }).catch(function(e){
       clearInterval(timers[t]); total.fail++;
@@ -519,7 +546,7 @@ $('f-brief').addEventListener('submit', function(ev){
   if (!f.topics.length) { $('e-brief').textContent = 'Jelölj be legalább egy témakört.'; return; }
   var b = $('b-go'); b.disabled = true; b.innerHTML = '<span class="spin"></span>Készül...';
   var t0 = Date.now(), tm = setInterval(function(){ b.innerHTML = '<span class="spin"></span>Készül... ' + Math.round((Date.now() - t0) / 1000) + ' mp'; }, 1000);
-  call('brief', { role: $('b-role').value, company: $('b-company').value, text: $('b-text').value, filter: f })
+  call('brief', { role: $('b-role').value, company: $('b-company').value, text: $('b-text').value, filter: f, model: $('b-model').value })
     .then(function(r){ S.cmp = [r]; renderCmp(); loadBriefs(); })
     .catch(function(e){ $('e-brief').textContent = e.message; })
     .then(function(){ clearInterval(tm); b.disabled = false; b.textContent = 'Briefing készítése'; });
@@ -577,6 +604,7 @@ function loadBriefs(){
 /* ---------- Admin ---------- */
 function loadAdmin(){
   call('admin').then(function(a){
+    $('o-oa').innerHTML = a.openalexKeySet ? '<b class="ok">Beállítva.</b>' : '<b class="warn">Még nincs beállítva.</b>';
     $('o-db').innerHTML = '<a href="' + esc(safeUrl(a.dbUrl)) + '" target="_blank" rel="noopener">FMCG_Radar_DB megnyitása</a><br><span class="muted">Mai API-költség: $' + Number(a.costToday).toFixed(4) + '</span>';
     $('calls').innerHTML = '<tr><th>Idő</th><th>Ki</th><th>Cél</th><th>Modell</th><th>Token be/ki</th><th>USD</th><th>mp</th><th>Megjegyzés</th></tr>' +
       a.lastCalls.map(function(c){ return '<tr><td>' + esc(c.ts) + '</td><td>' + esc(c.user) + '</td><td>' + esc(c.purpose) + '</td><td>' + esc(c.model) + '</td><td>' + esc(c.input_tokens + '/' + c.output_tokens) + '</td><td>' + esc(c.cost_usd) + '</td><td>' + esc(Math.round(Number(c.ms) / 100) / 10) + '</td><td>' + esc(c.error) + '</td></tr>'; }).join('');
@@ -599,6 +627,11 @@ $('b-test').addEventListener('click', function(){
   var b = $('b-test'); b.disabled = true; $('o-test').textContent = 'Hívás...';
   call('testApi').then(function(r){ $('o-test').textContent = 'Válasz: "' + r.text + '" · ' + r.ms + ' ms · $' + r.cost_usd; })
     .catch(function(e){ $('o-test').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }).then(function(){ b.disabled = false; });
+});
+$('f-oakey').addEventListener('submit', function(ev){
+  ev.preventDefault(); $('e-oakey').textContent = '';
+  call('setOaKey', { key: $('k-oakey').value.trim() }).then(function(){ $('f-oakey').reset(); $('e-oakey').innerHTML = '<span class="ok">Mentve.</span>'; $('o-oa').innerHTML = '<b class="ok">Beállítva.</b>'; S.home.openalexReady = true; $('g-oa-h').textContent = ''; })
+    .catch(function(e){ $('e-oakey').textContent = e.message; });
 });
 $('f-key').addEventListener('submit', function(ev){
   ev.preventDefault(); $('e-key').textContent = '';
