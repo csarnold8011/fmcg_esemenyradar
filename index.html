@@ -381,7 +381,7 @@ function initTopicControls(){
 var GEO_S = { HU: 'magyar', INT: 'nemzetközi', MIND: 'magyar és nemzetközi' };
 function batchLabel(b){
   var t = String(b.started || ''), when = huDate(t) + ' ' + t.slice(11, 16);
-  var what = b.legacy ? topicName(b.topics[0]) : (b.topics.length + ' témakör');
+  var what = b.topics.length === 1 ? topicName(b.topics[0]) : (b.topics.length + ' témakör');
   return when + ' · ' + b.days + ' nap · ' + (GEO_S[b.geo] || b.geo) + ' · ' + what + (b.focus ? ' · fókusz: ' + b.focus : '') + ' · ' + b.added + ' új';
 }
 function batchSelects(){
