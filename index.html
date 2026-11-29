@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FMCG Eseményradar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<script>
+/* Az Apps Script webalkalmazás /exec címe (Telepítés > Telepítések kezelése). */
+var API_URL = 'https://script.google.com/macros/s/AKfycbz13LMQYJKGGGrvvnjx4Gj6CKASGWtJCejJMqF_iZbk4oNHIyzpEMueYmepXOKPqb6Y/exec';
+</script>
+<style>
+:root{
+  --ink:#1b2128; --muted:#5f6a73; --line:#dde2e5; --paper:#f5f5f2; --card:#ffffff;
+  --accent:#1d5c8c; --accent-soft:#e4eef7; --hi:#a3341f; --hi-soft:#fbe9e4; --mid:#93600a; --mid-soft:#fbf0dc;
+  --ok:#2c6e49; --ok-soft:#e3f1e8; --grey-soft:#eef0f1;
+  --serif:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --sans:"Source Sans 3","Segoe UI",Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 var(--sans)}
+button,input,select,textarea{font:inherit}
+a{color:var(--accent)}
+.hidden{display:none !important}
+.wrap{max-width:1220px;margin:0 auto;padding:18px 16px 56px}
+header.top{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.topin{max-width:1220px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font:700 20px/1.2 var(--serif)}
+.brand small{display:block;font:400 12.5px var(--sans);color:var(--muted)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:0;border-radius:8px;padding:7px 12px;cursor:pointer;color:var(--muted);font-weight:600}
+nav button.on{background:var(--accent-soft);color:var(--accent)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1{font:700 30px/1.15 var(--serif);margin:6px 0 4px;text-wrap:balance}
+h2{font:700 21px/1.25 var(--serif);margin:26px 0 10px;text-wrap:balance}
+h3{font:700 18px/1.3 var(--serif);margin:0 0 6px;text-wrap:balance}
+.muted{color:var(--muted)} .small{font-size:14px} .xs{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:14px;color:var(--ink)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip .n{opacity:.7;font-size:12.5px;margin-left:4px}
+.tag{display:inline-block;border-radius:6px;padding:1px 8px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.t-topic{background:var(--accent-soft);color:var(--accent)}
+.t-hi{background:var(--hi-soft);color:var(--hi)} .t-mid{background:var(--mid-soft);color:var(--mid)} .t-lo{background:var(--grey-soft);color:#4a565e}
+.t-ok{background:var(--ok-soft);color:var(--ok)}
+.meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.news{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.story .sum{margin:6px 0 10px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:14.5px;margin:8px 0}
+.kv b{color:var(--muted);font-weight:700}
+.srcs{font-size:13.5px;border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.srcs a{word-break:break-word}
+.prov{font-size:12.5px;color:var(--muted);margin-top:6px}
+.warn{color:var(--mid);font-weight:700}
+.tier{font-size:11.5px;font-weight:700;border-radius:4px;padding:0 5px;margin-right:6px;color:#fff}
+.tA{background:var(--ok)} .tB{background:var(--accent)} .tC{background:#86919a}
+.sig{display:inline-flex;gap:2px;vertical-align:middle}
+.sig i{width:8px;height:8px;border-radius:2px;background:var(--line);display:inline-block}
+.sig i.on{background:var(--ink)}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:700}
+.btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:5px 10px;font-size:13.5px}
+.btn[disabled]{opacity:.55;cursor:wait}
+label.f{display:block;font-size:14px;font-weight:700;margin:12px 0 4px}
+input[type=text],input[type=password],input[type=number],textarea,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff}
+textarea{min-height:80px;resize:vertical}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.checks label{display:flex;gap:7px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff;cursor:pointer;font-size:14.5px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.err{color:var(--hi);font-size:14px;margin-top:8px;min-height:1em}
+.ok{color:var(--ok);font-size:14px}
+.center{max-width:440px;margin:56px auto}
+.range{display:flex;align-items:center;gap:10px}
+.range input[type=range]{flex:1}
+.range output{font-weight:700;min-width:64px;text-align:right;font-variant-numeric:tabular-nums}
+.stat{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:14px;margin:6px 0}
+.stat b{color:var(--ink);font-size:17px}
+.prog{list-style:none;margin:12px 0 0;padding:0}
+.prog li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.prog li:last-child{border-bottom:0}
+.prog .st{min-width:110px;font-weight:700;font-size:13.5px}
+.st.wait{color:var(--muted)} .st.run{color:var(--accent)} .st.done{color:var(--ok)} .st.fail{color:var(--hi)}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.spin{animation:none}}
+.filters{display:grid;grid-template-columns:minmax(220px,1.2fr) minmax(160px,.8fr) minmax(160px,.8fr) minmax(200px,1.2fr);gap:12px;align-items:end}
+@media (max-width:900px){.filters{grid-template-columns:1fr 1fr}}
+.empty{color:var(--muted);font-size:15px}
+.tablewrap{overflow-x:auto} table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top} th{color:var(--muted)}
+.cmp{display:grid;grid-template-columns:1fr;gap:16px;scroll-margin-top:90px}
+.cmp.two{grid-template-columns:1fr 1fr}
+@media (max-width:1000px){.cmp.two{grid-template-columns:1fr}}
+.brief h2{margin-top:0}
+.brief .lead{font-size:17.5px}
+.brief .profile{font-size:13.5px;color:var(--muted);margin-bottom:10px}
+.item{border-left:4px solid var(--line);background:var(--paper);padding:10px 14px;margin:10px 0;border-radius:0 8px 8px 0}
+.item.magas{border-left-color:var(--hi)} .item.kozepes{border-left-color:var(--mid)} .item.alacsony{border-left-color:var(--ok)}
+.brief ul{margin:6px 0 10px;padding-left:20px}
+.brief li{margin:3px 0}
+.hist div.h{padding:8px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.hist div.h:last-child{border-bottom:0}
+.notice{background:var(--mid-soft);border:1px solid #efd9a8;border-radius:10px;padding:14px 16px}
+@media print{
+  header.top,.noprint,#t-radar,#t-admin,.hist,#f-brief,.bar{display:none !important}
+  body{background:#fff} .card{border:0;padding:0} .cmp.two{grid-template-columns:1fr 1fr}
+  a{color:var(--ink)}
+}
+</style>
+</head>
+<body>
+
+<div id="v-config" class="hidden"><div class="wrap center notice">
+  <h3>Hiányzó beállítás</h3>
+  <p class="small">Az <code>index.html</code> elején az <code>API_URL</code> változóba be kell írni az Apps Script webalkalmazás <code>/exec</code> végű címét.</p>
+</div></div>
+
+<div id="v-setup" class="hidden"><div class="wrap center card">
+  <h3>Első beállítás</h3>
+  <p class="muted small">Ez a képernyő csak egyszer jelenik meg. Létrehozza az adatbázist a Drive FMCG_Radar mappájában, és rögzíti az admin fiókot és az API-kulcsot.</p>
+  <form id="f-setup" autocomplete="off">
+    <label class="f" for="s-user">Admin felhasználónév</label><input id="s-user" type="text" required>
+    <label class="f" for="s-name">Megjelenő név</label><input id="s-name" type="text" placeholder="pl. Csonka Arnold">
+    <label class="f" for="s-pass">Jelszó (legalább 10 karakter)</label><input id="s-pass" type="password" required>
+    <label class="f" for="s-key">Anthropic API-kulcs</label><input id="s-key" type="password" required placeholder="sk-ant-...">
+    <p class="muted xs">A kulcs a szkript titkos beállításai közé kerül, a böngésző később soha nem kapja vissza.</p>
+    <button class="btn" id="b-setup" type="submit">Beállítás indítása</button>
+    <div class="err" id="e-setup" role="alert"></div>
+  </form>
+</div></div>
+
+<div id="v-login" class="hidden"><div class="wrap center card">
+  <div class="brand">FMCG Eseményradar<small>AI-támogatott eseményfigyelés és vezetői döntéstámogatás</small></div>
+  <form id="f-login" style="margin-top:14px">
+    <label class="f" for="l-user">Felhasználónév</label><input id="l-user" type="text" autocomplete="username" required>
+    <label class="f" for="l-pass">Jelszó</label><input id="l-pass" type="password" autocomplete="current-password" required>
+    <button class="btn" id="b-login" type="submit" style="margin-top:14px">Belépés</button>
+    <div class="err" id="e-login" role="alert"></div>
+  </form>
+</div></div>
+
+<div id="v-app" class="hidden">
+  <header class="top"><div class="topin">
+    <div class="brand">FMCG Eseményradar<small id="who">AI-támogatott eseményfigyelés és vezetői döntéstámogatás</small></div>
+    <nav id="nav">
+      <button data-tab="radar" class="on">Eseményradar</button>
+      <button data-tab="brief">Vezetői briefing</button>
+      <button data-tab="admin" class="hidden" id="nav-admin">Admin</button>
+      <button id="b-logout">Kilépés</button>
+    </nav>
+  </div></header>
+
+  <main class="wrap">
+    <div class="err" id="e-app" role="alert"></div>
+
+    <!-- ============ ESEMÉNYRADAR ============ -->
+    <section id="t-radar">
+      <div class="muted small" id="r-date"></div>
+      <h1>Eseményradar</h1>
+      <p class="muted" style="margin-top:0">Az FMCG-szektort érintő fejlemények strukturált, forrással ellátott nyilvántartása: szabályozás, piac, ellátási lánc, technológia, fogyasztók, fenntarthatóság és kutatás.</p>
+
+      <div class="card noprint hidden" id="g-card" style="margin:14px 0">
+        <h3>Új gyűjtés</h3>
+        <p class="muted small" style="margin-top:0">A rendszer témakörönként webkereséssel friss fejleményeket keres, a fontos cikkeket teljes szövegben lekéri, és strukturált eseményrekordot készít. Csak a keresésben ténylegesen szereplő forrás kerülhet be, a már ismert események nem duplikálódnak.</p>
+        <div class="grid3">
+          <div><label class="f" for="g-days">Időablak</label>
+            <div class="range"><input id="g-days" type="range" min="1" max="30" value="7"><output id="g-days-o">7 nap</output></div></div>
+          <div><label class="f" for="g-geo">Földrajzi kör</label>
+            <select id="g-geo"><option value="MIND">Magyar és nemzetközi</option><option value="HU">Csak magyar</option><option value="INT">Csak nemzetközi</option></select></div>
+          <div><label class="f" for="g-focus">Kiemelt fókusz (nem kötelező)</label>
+            <input id="g-focus" type="text" placeholder="pl. saját márka, árrés-szabályozás"></div>
+        </div>
+        <label class="f">Témakörök</label>
+        <div class="checks" id="g-topics"></div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn" id="b-gather">Gyűjtés indítása</button>
+          <span class="muted small" id="g-hint">Témakörönként általában 1 és 3 perc között, egyszerre három fut.</span>
+        </div>
+        <ul class="prog" id="g-prog"></ul>
+        <div class="small" id="g-sum" style="margin-top:8px"></div>
+      </div>
+
+      <div class="card noprint" style="margin:14px 0">
+        <div class="filters">
+          <div><label class="f" for="f-days">Megjelenés az elmúlt</label>
+            <div class="range"><input id="f-days" type="range" min="1" max="30" value="30"><output id="f-days-o">30 nap</output></div></div>
+          <div><label class="f" for="f-geo">Földrajz</label>
+            <select id="f-geo"><option value="MIND">Mind</option><option value="HU">Magyarország</option><option value="INT">Nemzetközi és EU</option></select></div>
+          <div><label class="f" for="f-sig">Jelentőség legalább</label>
+            <select id="f-sig"><option value="1">1 (mind)</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
+          <div><label class="f" for="f-q">Keresés</label><input id="f-q" type="text" placeholder="cím, forrás, érintett kör..."></div>
+        </div>
+        <div class="chips" id="f-topics" role="toolbar" aria-label="Témakörszűrő"></div>
+        <div class="row" style="justify-content:space-between;margin-top:6px">
+          <div class="stat" id="r-stat"></div>
+          <div class="row"><button class="btn sec sm" id="b-csv">Export CSV-be</button><button class="btn sec sm" id="b-reload">Frissítés</button></div>
+        </div>
+      </div>
+
+      <div class="news" id="r-list"></div>
+    </section>
+
+    <!-- ============ BRIEFING ============ -->
+    <section id="t-brief" class="hidden">
+      <h1>Vezetői briefing</h1>
+      <p class="muted" style="margin-top:0">Belső döntéshozói anyag az eltárolt eseményekből, szerepkörre és cégtípusra szabva. A tények minden szerepkörnél ugyanazok, a válogatás, a hangsúly és a következtetések változnak. Új webes keresés nem fut.</p>
+      <div class="card">
+        <form id="f-brief">
+          <div class="grid2">
+            <div><label class="f" for="b-role">Szerepkör</label><select id="b-role"></select></div>
+            <div><label class="f" for="b-company">Cégtípus</label><select id="b-company"></select></div>
+          </div>
+          <label class="f" for="b-text">Pontosítás (nem kötelező)</label>
+          <textarea id="b-text" placeholder="pl. dél-dunántúli régió, friss áru és pékáru a fókuszban, saját márkás fejlesztés előtt állunk"></textarea>
+          <div class="grid3">
+            <div><label class="f" for="bf-days">Az elmúlt</label>
+              <div class="range"><input id="bf-days" type="range" min="1" max="30" value="30"><output id="bf-days-o">30 nap</output></div></div>
+            <div><label class="f" for="bf-geo">Földrajz</label>
+              <select id="bf-geo"><option value="MIND">Magyar és nemzetközi</option><option value="HU">Csak magyar</option><option value="INT">Csak nemzetközi</option></select></div>
+          </div>
+          <label class="f">Témakörök</label>
+          <div class="checks" id="bf-topics"></div>
+          <div class="row" style="margin-top:14px">
+            <button class="btn" id="b-go" type="submit">Briefing készítése</button>
+            <span class="muted small" id="b-count"></span>
+          </div>
+          <div class="err" id="e-brief" role="alert"></div>
+        </form>
+      </div>
+      <div class="row bar noprint" style="margin:14px 0 0;justify-content:flex-end">
+        <button class="btn sec sm hidden" id="b-clear2">Összevetés bezárása</button>
+        <button class="btn sec sm" id="b-print">Nyomtatás vagy PDF</button>
+      </div>
+      <div class="cmp" id="b-out" style="margin-top:10px"></div>
+      <h2 class="noprint">Korábbi briefingek</h2>
+      <div class="card hist" id="b-hist"><span class="empty">Betöltés...</span></div>
+    </section>
+
+    <!-- ============ ADMIN ============ -->
+    <section id="t-admin" class="hidden">
+      <h1>Admin</h1>
+      <div class="grid2">
+        <div class="card"><h3>API-kapcsolat</h3><button class="btn sec" id="b-test">Kapcsolatpróba</button><div class="small muted" id="o-test" style="margin-top:8px"></div></div>
+        <div class="card"><h3>Adatbázis és költség</h3><div id="o-db" class="small"></div></div>
+      </div>
+      <h2>Felhasználók</h2>
+      <div class="card">
+        <div class="tablewrap"><table id="users"></table></div>
+        <form id="f-user" autocomplete="off" style="margin-top:10px">
+          <div class="grid2">
+            <div><label class="f" for="u-user">Felhasználónév</label><input id="u-user" type="text" required></div>
+            <div><label class="f" for="u-name">Megjelenő név</label><input id="u-name" type="text"></div>
+            <div><label class="f" for="u-role">Szerepkör</label><select id="u-role"><option value="felhasznalo">felhasználó (böngészés, briefing)</option><option value="admin">admin (gyűjtés is)</option></select></div>
+            <div><label class="f" for="u-pass">Kezdő jelszó (min. 10)</label><input id="u-pass" type="password" required></div>
+          </div>
+          <button class="btn" type="submit" style="margin-top:12px">Felhasználó felvétele</button>
+          <div class="err" id="e-user" role="alert"></div>
+        </form>
+      </div>
+      <h2>Utolsó gyűjtések</h2>
+      <div class="card"><div class="tablewrap"><table id="runs"></table></div></div>
+      <h2>Utolsó API-hívások</h2>
+      <div class="card"><div class="tablewrap"><table id="calls"></table></div></div>
+      <h2>API-kulcs cseréje</h2>
+      <div class="card"><form id="f-key" autocomplete="off"><label class="f" for="k-key">Új kulcs</label><input id="k-key" type="password" placeholder="sk-ant-..."><button class="btn sec" type="submit" style="margin-top:10px">Mentés</button><div class="err" id="e-key" role="alert"></div></form></div>
+    </section>
+  </main>
+</div>
+
+<script>
+var S = { token: null, user: null, home: null, ftopics: [], cmp: [] };
+var TIER = { A: 'Hivatalos forrás', B: 'Szakmai elemzés, szaksajtó', C: 'Általános sajtó' };
+var GEO_L = { HU: 'Magyarország', EU: 'Európai Unió', NEMZETKOZI: 'Nemzetközi' };
+var DIR = { kedvezo: ['Kedvező', 't-ok'], kedvezotlen: ['Kedvezőtlen', 't-hi'], vegyes: ['Vegyes', 't-mid'], bizonytalan: ['Bizonytalan hatás', 't-lo'] };
+var IMPACT = { magas: ['Magas hatás', 't-hi'], kozepes: ['Közepes hatás', 't-mid'], alacsony: ['Alacsony hatás', 't-lo'] };
+var ROLES = ['Ügyvezető, felsővezető', 'Kategóriamenedzser', 'Beszerzési vezető', 'Ellátási lánc és logisztikai vezető', 'Árazási és marketingvezető', 'Bolthálózat- vagy értékesítési vezető'];
+var COMPANIES = ['Nemzetközi diszkontlánc', 'Nemzetközi szupermarket- vagy hipermarketlánc', 'Hazai kereskedelmi hálózat (franchise vagy szövetkezeti)', 'Független kiskereskedő', 'Nagykereskedő vagy disztribútor', 'Gyártó vagy beszállító'];
+var MONTHS = ['január','február','március','április','május','június','július','augusztus','szeptember','október','november','december'];
+var PARALLEL = 3;
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function safeUrl(u){ u = String(u || ''); return /^https?:\/\//i.test(u) ? u : '#'; }
+function show(id, on){ $(id).classList.toggle('hidden', !on); }
+function huDate(d){ d = String(d || ''); var m = d.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[1] + '. ' + MONTHS[Number(m[2]) - 1] + ' ' + Number(m[3]) + '.' : d; }
+function isAdmin(){ return S.user && S.user.r === 'admin'; }
+function topicName(id){ var t = (S.home && S.home.topics || []).filter(function(x){ return x.id === id; })[0]; return t ? t.name : id; }
+function shift(ymd, d){ var x = new Date(ymd + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + d); return x.toISOString().slice(0, 10); }
+function sigDots(n){ var h = '<span class="sig" title="Jelentőség: ' + n + '/5">'; for (var i = 1; i <= 5; i++) h += '<i class="' + (i <= n ? 'on' : '') + '"></i>'; return h + '</span>'; }
+
+/* ---------- API ---------- */
+function call(action, args){
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: action, token: S.token, args: args || {} }) })
+    .then(function(r){ if (!r.ok) throw new Error('A szerver nem érhető el (HTTP ' + r.status + ').'); return r.json(); })
+    .then(function(j){
+      if (!j.ok) {
+        if (String(j.error).indexOf('SESSION_EXPIRED') >= 0) { forget(); toLogin('A munkamenet lejárt, lépj be újra.'); }
+        throw new Error(j.error);
+      }
+      return j.data;
+    });
+}
+function save(){ try { sessionStorage.setItem('fr_tok', S.token); sessionStorage.setItem('fr_user', JSON.stringify(S.user)); } catch(e){} }
+function forget(){ S.token = null; try { sessionStorage.removeItem('fr_tok'); sessionStorage.removeItem('fr_user'); } catch(e){} }
+function toLogin(msg){ show('v-app', false); show('v-setup', false); show('v-login', true); $('e-login').textContent = msg || ''; }
+
+function boot(){
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(API_URL)) { show('v-config', true); return; }
+  try { S.token = sessionStorage.getItem('fr_tok'); S.user = JSON.parse(sessionStorage.getItem('fr_user') || 'null'); } catch(e){}
+  call('state').then(function(st){
+    if (!st.setupDone) { show('v-setup', true); return; }
+    if (S.token && S.user) enter(); else toLogin();
+  }).catch(function(e){ document.body.innerHTML = '<div class="wrap center notice">Indítási hiba: ' + esc(e.message) + '</div>'; });
+}
+
+$('f-setup').addEventListener('submit', function(ev){
+  ev.preventDefault(); var b = $('b-setup'); b.disabled = true; b.innerHTML = '<span class="spin"></span>Beállítás...'; $('e-setup').textContent = '';
+  call('setup', { username: $('s-user').value.trim(), display_name: $('s-name').value.trim(), password: $('s-pass').value, api_key: $('s-key').value.trim() })
+    .then(function(){ show('v-setup', false); toLogin('A beállítás kész. Lépj be az admin fiókkal.'); })
+    .catch(function(e){ $('e-setup').textContent = e.message; }).then(function(){ b.disabled = false; b.textContent = 'Beállítás indítása'; });
+});
+$('f-login').addEventListener('submit', function(ev){
+  ev.preventDefault(); var b = $('b-login'); b.disabled = true; $('e-login').textContent = '';
+  call('login', { username: $('l-user').value.trim(), password: $('l-pass').value })
+    .then(function(r){ S.token = r.token; S.user = r.user; save(); $('l-pass').value = ''; enter(); })
+    .catch(function(e){ $('e-login').textContent = e.message; }).then(function(){ b.disabled = false; });
+});
+$('b-logout').addEventListener('click', function(){ var t = S.token; if (t) call('logout').catch(function(){}); forget(); toLogin('Kiléptél.'); });
+document.querySelectorAll('#nav button[data-tab]').forEach(function(b){ b.addEventListener('click', function(){ tab(b.getAttribute('data-tab')); }); });
+
+function tab(t){
+  ['radar','brief','admin'].forEach(function(x){ show('t-' + x, x === t); });
+  document.querySelectorAll('#nav button[data-tab]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-tab') === t); });
+  if (t === 'brief') { briefCount(); loadBriefs(); }
+  if (t === 'admin') loadAdmin();
+  window.scrollTo(0, 0);
+}
+
+function enter(){
+  show('v-login', false); show('v-setup', false); show('v-app', true);
+  $('who').textContent = S.user.d + ' · AI-támogatott eseményfigyelés és vezetői döntéstámogatás';
+  show('nav-admin', isAdmin()); show('g-card', isAdmin());
+  $('b-role').innerHTML = ROLES.map(function(r){ return '<option>' + esc(r) + '</option>'; }).join('');
+  $('b-company').innerHTML = COMPANIES.map(function(r){ return '<option>' + esc(r) + '</option>'; }).join('');
+  loadHome();
+}
+
+function loadHome(){
+  $('e-app').textContent = '';
+  return call('home').then(function(d){ S.home = d; initTopicControls(); renderRadar(); briefCount(); })
+    .catch(function(e){ $('e-app').textContent = e.message; });
+}
+
+function initTopicControls(){
+  if (S.topicsInit) return; S.topicsInit = true;
+  var html = S.home.topics.map(function(t){ return '<label><input type="checkbox" value="' + esc(t.id) + '" checked> ' + esc(t.name) + '</label>'; }).join('');
+  $('g-topics').innerHTML = html; $('bf-topics').innerHTML = html;
+  Array.prototype.forEach.call($('bf-topics').querySelectorAll('input'), function(i){ i.addEventListener('change', briefCount); });
+}
+
+/* ---------- Range kijelzők ---------- */
+[['g-days','g-days-o'],['f-days','f-days-o'],['bf-days','bf-days-o']].forEach(function(p){
+  $(p[0]).addEventListener('input', function(){ $(p[1]).textContent = $(p[0]).value + ' nap'; if (p[0] === 'f-days') renderRadar(); if (p[0] === 'bf-days') briefCount(); });
+});
+['f-geo','f-sig'].forEach(function(id){ $(id).addEventListener('change', renderRadar); });
+$('f-q').addEventListener('input', renderRadar);
+$('bf-geo').addEventListener('change', briefCount);
+$('b-reload').addEventListener('click', loadHome);
+
+/* ---------- Radar ---------- */
+function filtered(){
+  if (!S.home) return [];
+  var from = shift(S.home.today, -Number($('f-days').value));
+  var geo = $('f-geo').value, sig = Number($('f-sig').value), q = $('f-q').value.trim().toLowerCase();
+  return S.home.events.filter(function(x){
+    if (x.published < from) return false;
+    if (geo === 'HU' && x.geo !== 'HU') return false;
+    if (geo === 'INT' && x.geo === 'HU') return false;
+    if (x.significance < sig) return false;
+    if (S.ftopics.length && S.ftopics.indexOf(x.topic) < 0) return false;
+    if (q && (x.title + ' ' + x.summary + ' ' + x.source_name + ' ' + x.segment + ' ' + x.why).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+}
+
+function renderRadar(){
+  var d = S.home; if (!d) return;
+  $('r-date').textContent = huDate(d.today);
+  var base = filtered();
+  var counts = {}; base.forEach(function(x){ counts[x.topic] = (counts[x.topic] || 0) + 1; });
+  $('f-topics').innerHTML = '<button class="chip' + (S.ftopics.length ? '' : ' on') + '" data-t="">Minden témakör</button>' +
+    d.topics.map(function(t){ return '<button class="chip' + (S.ftopics.indexOf(t.id) >= 0 ? ' on' : '') + '" data-t="' + esc(t.id) + '">' + esc(t.name) + '<span class="n">' + (counts[t.id] || 0) + '</span></button>'; }).join('');
+  Array.prototype.forEach.call($('f-topics').querySelectorAll('button'), function(b){
+    b.addEventListener('click', function(){
+      var t = b.getAttribute('data-t');
+      if (!t) S.ftopics = []; else { var i = S.ftopics.indexOf(t); if (i >= 0) S.ftopics.splice(i, 1); else S.ftopics.push(t); }
+      renderRadar();
+    });
+  });
+  var hu = base.filter(function(x){ return x.geo === 'HU'; }).length;
+  var strong = base.filter(function(x){ return x.significance >= 4; }).length;
+  var single = base.filter(function(x){ return x.single_source; }).length;
+  $('r-stat').innerHTML = '<span><b>' + base.length + '</b> esemény</span><span><b>' + hu + '</b> magyar, <b>' + (base.length - hu) + '</b> nemzetközi</span><span><b>' + strong + '</b> kiemelt jelentőségű</span><span><b>' + single + '</b> egyforrású</span>' +
+    (isAdmin() && d.costToday != null ? '<span>Mai API-költség: <b>$' + Number(d.costToday).toFixed(2) + '</b></span>' : '');
+  $('r-list').innerHTML = base.map(story).join('') ||
+    '<p class="empty">' + (d.events.length ? 'A szűrésnek egyetlen esemény sem felel meg.' : 'Még nincs eltárolt esemény.' + (isAdmin() ? ' Indíts gyűjtést fent.' : '')) + '</p>';
+  Array.prototype.forEach.call($('r-list').querySelectorAll('button[data-del]'), function(b){
+    b.addEventListener('click', function(){
+      if (!window.confirm('Biztosan elveted ezt az eseményt? A rekord megmarad a táblában, de nem jelenik meg és nem kerül briefingbe.')) return;
+      b.disabled = true;
+      call('setEvent', { event_id: b.getAttribute('data-del'), status: 'elvetett' }).then(function(h){ S.home = h; renderRadar(); briefCount(); })
+        .catch(function(e){ $('e-app').textContent = e.message; b.disabled = false; });
+    });
+  });
+}
+
+function story(x){
+  var dir = DIR[x.direction] || DIR.bizonytalan;
+  var srcs = [{ title: x.source_name, url: x.url, tier: x.tier }].concat(x.extra_sources || []);
+  return '<article class="card story"><div class="meta"><span class="tag t-topic">' + esc(topicName(x.topic)) + '</span>' +
+    '<span class="tag t-lo">' + esc(GEO_L[x.geo] || x.geo) + '</span><span class="tag ' + dir[1] + '">' + dir[0] + '</span>' + sigDots(x.significance) + '</div>' +
+    '<div class="xs muted" style="margin-bottom:4px">' + esc(huDate(x.published)) + ' · ' + esc(x.source_name) + '</div>' +
+    '<h3>' + esc(x.title) + '</h3><p class="sum">' + esc(x.summary) + '</p>' +
+    '<div class="kv"><b>Miért fontos</b><span>' + esc(x.why) + '</span>' +
+    (x.segment ? '<b>Érintett kör</b><span>' + esc(x.segment) + '</span>' : '') +
+    (x.spillover ? '<b>Begyűrűzés</b><span>' + esc(x.spillover) + '</span>' : '') + '</div>' +
+    '<div class="srcs">' + srcs.map(function(s){ return '<div><span class="tier t' + esc(s.tier) + '" title="' + esc(TIER[s.tier] || '') + '">' + esc(s.tier) + '</span><a href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener">' + esc(s.title || s.url) + '</a></div>'; }).join('') + '</div>' +
+    '<div class="prov">' + (x.fulltext_ok ? 'Teljes szöveg alapján' : 'Keresési kivonat alapján') +
+    (x.single_source ? ' · <span class="warn">egyforrású</span>' : ' · ' + srcs.length + ' forrás') + '</div>' +
+    (isAdmin() ? '<div class="row noprint" style="margin-top:8px"><button class="btn sm sec" data-del="' + esc(x.event_id) + '">Elvetés</button></div>' : '') +
+    '</article>';
+}
+
+/* ---------- CSV ---------- */
+$('b-csv').addEventListener('click', function(){
+  var rows = filtered();
+  var head = ['event_id','datum','temakor_id','temakor','foldrajz','jelentoseg','hatas_irany','cim','osszefoglalo','miert_fontos','erintett_kor','begyuruzes','forras','forras_szint','url','tovabbi_forrasok','egyforrasu','teljes_szoveg'];
+  function c(v){ v = String(v == null ? '' : v).replace(/\r?\n/g, ' '); return /[";]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  var lines = [head.join(';')].concat(rows.map(function(x){
+    return [x.event_id, x.published, x.topic, topicName(x.topic), x.geo, x.significance, x.direction, x.title, x.summary, x.why, x.segment, x.spillover,
+            x.source_name, x.tier, x.url, (x.extra_sources || []).map(function(s){ return s.url; }).join(' '), x.single_source ? 1 : 0, x.fulltext_ok ? 1 : 0].map(c).join(';');
+  }));
+  var blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'fmcg_esemenyek_' + (S.home ? S.home.today : 'export') + '.csv';
+  document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+});
+
+/* ---------- Gyűjtés ---------- */
+$('b-gather').addEventListener('click', function(){
+  var topics = Array.prototype.map.call($('g-topics').querySelectorAll('input:checked'), function(i){ return i.value; });
+  if (!topics.length) { $('g-sum').innerHTML = '<span class="err">Jelölj be legalább egy témakört.</span>'; return; }
+  var args = { days: Number($('g-days').value), geo: $('g-geo').value, focus: $('g-focus').value.trim() };
+  var btn = $('b-gather'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Gyűjtés folyamatban';
+  $('g-sum').textContent = '';
+  $('g-prog').innerHTML = topics.map(function(t){ return '<li id="gp-' + t + '"><span class="st wait">Várakozik</span><span><b>' + esc(topicName(t)) + '</b> <span class="muted gp-msg"></span></span></li>'; }).join('');
+  var queue = topics.slice(), total = { added: 0, rejected: 0, cost: 0, fail: 0 }, running = 0, t0 = Date.now();
+  var timers = {};
+  function setRow(t, cls, label, msg){
+    var li = $('gp-' + t); if (!li) return;
+    li.querySelector('.st').className = 'st ' + cls; li.querySelector('.st').innerHTML = label;
+    if (msg !== undefined) li.querySelector('.gp-msg').innerHTML = msg;
+  }
+  function next(){
+    if (!queue.length) { if (!running) finish(); return; }
+    var t = queue.shift(); running++;
+    var start = Date.now();
+    setRow(t, 'run', '<span class="spin"></span>Keres', '');
+    timers[t] = setInterval(function(){ setRow(t, 'run', '<span class="spin"></span>' + Math.round((Date.now() - start) / 1000) + ' mp'); }, 1000);
+    call('gather', { topic: t, days: args.days, geo: args.geo, focus: args.focus }).then(function(r){
+      clearInterval(timers[t]);
+      total.added += r.added.length; total.rejected += r.rejected.length; total.cost += Number(r.cost_usd || 0);
+      var why = r.rejected.length ? ' · ' + r.rejected.length + ' kiszűrve (' + esc(uniq(r.rejected.map(function(x){ return x.ok.replace(/ \(.*\)$/, ''); })).join(', ')) + ')' : '';
+      setRow(t, 'done', 'Kész', '· ' + (r.added.length ? r.added.length + ' új esemény' : 'nem talált új, ellenőrizhető fejleményt') + why +
+        ' · ' + Math.round(r.ms / 1000) + ' mp · $' + Number(r.cost_usd).toFixed(3) + (r.raw ? ' · <span class="warn">a válasz nem volt feldolgozható</span>' : ''));
+    }).catch(function(e){
+      clearInterval(timers[t]); total.fail++;
+      setRow(t, 'fail', 'Hiba', '· ' + esc(e.message));
+    }).then(function(){ running--; next(); });
+  }
+  function finish(){
+    btn.disabled = false; btn.textContent = 'Gyűjtés indítása';
+    $('g-sum').innerHTML = '<b>' + total.added + '</b> új esemény került a nyilvántartásba, <b>' + total.rejected + '</b> tétel kiszűrve' +
+      (total.fail ? ', <span class="err">' + total.fail + ' témakör hibával állt le</span>' : '') +
+      ' · összesen ' + Math.round((Date.now() - t0) / 1000) + ' mp · $' + total.cost.toFixed(3);
+    loadHome();
+  }
+  var n0 = Math.min(PARALLEL, queue.length);
+  for (var i = 0; i < n0; i++) next();
+});
+function uniq(a){ return a.filter(function(x, i){ return a.indexOf(x) === i; }); }
+
+/* ---------- Briefing ---------- */
+function briefFilter(){
+  return { days: Number($('bf-days').value), geo: $('bf-geo').value,
+           topics: Array.prototype.map.call($('bf-topics').querySelectorAll('input:checked'), function(i){ return i.value; }) };
+}
+function briefCount(){
+  if (!S.home) return;
+  var f = briefFilter(), from = shift(S.home.today, -f.days);
+  var n = S.home.events.filter(function(x){
+    if (x.published < from || f.topics.indexOf(x.topic) < 0) return false;
+    if (f.geo === 'HU' && x.geo !== 'HU') return false;
+    if (f.geo === 'INT' && x.geo === 'HU') return false;
+    return true;
+  }).length;
+  $('b-count').textContent = n ? n + ' eltárolt esemény felel meg a szűrésnek' + (n > 40 ? ' (a 40 legjelentősebb kerül a briefingbe)' : '') : 'A szűrésnek nem felel meg esemény.';
+  $('b-go').disabled = !n;
+}
+$('f-brief').addEventListener('submit', function(ev){
+  ev.preventDefault();
+  var f = briefFilter();
+  $('e-brief').textContent = '';
+  if (!f.topics.length) { $('e-brief').textContent = 'Jelölj be legalább egy témakört.'; return; }
+  var b = $('b-go'); b.disabled = true; b.innerHTML = '<span class="spin"></span>Készül...';
+  var t0 = Date.now(), tm = setInterval(function(){ b.innerHTML = '<span class="spin"></span>Készül... ' + Math.round((Date.now() - t0) / 1000) + ' mp'; }, 1000);
+  call('brief', { role: $('b-role').value, company: $('b-company').value, text: $('b-text').value, filter: f })
+    .then(function(r){ S.cmp = [r]; renderCmp(); loadBriefs(); })
+    .catch(function(e){ $('e-brief').textContent = e.message; })
+    .then(function(){ clearInterval(tm); b.disabled = false; b.textContent = 'Briefing készítése'; });
+});
+$('b-print').addEventListener('click', function(){ window.print(); });
+$('b-clear2').addEventListener('click', function(){ S.cmp = S.cmp.slice(0, 1); renderCmp(); });
+
+function renderCmp(){
+  $('b-out').className = 'cmp' + (S.cmp.length > 1 ? ' two' : '');
+  $('b-out').innerHTML = S.cmp.map(renderBrief).join('');
+  show('b-clear2', S.cmp.length > 1);
+  if (S.cmp.length) $('b-out').scrollIntoView({ block: 'start' });
+}
+
+function renderBrief(r){
+  var src = r.sources || [];
+  function links(ns){ return (ns || []).map(function(n){ var s = src[n - 1]; return s ? '<a href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener" title="' + esc(s.title) + '">[' + n + ']</a>' : ''; }).join(' '); }
+  var f = r.filter || {};
+  var prof = '<div class="profile"><b>' + esc(r.role) + '</b> · ' + esc(r.company) + (r.profile_text ? ' · ' + esc(r.profile_text) : '') +
+    '<br>Az elmúlt ' + esc(f.days) + ' nap, ' + esc(f.geo === 'HU' ? 'magyar' : f.geo === 'INT' ? 'nemzetközi' : 'magyar és nemzetközi') + ' események' + (r.event_count ? ' (' + esc(r.event_count) + ' esemény)' : '') +
+    (r.created_at ? ' · ' + esc(huDate(r.created_at) + ' ' + String(r.created_at).slice(11, 16)) : '') + '</div>';
+  var foot = '<p class="xs muted">' + esc(r.model || '') + (r.ms ? ' · ' + Math.round(r.ms / 1000) + ' mp' : '') + (r.cost_usd != null ? ' · $' + Number(r.cost_usd).toFixed(4) : '') + '</p>';
+  if (!r.ok || !r.brief) return '<article class="card brief">' + prof + '<p class="err">' + (r.stop === 'max_tokens' ? 'A válasz a hosszkorlát miatt félbeszakadt. Próbáld újra szűkebb szűréssel.' : 'A válasz nem a várt szerkezetben érkezett, ezért szövegként látható.') + '</p>' +
+    String(r.raw || '').replace(/```(json)?/g, '').split(/\n\s*\n/).map(function(p){ return '<p>' + esc(p.trim()) + '</p>'; }).join('') + foot + '</article>';
+  var b = r.brief;
+  function list(title, arr){ return (arr || []).length ? '<h3 style="margin-top:16px">' + title + '</h3><ul>' + arr.map(function(q){ return '<li>' + esc(q) + '</li>'; }).join('') + '</ul>' : ''; }
+  return '<article class="card brief">' + prof + '<h2>' + esc(b.cim) + '</h2><p class="lead">' + esc(b.vezetoi_osszefoglalo) + '</p>' +
+    '<h3 style="margin-top:16px">Kiemelt fejlemények</h3>' +
+    (b.kiemelt || []).map(function(t){ var im = IMPACT[t.hatas] || IMPACT.alacsony;
+      return '<div class="item ' + esc(t.hatas) + '"><div class="meta"><b style="font-size:16.5px">' + esc(t.cim) + '</b><span class="tag ' + im[1] + '">' + im[0] + '</span></div>' +
+        '<div class="small">' + esc(t.mi_tortent) + '</div><div class="small" style="margin-top:6px"><b>Miért fontos nekünk:</b> ' + esc(t.miert_fontos_nekunk) + '</div>' +
+        '<div class="xs" style="margin-top:4px">Források: ' + links(t.forrasok) + '</div></div>'; }).join('') +
+    ((b.begyuruzo_trendek || []).length ? '<h3 style="margin-top:16px">Begyűrűző nemzetközi trendek</h3>' + b.begyuruzo_trendek.map(function(t){
+      return '<div class="item"><b>' + esc(t.trend) + '</b><div class="small" style="margin-top:4px">' + esc(t.mit_jelenthet_itthon) + '</div><div class="xs" style="margin-top:4px">Források: ' + links(t.forrasok) + '</div></div>'; }).join('') : '') +
+    list('Döntési kérdések', b.dontesi_kerdesek) + list('Javasolt lépések', b.javasolt_lepesek) + list('Mit figyeljünk a következő időszakban', b.figyelendo) +
+    (b.forraskritika ? '<h3 style="margin-top:16px">Forráskritikai megjegyzés</h3><p class="small">' + esc(b.forraskritika) + '</p>' : '') +
+    '<details><summary class="small">Forráslista (' + src.length + ')</summary><ol class="small">' + src.map(function(s){ return '<li><span class="tier t' + esc(s.tier) + '">' + esc(s.tier) + '</span><a href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener">' + esc(s.title) + '</a></li>'; }).join('') + '</ol></details>' + foot + '</article>';
+}
+
+function loadBriefs(){
+  call('briefs').then(function(list){
+    S.briefList = list;
+    if (!list.length) { $('b-hist').innerHTML = '<span class="empty">Még nincs briefing.</span>'; return; }
+    $('b-hist').innerHTML = list.map(function(x, i){
+      var f = x.filter || {};
+      return '<div class="h"><span><b>' + esc(x.role) + '</b> · ' + esc(x.company) + ' <span class="xs muted">' + esc(huDate(x.created_at) + ' ' + String(x.created_at).slice(11, 16)) + ' · ' + esc(x.created_by) + ' · ' + esc(f.days || '') + ' nap</span></span>' +
+        '<span class="row"><button class="btn sm sec" data-open="' + i + '">Megnyitás</button><button class="btn sm sec" data-cmp="' + i + '">Összevetés mellé</button></span></div>';
+    }).join('');
+    function asR(x){ return { ok: x.ok, brief: x.brief, raw: x.raw, sources: x.sources, model: x.model, role: x.role, company: x.company, profile_text: x.profile_text, filter: x.filter, event_count: x.event_count, created_at: x.created_at }; }
+    Array.prototype.forEach.call($('b-hist').querySelectorAll('button[data-open]'), function(b){ b.addEventListener('click', function(){ S.cmp = [asR(list[Number(b.getAttribute('data-open'))])]; renderCmp(); }); });
+    Array.prototype.forEach.call($('b-hist').querySelectorAll('button[data-cmp]'), function(b){ b.addEventListener('click', function(){ var r = asR(list[Number(b.getAttribute('data-cmp'))]); S.cmp = S.cmp.length ? [S.cmp[0], r] : [r]; renderCmp(); }); });
+  }).catch(function(e){ $('b-hist').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; });
+}
+
+/* ---------- Admin ---------- */
+function loadAdmin(){
+  call('admin').then(function(a){
+    $('o-db').innerHTML = '<a href="' + esc(safeUrl(a.dbUrl)) + '" target="_blank" rel="noopener">FMCG_Radar_DB megnyitása</a><br><span class="muted">Mai API-költség: $' + Number(a.costToday).toFixed(4) + '</span>';
+    $('calls').innerHTML = '<tr><th>Idő</th><th>Ki</th><th>Cél</th><th>Modell</th><th>Token be/ki</th><th>USD</th><th>mp</th><th>Megjegyzés</th></tr>' +
+      a.lastCalls.map(function(c){ return '<tr><td>' + esc(c.ts) + '</td><td>' + esc(c.user) + '</td><td>' + esc(c.purpose) + '</td><td>' + esc(c.model) + '</td><td>' + esc(c.input_tokens + '/' + c.output_tokens) + '</td><td>' + esc(c.cost_usd) + '</td><td>' + esc(Math.round(Number(c.ms) / 100) / 10) + '</td><td>' + esc(c.error) + '</td></tr>'; }).join('');
+  }).catch(function(e){ $('e-app').textContent = e.message; });
+  var runs = (S.home && S.home.runs) || [];
+  $('runs').innerHTML = '<tr><th>Idő</th><th>Témakör</th><th>Nap</th><th>Földrajz</th><th>Fókusz</th><th>Új</th><th>Kiszűrt</th><th>USD</th><th>mp</th><th>Megjegyzés</th></tr>' +
+    runs.map(function(r){ return '<tr><td>' + esc(r.started_at) + '</td><td>' + esc(topicName(r.topic)) + '</td><td>' + esc(r.days) + '</td><td>' + esc(r.geo) + '</td><td>' + esc(r.focus) + '</td><td>' + esc(r.added) + '</td><td>' + esc(r.rejected) + '</td><td>' + esc(r.cost_usd) + '</td><td>' + esc(Math.round(Number(r.ms) / 1000)) + '</td><td>' + esc(r.note) + '</td></tr>'; }).join('');
+  call('users').then(renderUsers).catch(function(e){ $('e-user').textContent = e.message; });
+}
+function renderUsers(us){
+  var rl = { admin: 'admin', felhasznalo: 'felhasználó' };
+  $('users').innerHTML = '<tr><th>Felhasználó</th><th>Név</th><th>Szerepkör</th><th>Létrehozva</th></tr>' + us.map(function(u){ return '<tr><td>' + esc(u.username) + '</td><td>' + esc(u.display_name) + '</td><td>' + esc(rl[u.role] || u.role) + '</td><td>' + esc(u.created_at) + '</td></tr>'; }).join('');
+}
+$('f-user').addEventListener('submit', function(ev){
+  ev.preventDefault(); $('e-user').textContent = '';
+  call('addUser', { username: $('u-user').value.trim(), display_name: $('u-name').value.trim(), role: $('u-role').value, password: $('u-pass').value })
+    .then(function(us){ renderUsers(us); $('f-user').reset(); $('e-user').innerHTML = '<span class="ok">Felvéve.</span>'; }).catch(function(e){ $('e-user').textContent = e.message; });
+});
+$('b-test').addEventListener('click', function(){
+  var b = $('b-test'); b.disabled = true; $('o-test').textContent = 'Hívás...';
+  call('testApi').then(function(r){ $('o-test').textContent = 'Válasz: "' + r.text + '" · ' + r.ms + ' ms · $' + r.cost_usd; })
+    .catch(function(e){ $('o-test').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }).then(function(){ b.disabled = false; });
+});
+$('f-key').addEventListener('submit', function(ev){
+  ev.preventDefault(); $('e-key').textContent = '';
+  call('setKey', { key: $('k-key').value.trim() }).then(function(){ $('f-key').reset(); $('e-key').innerHTML = '<span class="ok">Mentve.</span>'; }).catch(function(e){ $('e-key').textContent = e.message; });
+});
+
+boot();
+</script>
+</body>
+</html>
