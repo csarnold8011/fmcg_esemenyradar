@@ -225,6 +225,37 @@ h4{font:700 15.5px/1.3 var(--sans);margin:12px 0 4px}
 }
 </style>
 <style>
+/* ---------- Hatás és forgatókönyvek (1.4.1) ---------- */
+.sc-sec{border-top:4px solid var(--accent);margin-top:22px;padding-top:4px}
+.sc-sec > h2{margin:10px 0 6px}
+.sc-drv{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:18px;align-items:start}
+@media (max-width:900px){.sc-drv{grid-template-columns:1fr}}
+.sc-mx svg{width:100%;height:auto;display:block}
+.sc-mx text{font-family:var(--sans)}
+.sc-q{display:grid;grid-template-columns:46px 1fr 1fr;grid-template-rows:auto auto 28px;gap:8px;margin:8px 0}
+.sc-q .ax-y{grid-row:1 / 3;grid-column:1;writing-mode:vertical-rl;transform:rotate(180deg);display:flex;justify-content:space-between;gap:10px;font-size:11.5px;line-height:1.25;color:var(--muted);text-align:center}
+.sc-q .ax-x{grid-row:3;grid-column:2 / 4;display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);gap:10px}
+.sc-q .ax-y b,.sc-q .ax-x b{color:var(--ink);font-weight:600}
+.sc-cell{display:block;border:1px solid var(--line);border-top:5px solid var(--c);border-radius:6px;background:var(--card);padding:10px 14px;text-decoration:none;color:var(--ink);min-height:110px}
+.sc-cell:hover{box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.sc-cell h3{margin:2px 0 4px;font-size:17px}
+.sc-badge{display:inline-block;background:var(--c);color:#fff;border-radius:3px;padding:0 8px;margin-right:6px;font-weight:700;font-size:14px;transform:skewX(-12deg)}
+.sc-fk{border:1px solid var(--line);border-left:5px solid var(--c);background:var(--card);border-radius:0 8px 8px 0;padding:12px 16px;margin:14px 0}
+.sc-fk h3{margin:0;font-size:18px}
+.sc-poles{font-size:13px;color:var(--muted);margin:2px 0 8px}
+.sc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+@media (max-width:800px){.sc-grid{grid-template-columns:1fr}}
+.sc-par td,.sc-par th{font-size:13.5px;vertical-align:top}
+.sc-par td.r{font-variant-numeric:tabular-nums;white-space:nowrap}
+.sc-st td,.sc-st th{font-size:13.5px;vertical-align:top}
+.sc-v{display:block;border-radius:4px;padding:3px 6px;font-size:12.5px;line-height:1.35}
+.sc-v b{display:block;font-size:12px}
+.sc-v.kedvezo{background:var(--ok-soft);color:#0d4f33} .sc-v.semleges{background:var(--grey-soft);color:#353535} .sc-v.kedvezotlen{background:var(--hi-soft);color:var(--hi)}
+.sc-rob-robusztus{background:var(--ok-soft);color:var(--ok)} .sc-rob-felteteles{background:var(--mid-soft);color:var(--mid)} .sc-rob-kockazatos{background:var(--hi-soft);color:var(--hi)}
+.sc-dir-kedvezo{color:var(--ok)} .sc-dir-kedvezotlen{color:var(--hi)} .sc-dir-vegyes{color:var(--mid)}
+@media print{ #f-sc{display:none !important} .sc-fk,.sc-cell{break-inside:avoid} }
+</style>
+<style>
 /* ---------- Térkép (1.4 kiegészítés) ---------- */
 .mm-wrap{background:var(--paper)}
 .mm-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 8px}
@@ -309,6 +340,7 @@ a.mm-b > .ln:last-of-type::after{content:" \2197";font-size:11px}
       <button data-tab="radar" class="on">Eseményradar</button>
       <button data-tab="brief">Vezetői briefing</button>
       <button data-tab="research">Kutatói briefing</button>
+      <button data-tab="scen">Forgatókönyvek</button>
       <button data-tab="map">Térkép</button>
       <button data-tab="admin" class="hidden" id="nav-admin">Admin</button>
       <button data-tab="prompts" class="hidden" id="nav-prompts">Promptok</button>
@@ -496,6 +528,45 @@ a.mm-b > .ln:last-of-type::after{content:" \2197";font-size:11px}
       <div class="err" id="e-prompts" role="alert"></div>
       <div id="p-edit"><span class="empty">Betöltés...</span></div>
     </section>
+    <!-- ============ HATÁS ÉS FORGATÓKÖNYVEK ============ -->
+    <section id="t-scen" class="hidden">
+      <h1>Hatás és forgatókönyvek</h1>
+      <p class="muted" style="margin-top:0">Jövőkép az eltárolt eseményekből: hajtóerők hatás és bizonytalanság szerint, a két kritikus bizonytalanságból négy forgatókönyv (2x2), jelzőfényekkel és következményekkel, szimulációs paraméterekkel, végül a döntési opciók stressztesztje. A forgatókönyvek nem előrejelzések, hanem hihető, egymástól eltérő jövőképek.</p>
+      <div class="card">
+        <form id="f-sc">
+          <div class="grid3">
+            <div><label class="f" for="sc-hor">Időhorizont</label><select id="sc-hor"><option value="6">6 hónap</option><option value="12" selected>12 hónap</option><option value="36">3 év</option></select></div>
+            <div><label class="f" for="sc-role">Nézőpont: szerepkör (nem kötelező)</label><select id="sc-role"></select></div>
+            <div><label class="f" for="sc-company">Cégtípus (nem kötelező)</label><select id="sc-company"></select></div>
+          </div>
+          <label class="f" for="sc-text">Pontosítás (nem kötelező)</label>
+          <textarea id="sc-text" placeholder="pl. vidéki bolthálózat, friss áru a fókuszban; vagy: a beszállítói árak és a saját márka szemszögéből"></textarea>
+          <div class="grid3" style="margin-top:6px">
+            <div><label class="f" for="sf-days">Az elmúlt</label>
+              <div class="range"><input id="sf-days" type="range" min="1" max="30" value="30"><output id="sf-days-o">30 nap</output></div></div>
+            <div><label class="f" for="sf-geo">Földrajz</label>
+              <select id="sf-geo"><option value="MIND">Magyar és nemzetközi</option><option value="HU">Csak magyar</option><option value="INT">Csak nemzetközi</option></select></div>
+            <div><label class="f" for="sf-batch">Gyűjtési kör</label><select id="sf-batch"></select></div>
+            <div><label class="f" for="sc-model">Modell</label><select id="sc-model"></select><div class="mhelp" id="sc-model-h"></div></div>
+          </div>
+          <label class="f">Témakörök</label>
+          <div class="checks" id="sf-topics"></div>
+          <div class="row" style="margin-top:14px">
+            <button class="btn" id="sc-go" type="submit">Forgatókönyvek készítése</button>
+            <span class="muted small" id="sc-count"></span>
+          </div>
+          <div class="mhelp" id="sc-quota"></div>
+          <div class="err" id="e-sc" role="alert"></div>
+        </form>
+      </div>
+      <div class="row bar noprint" style="margin:14px 0 0;justify-content:flex-end">
+        <button class="btn sec sm" id="sc-print">Nyomtatás vagy PDF</button>
+      </div>
+      <div id="sc-out" style="margin-top:10px"></div>
+      <h2 class="noprint">Korábbi forgatókönyv-elemzések</h2>
+      <div class="card hist" id="sc-hist"><span class="empty">Betöltés...</span></div>
+    </section>
+
     <!-- ============ TÉRKÉP ============ -->
     <section id="t-map" class="hidden">
       <div class="mm-wrap" id="mm-wrap">
@@ -614,10 +685,11 @@ function tab(t){
   if (S.tab === 'prompts' && t !== 'prompts' && P.dirty && !window.confirm('A promptban el nem mentett módosítások vannak. Biztosan elhagyod az oldalt?')) return;
   if (S.tab === 'prompts' && t !== 'prompts') P.dirty = false;
   S.tab = t;
-  ['radar','brief','research','map','admin','prompts'].forEach(function(x){ show('t-' + x, x === t); });
+  ['radar','brief','research','scen','map','admin','prompts'].forEach(function(x){ show('t-' + x, x === t); });
   document.querySelectorAll('#nav button[data-tab]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-tab') === t); });
   if (t === 'brief') { briefCount(); loadBriefs(); }
   if (t === 'research') rbEnter();
+  if (t === 'scen') scEnter();
   if (t === 'map') mapEnter();
   if (t === 'admin') loadAdmin();
   if (t === 'prompts') loadPrompts();
@@ -1768,11 +1840,296 @@ boot();
 </script>
 <script>
 /* =========================================================================
+ * Hatás és forgatókönyvek (1.4.1): a Jovokep.gs háttérfájl felülete.
+ * Lépések: scPlan (váz) > 4 x scDetail (párhuzamosan) > scStress. A kész részek újranyitása ingyenes.
+ * ========================================================================= */
+var SC = { meta: null, sc: null, parts: {}, run: {}, err: {}, quota: null, busy: false };
+var SC_COL = { A: '#007548', B: '#005f92', C: '#00afa9', D: '#a1772b' };
+var SC_CAT = { tarsadalmi: 'társadalmi', technologiai: 'technológiai', gazdasagi: 'gazdasági', kornyezeti: 'környezeti', politikai_szabalyozasi: 'politikai, szabályozási' };
+var SC_DIRL = { kedvezo: 'kedvező', kedvezotlen: 'kedvezőtlen', vegyes: 'vegyes', semleges: 'semleges' };
+var SC_ROB = { robusztus: 'robusztus', felteteles: 'feltételes', kockazatos: 'kockázatos' };
+var SC_TREND = { no: 'nő', csokken: 'csökken', stagnal: 'stagnál', ingadozik: 'ingadozik' };
+['sc_plan', 'sc_detail', 'sc_stress'].forEach(function(k, i){ PNAME[k] = ['Forgatókönyvek: váz', 'Forgatókönyvek: kidolgozás', 'Forgatókönyvek: stresszteszt'][i]; });
+
+function scEnter(){
+  if (!S.home) return;
+  if (!$('sf-topics').children.length) {
+    $('sf-topics').innerHTML = S.home.topics.map(function(t){ return '<label><input type="checkbox" value="' + esc(t.id) + '" checked> ' + esc(t.name) + '</label>'; }).join('');
+    Array.prototype.forEach.call($('sf-topics').querySelectorAll('input'), function(i){ i.addEventListener('change', scCount); });
+    $('sc-role').innerHTML = '<option value="">Ágazati nézőpont</option>' + ROLES.map(function(r){ return '<option>' + esc(r) + '</option>'; }).join('');
+    $('sc-company').innerHTML = '<option value="">Nincs megadva</option>' + COMPANIES.map(function(r){ return '<option>' + esc(r) + '</option>'; }).join('');
+  }
+  var bs = S.home.batches || [], el = $('sf-batch'), cur = el.value;
+  el.innerHTML = '<option value="">Mind (ömlesztve)</option>' + bs.map(function(b){ return '<option value="' + esc(b.id) + '">' + esc(batchLabel(b)) + '</option>'; }).join('');
+  if (cur && bs.some(function(b){ return b.id === cur; })) el.value = cur;
+  $('sf-days').disabled = !!$('sf-batch').value;
+  scCount(); scLoadList();
+  if (SC.meta) return;
+  call('scMeta').then(function(m){
+    SC.meta = m; SC.quota = m.quota;
+    modelSelect('sc-model', m.defaultModel);
+    scQuotaNote();
+  }).catch(function(e){ $('e-sc').textContent = /Ismeretlen művelet/.test(e.message) ? 'A háttér még nem tartalmazza a Jovokep.gs fájlt (Apps Script: új fájl, majd Új verzió telepítése).' : e.message; });
+}
+function scQuotaNote(){
+  var q = SC.quota;
+  $('sc-quota').textContent = q && q.limit != null ? 'Napi keret: ' + q.limit + ' új forgatókönyv-elemzés, ma még ' + q.left + ' indítható. A korábbiak megnyitása nem számít bele.' : '';
+}
+function scFilter(){
+  return { days: Number($('sf-days').value), geo: $('sf-geo').value, batch: $('sf-batch').value,
+           topics: Array.prototype.map.call($('sf-topics').querySelectorAll('input:checked'), function(i){ return i.value; }) };
+}
+function scCount(){
+  if (!S.home) return;
+  var f = scFilter(), from = shift(S.home.today, -f.days);
+  var evs = S.home.events.filter(function(x){
+    if (f.topics.indexOf(x.topic) < 0) return false;
+    if (f.batch) { if (x.batch_id !== f.batch) return false; } else if (x.published < from) return false;
+    if (f.geo === 'HU' && x.geo !== 'HU') return false;
+    if (f.geo === 'INT' && x.geo === 'HU') return false;
+    return true;
+  });
+  var dd = evs.filter(function(x){ var d = (S.home.deepdiveDone || {})[x.event_id]; return d && d.m; }).length;
+  $('sc-count').textContent = evs.length ? evs.length + ' eltárolt esemény felel meg a szűrésnek' + (evs.length > 40 ? ' (a 40 legjelentősebb kerül be)' : '') + (dd ? ', ebből ' + dd + ' mélyfúrásának változói is' : '') : 'A szűrésnek nem felel meg esemény.';
+  $('sc-go').disabled = !evs.length || SC.busy;
+}
+$('sf-days').addEventListener('input', function(){ $('sf-days-o').textContent = $('sf-days').value + ' nap'; scCount(); });
+$('sf-geo').addEventListener('change', scCount);
+$('sf-batch').addEventListener('change', function(){ $('sf-days').disabled = !!$('sf-batch').value; scCount(); });
+$('sc-print').addEventListener('click', function(){ window.print(); });
+
+$('f-sc').addEventListener('submit', function(ev){
+  ev.preventDefault();
+  var f = scFilter();
+  $('e-sc').textContent = '';
+  if (!f.topics.length) { $('e-sc').textContent = 'Jelölj be legalább egy témakört.'; return; }
+  var b = $('sc-go'); b.disabled = true; SC.busy = true;
+  var t0 = Date.now(), lbl = 'Hajtóerők és a forgatókönyvek váza készül... ';
+  b.innerHTML = '<span class="spin"></span>' + lbl;
+  var tm = setInterval(function(){ b.innerHTML = '<span class="spin"></span>' + lbl + Math.round((Date.now() - t0) / 1000) + ' mp'; }, 1000);
+  SC.sc = null; SC.parts = {}; SC.run = {}; SC.err = {};
+  $('sc-out').innerHTML = '<div class="card"><span class="dd-run"><span class="spin"></span>1. lépés: hajtóerők, tengelyek és a négy forgatókönyv váza (általában 1-2 perc). Utána a négy forgatókönyv kidolgozása párhuzamosan fut, végül a döntési stresszteszt.</span></div>';
+  call('scPlan', { horizon: $('sc-hor').value, role: $('sc-role').value, company: $('sc-company').value, text: $('sc-text').value, filter: f, model: $('sc-model').value })
+    .then(function(r){
+      SC.sc = r.sc; SC.parts = r.parts || {}; SC.quota = r.quota; scQuotaNote();
+      scNext(); scRender(); $('sc-out').scrollIntoView({ block: 'start' }); scLoadList();
+    })
+    .catch(function(e){ $('e-sc').textContent = e.message; $('sc-out').innerHTML = ''; })
+    .then(function(){ clearInterval(tm); SC.busy = false; b.textContent = 'Forgatókönyvek készítése'; scCount(); });
+});
+
+function scCanRun(){ return SC.sc && (isAdmin() || SC.sc.created_by === S.user.u); }
+/* A hiányzó lépések indítása: a négy forgatókönyv párhuzamosan, utána a stresszteszt. */
+function scNext(){
+  if (!SC.sc || !SC.sc.plan || !scCanRun()) return;
+  var fks = SC.sc.plan.forgatokonyvek || [];
+  fks.forEach(function(f, i){ if (!SC.parts['fk' + i] && !SC.err['fk' + i]) scRunPart('fk' + i, false); });
+  var all = fks.length && fks.every(function(f, i){ return SC.parts['fk' + i]; });
+  if (all && !SC.parts.stressz && !SC.run.stressz && !SC.err.stressz) scRunPart('stressz', !!SC.staleStress);
+}
+function scRunPart(part, refresh){
+  if (SC.run[part]) return;
+  var id = SC.sc.sc_id, args = { sc_id: id, model: $('sc-model').value || undefined, refresh: !!refresh }, action = 'scStress';
+  if (/^fk\d$/.test(part)) { action = 'scDetail'; args.idx = Number(part.slice(2)); }
+  SC.run[part] = Date.now(); delete SC.err[part]; scRender();
+  call(action, args).then(function(r){ if (SC.sc && SC.sc.sc_id === id) { SC.parts[r.part] = r.result;
+      if (part === 'stressz') SC.staleStress = false; else if (refresh) { delete SC.parts.stressz; SC.staleStress = true; } } })
+    .catch(function(e){ if (SC.sc && SC.sc.sc_id === id) SC.err[part] = e.message; })
+    .then(function(){
+      delete SC.run[part];
+      if (SC.sc && SC.sc.sc_id === id) { if (!refresh || part !== 'stressz') scNext(); scRender(); }
+      if (!Object.keys(SC.run).length) scLoadList();
+    });
+}
+setInterval(function(){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-sct]'), function(el){
+    var t = SC.run[el.getAttribute('data-sct')]; if (t) el.textContent = Math.round((Date.now() - t) / 1000) + ' mp';
+  });
+}, 1000);
+
+$('sc-out').addEventListener('click', function(ev){
+  var b = ev.target.closest && ev.target.closest('[data-scact]'); if (!b) return;
+  var act = b.getAttribute('data-scact'), p = b.getAttribute('data-p');
+  if (act === 'run') scRunPart(p, false);
+  if (act === 'refresh') { if (window.confirm('Biztosan újragenerálod? Új API-hívás indul, az eredmény felülírja a mostanit.' + (p !== 'stressz' ? ' A stresszteszt ezután újra lefut.' : ''))) scRunPart(p, true); }
+  if (act === 'csv') scCsv();
+  if (act === 'goto') { var t = $('sc-fk-' + p); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); ev.preventDefault(); }
+});
+
+function scRunning(part, label){ return '<p class="dd-run"><span class="spin"></span>' + esc(label) + ' <span class="xs muted" data-sct="' + part + '"></span></p>'; }
+function scErr(part){ return SC.err[part] ? '<div class="err">' + esc(SC.err[part]) + (scCanRun() ? ' <button type="button" class="btn sm sec noprint" data-scact="run" data-p="' + part + '">Újra</button>' : '') + '</div>' : ''; }
+function scRefresh(part){ return (isAdmin() && SC.parts[part] && !SC.run[part]) ? '<button type="button" class="btn sm sec noprint" data-scact="refresh" data-p="' + part + '">Újragenerálás</button>' : ''; }
+function scNum(v){ return v == null || v === '' ? '' : String(Math.round(Number(v) * 100) / 100).replace('.', ','); }
+function scRange(p){ if (!p) return '<span class="muted">nincs adat</span>'; var a = scNum(p.also), b = scNum(p.felso); return a === '' && b === '' ? '<span class="muted">nincs adat</span>' : esc(a === b ? a : a + ' … ' + b); }
+function scPoles(f, t){
+  t = t || [];
+  return [t[0] ? t[0].nev + ': ' + (f.tengely1 === '+' ? t[0].polus_plusz : t[0].polus_minusz) : '', t[1] ? t[1].nev + ': ' + (f.tengely2 === '+' ? t[1].polus_plusz : t[1].polus_minusz) : ''].filter(String).join(' · ');
+}
+function scParam(d, name){ return ((d && d.parameterek) || []).filter(function(p){ return String(p.valtozo).toLowerCase() === String(name).toLowerCase(); })[0]; }
+
+/* Hatás x bizonytalanság mátrix (SVG). */
+function scMatrix(hs){
+  var W = 360, H = 320, L = 44, T = 14, R = 12, B = 44, cw = (W - L - R) / 5, ch = (H - T - B) / 5;
+  var X = function(u){ return L + (u - 0.5) * cw; }, Y = function(h){ return T + (5.5 - h) * ch; };
+  var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Hajtóerők hatás és bizonytalanság szerint">';
+  s += '<rect x="' + (L + 3 * cw) + '" y="' + T + '" width="' + (2 * cw) + '" height="' + (2 * ch) + '" fill="#fde4e2" opacity=".7"/>';
+  s += '<rect x="' + L + '" y="' + T + '" width="' + (2 * cw) + '" height="' + (2 * ch) + '" fill="#e2f2e7" opacity=".8"/>';
+  for (var i = 0; i <= 5; i++) {
+    s += '<line x1="' + (L + i * cw) + '" y1="' + T + '" x2="' + (L + i * cw) + '" y2="' + (H - B) + '" stroke="#dcdfdc"/>';
+    s += '<line x1="' + L + '" y1="' + (T + i * ch) + '" x2="' + (W - R) + '" y2="' + (T + i * ch) + '" stroke="#dcdfdc"/>';
+    if (i < 5) { s += '<text x="' + (L + (i + 0.5) * cw) + '" y="' + (H - B + 14) + '" font-size="11" text-anchor="middle" fill="#5c5c5c">' + (i + 1) + '</text>';
+                 s += '<text x="' + (L - 8) + '" y="' + (T + (4.5 - i) * ch + 4) + '" font-size="11" text-anchor="end" fill="#5c5c5c">' + (i + 1) + '</text>'; }
+  }
+  s += '<text x="' + (L + 2.5 * cw) + '" y="' + (H - 8) + '" font-size="12" text-anchor="middle" fill="#1f1f1f">Bizonytalanság</text>';
+  s += '<text transform="translate(13 ' + (T + 2.5 * ch) + ') rotate(-90)" font-size="12" text-anchor="middle" fill="#1f1f1f">Hatás</text>';
+  s += '<text x="' + (W - R - 4) + '" y="' + (T + 13) + '" font-size="10.5" text-anchor="end" fill="#a3322b">kritikus bizonytalanság</text>';
+  s += '<text x="' + (L + 4) + '" y="' + (T + 13) + '" font-size="10.5" fill="#007548">előre meghatározott</text>';
+  var seen = {};
+  hs.forEach(function(h, i){
+    var k = h.hatas + ':' + h.bizonytalansag, n = seen[k] = (seen[k] || 0) + 1, off = [[0, 0], [11, -9], [-11, 9], [11, 9], [-11, -9], [0, 13]][(n - 1) % 6];
+    var cx = X(h.bizonytalansag) + off[0], cy = Y(h.hatas) + off[1];
+    s += '<g><title>' + esc((i + 1) + '. ' + h.nev + ' (hatás ' + h.hatas + ', bizonytalanság ' + h.bizonytalansag + ')') + '</title><circle cx="' + cx + '" cy="' + cy + '" r="10" fill="#005f92" stroke="#fff" stroke-width="1.5"/>' +
+      '<text x="' + cx + '" y="' + (cy + 4) + '" font-size="11" font-weight="600" text-anchor="middle" fill="#fff">' + (i + 1) + '</text></g>';
+  });
+  return s + '</svg>';
+}
+
+function scRender(){
+  var r = SC.sc; if (!r) { $('sc-out').innerHTML = ''; return; }
+  var pl = r.plan || {}, src = r.sources || [], f = r.filter || {}, t = pl.tengelyek || [], fks = pl.forgatokonyvek || [];
+  function links(ns){ return (ns || []).map(function(n){ var s = src[n - 1]; return s ? '<a class="ref" href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener" title="' + esc(s.title) + '">[' + n + ']</a>' : ''; }).join(''); }
+  var h = '<article class="card brief">';
+  h += '<div class="profile"><b>Időhorizont: ' + esc(r.horizon_label) + '</b> · ' + (r.role || r.company ? esc([r.role, r.company].filter(String).join(', ')) + (r.profile_text ? ' · ' + esc(r.profile_text) : '') : 'Ágazati nézőpont' + (r.profile_text ? ' · ' + esc(r.profile_text) : '')) +
+    '<br>' + (f.batch ? 'Egy gyűjtési kör eseményei, ' : 'Az elmúlt ' + esc(f.days) + ' nap, ') + esc(f.geo === 'HU' ? 'magyar' : f.geo === 'INT' ? 'nemzetközi' : 'magyar és nemzetközi') + ' események (' + esc(r.event_count) + ')' +
+    (r.dd_count ? ', ' + esc(r.dd_count) + ' mélyfúrás változóival' : '') + (r.created_at ? ' · ' + esc(huDate(r.created_at) + ' ' + String(r.created_at).slice(11, 16)) + ' · ' + esc(r.created_by) : '') + '</div>';
+  h += '<h2>' + esc(pl.cim) + '</h2><p class="lead">' + esc(pl.helyzetkep) + '</p>';
+  h += '<p class="xs muted">Váz: ' + rbMetaLine(r) + '</p>';
+
+  /* Hajtóerők */
+  var hs = pl.hajtoerok || [];
+  h += '<section class="sc-sec"><h2>Hajtóerők</h2><div class="sc-drv"><div class="sc-mx">' + scMatrix(hs) + '</div><div class="tablewrap"><table class="ddv"><tr><th>#</th><th>Hajtóerő</th><th>Hatás</th><th>Bizonyt.</th><th>Hatáslánc</th></tr>' +
+    hs.map(function(d, i){ return '<tr><td><b>' + (i + 1) + '</b></td><td><b>' + esc(d.nev) + '</b><div class="xs muted">' + esc(SC_CAT[d.kategoria] || d.kategoria) + '</div><div class="small">' + esc(d.leiras) + ' ' + links(d.forrasok) + '</div></td><td>' + esc(d.hatas) + '</td><td>' + esc(d.bizonytalansag) + '</td>' +
+      '<td class="small"><b>Elsődleges:</b> ' + esc(d.elsodleges_hatas) + '<br><b>Továbbgyűrűző:</b> ' + esc(d.masodlagos_hatas) + '</td></tr>'; }).join('') + '</table></div></div>';
+  if ((pl.elore_meghatarozott || []).length) h += '<div class="rb-lbl">Előre meghatározott elemek (minden forgatókönyvben érvényesek)</div><ul class="small">' + pl.elore_meghatarozott.map(function(x){ return '<li><b>' + esc(x.elem) + '.</b> ' + esc(x.indoklas) + ' ' + links(x.forrasok) + '</li>'; }).join('') + '</ul>';
+  h += '</section>';
+
+  /* 2x2 */
+  var pos = function(a, b){ return fks.filter(function(x){ return x.tengely1 === a && x.tengely2 === b; })[0]; };
+  var cell = function(x){ return x ? '<a class="sc-cell" href="#sc-fk-' + esc(x.kod) + '" data-scact="goto" data-p="' + esc(x.kod) + '" style="--c:' + SC_COL[x.kod] + '"><h3><span class="sc-badge">' + esc(x.kod) + '</span>' + esc(x.nev) + '</h3><div class="small">' + esc(x.egy_mondatban) + '</div></a>' : '<div></div>'; };
+  h += '<section class="sc-sec"><h2>Négy forgatókönyv</h2>';
+  h += t.map(function(x, i){ return '<p class="small" style="margin:2px 0"><b>' + (i ? 'Függőleges' : 'Vízszintes') + ' tengely: ' + esc(x.nev) + '.</b> ' + esc(x.indoklas) + '</p>'; }).join('');
+  h += '<div class="sc-q"><div class="ax-y"><span>' + (t[1] ? esc(t[1].polus_minusz) : '') + '</span><b>' + (t[1] ? esc(t[1].nev) : '') + '</b><span>' + (t[1] ? esc(t[1].polus_plusz) : '') + '</span></div>' +
+    cell(pos('-', '+')) + cell(pos('+', '+')) + cell(pos('-', '-')) + cell(pos('+', '-')) +
+    '<div class="ax-x"><span>' + (t[0] ? esc(t[0].polus_minusz) : '') + '</span><b>' + (t[0] ? esc(t[0].nev) : '') + '</b><span>' + (t[0] ? esc(t[0].polus_plusz) : '') + '</span></div></div>';
+
+  fks.forEach(function(x, i){
+    var part = 'fk' + i, dp = SC.parts[part], d = dp && dp.content;
+    h += '<div class="sc-fk" id="sc-fk-' + esc(x.kod) + '" style="--c:' + SC_COL[x.kod] + '"><div class="pp-h" style="justify-content:space-between"><h3><span class="sc-badge">' + esc(x.kod) + '</span>' + esc(x.nev) + '</h3>' + scRefresh(part) + '</div>';
+    h += '<div class="sc-poles">' + esc(scPoles(x, t)) + '</div>';
+    if (SC.run[part]) h += scRunning(part, 'A forgatókönyv kidolgozása folyamatban (általában 1-2 perc)');
+    h += scErr(part);
+    if (!d) { h += '<p class="small">' + esc(x.egy_mondatban) + '</p>' + (!SC.run[part] && !scCanRun() ? '<p class="small muted">A kidolgozás még nem készült el; csak az elemzés készítője vagy admin indíthatja.</p>' : '') + '</div>'; return; }
+    h += '<p>' + esc(d.narrativa) + ' ' + links(d.forrasok) + '</p>';
+    if (d.utvonal.length) h += '<div class="rb-lbl">Útvonal</div><ul class="tl">' + d.utvonal.map(function(u){ return '<li><b>' + esc(u.idoszak) + '</b><span>' + esc(u.fejlemeny) + '</span></li>'; }).join('') + '</ul>';
+    h += '<div class="sc-grid small"><div><div class="rb-lbl">Jelzőfények (erre utaló korai jelek)</div><ul>' + d.jelzofenyek.map(function(j){ return '<li><b>' + esc(j.jel) + '.</b> ' + esc(j.mit_figyeljunk) + ' ' + links(j.forrasok) + '</li>'; }).join('') + '</ul></div>' +
+      '<div><div class="rb-lbl">Következmények' + (r.role ? ' (' + esc(r.role) + ')' : '') + '</div><ul>' + d.kovetkezmenyek.map(function(k){ return '<li><b>' + esc(k.terulet) + '</b> <span class="sc-dir-' + esc(k.irany) + '">(' + esc(SC_DIRL[k.irany] || k.irany) + ')</span>: ' + esc(k.hatas) + '</li>'; }).join('') + '</ul></div>' +
+      '<div><div class="rb-lbl">Lehetőségek</div><ul>' + d.lehetosegek.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' +
+      '<div><div class="rb-lbl">Kockázatok</div><ul>' + d.kockazatok.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div></div>';
+    if (d.kutatasi_kerdesek.length) h += '<div class="rb-lbl">Kutatási kérdések</div><ol class="small">' + d.kutatasi_kerdesek.map(function(q){ return '<li>' + esc(q) + '</li>'; }).join('') + '</ol>';
+    h += '<p class="xs muted">' + rbMetaLine(dp) + (d._csonka ? ' · <span class="warn">a válasz a kimeneti keret miatt csonka lehet</span>' : '') + '</p></div>';
+  });
+  h += '</section>';
+
+  /* Paraméterek */
+  var kv = pl.kulcsvaltozok || [], anyD = fks.some(function(x, i){ return SC.parts['fk' + i]; });
+  if (kv.length) {
+    h += '<section class="sc-sec"><div class="pp-h" style="justify-content:space-between"><h2>Szimulációs paraméterek</h2>' + (anyD ? '<button type="button" class="btn sm sec noprint" data-scact="csv">CSV letöltése (szimulációs bemenet)</button>' : '') + '</div>' +
+      '<p class="small muted" style="margin-top:0">A kulcsváltozók feltételezett tartománya a horizont végén, forgatókönyvenként. Ezek a forgatókönyvek feltevései (nem előrejelzések): egy szimulációs vagy előrejelző modell bemeneteként, érzékenységvizsgálathoz használhatók. Az indoklás a cellára mutatva látszik.</p>' +
+      '<div class="tablewrap"><table class="sc-par"><tr><th>Kulcsváltozó</th><th>Mértékegység</th><th>Jelenlegi szint</th>' + fks.map(function(x){ return '<th><span class="sc-badge" style="--c:' + SC_COL[x.kod] + '">' + esc(x.kod) + '</span>' + esc(x.nev) + '</th>'; }).join('') + '</tr>' +
+      kv.map(function(k){
+        return '<tr><td><b>' + esc(k.valtozo) + '</b><div class="xs muted">' + esc(k.adatforras) + '</div></td><td>' + esc(k.mertekegyseg) + '</td><td>' + esc(k.jelenlegi_szint) + '</td>' +
+          fks.map(function(x, i){ var d = SC.parts['fk' + i] && SC.parts['fk' + i].content, p = scParam(d, k.valtozo);
+            return '<td class="r"' + (p && p.indoklas ? ' title="' + esc(p.indoklas) + '"' : '') + '>' + (d ? scRange(p) + (p ? '<div class="xs muted">' + esc(SC_TREND[p.irany] || '') + (p.mertekegyseg && p.mertekegyseg !== k.mertekegyseg ? ', ' + esc(p.mertekegyseg) : '') + '</div>' : '') : '<span class="muted">...</span>') + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</table></div></section>';
+  }
+
+  /* Stresszteszt */
+  var allD = fks.length && fks.every(function(x, i){ return SC.parts['fk' + i]; }), st = SC.parts.stressz && SC.parts.stressz.content;
+  h += '<section class="sc-sec"><div class="pp-h" style="justify-content:space-between"><h2>Döntési opciók stressztesztje</h2>' + scRefresh('stressz') + '</div>';
+  if (SC.run.stressz) h += scRunning('stressz', 'A stresszteszt folyamatban (általában 30-90 mp)');
+  h += scErr('stressz');
+  if (!st && !SC.run.stressz && !SC.err.stressz) h += '<p class="small muted">' + (allD ? (scCanRun() ? 'Hamarosan indul.' : 'Még nem készült el; csak az elemzés készítője vagy admin indíthatja.') : 'A négy forgatókönyv elkészülte után indul automatikusan.') + '</p>';
+  if (st) {
+    h += '<p class="lead" style="font-size:16px">' + esc(st.osszegzes) + '</p>';
+    h += '<div class="tablewrap"><table class="sc-st"><tr><th>Döntési opció</th>' + fks.map(function(x){ return '<th><span class="sc-badge" style="--c:' + SC_COL[x.kod] + '">' + esc(x.kod) + '</span>' + esc(x.nev) + '</th>'; }).join('') + '<th>Összkép</th></tr>' +
+      st.dontesi_opciok.map(function(o){
+        return '<tr><td><b>' + esc(o.opcio) + '</b><div class="small">' + esc(o.leiras) + '</div>' + (o.megjegyzes ? '<div class="xs muted">' + esc(o.megjegyzes) + '</div>' : '') + '</td>' +
+          o.ertekeles.map(function(e){ return '<td><span class="sc-v ' + esc(e.ertek) + '"><b>' + esc(SC_DIRL[e.ertek] || e.ertek) + '</b>' + esc(e.indoklas) + '</span></td>'; }).join('') +
+          '<td><span class="tag sc-rob-' + esc(o.robusztussag) + '">' + esc(SC_ROB[o.robusztussag] || o.robusztussag) + '</span></td></tr>';
+      }).join('') + '</table></div>';
+    h += '<div class="sc-grid small"><div><div class="rb-lbl">Minden forgatókönyvben jó lépések</div><ul>' + st.no_regret.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' +
+      '<div><div class="rb-lbl">Figyelési terv</div><ul>' + st.figyelesi_terv.map(function(x){ return '<li>' + (x.forgatokonyv ? '<span class="sc-badge" style="--c:' + SC_COL[x.forgatokonyv] + ';font-size:12px">' + esc(x.forgatokonyv) + '</span>' : '') + esc(x.jel) + (x.gyakorisag ? ' <span class="xs muted">(' + esc(x.gyakorisag) + ')</span>' : '') + '</li>'; }).join('') + '</ul></div></div>';
+    h += '<p class="xs muted">' + rbMetaLine(SC.parts.stressz) + '</p>';
+  }
+  h += '</section>';
+
+  if (pl.forraskritika) h += '<p class="small" style="margin-top:16px"><b>Forráskritika:</b> ' + esc(pl.forraskritika) + '</p>';
+  if (src.length) h += '<details style="margin-top:10px"><summary class="small">Forráslista (' + src.length + ')</summary><ol class="small">' + src.map(function(s){ return '<li><a href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener">' + esc(s.title) + '</a></li>'; }).join('') + '</ol></details>';
+  h += '<p class="xs muted" style="margin-top:12px">AI-támogatott jövőkép az eltárolt eseményekből. A forgatókönyvek és a paraméterek feltevések, döntés előtt szakmai mérlegelést és forrásellenőrzést igényelnek.</p>';
+  h += '</article>';
+  $('sc-out').innerHTML = h;
+}
+
+function scCsv(){
+  var pl = SC.sc && SC.sc.plan; if (!pl) return;
+  function c(v){ v = String(v == null ? '' : v).replace(/\r?\n/g, ' '); return /[";]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  var head = ['elemzes_id', 'horizont', 'forgatokonyv_kod', 'forgatokonyv_nev', 'valtozo', 'mertekegyseg', 'jelenlegi_szint', 'also', 'felso', 'irany', 'indoklas'];
+  var lines = [head.join(';')];
+  (pl.forgatokonyvek || []).forEach(function(x, i){
+    var d = SC.parts['fk' + i] && SC.parts['fk' + i].content;
+    (pl.kulcsvaltozok || []).forEach(function(k){
+      var p = scParam(d, k.valtozo) || {};
+      lines.push([SC.sc.sc_id, SC.sc.horizon_label, x.kod, x.nev, k.valtozo, p.mertekegyseg || k.mertekegyseg, k.jelenlegi_szint, scNum(p.also), scNum(p.felso), SC_TREND[p.irany] || '', p.indoklas || ''].map(c).join(';'));
+    });
+  });
+  var blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'forgatokonyv_parameterek_' + SC.sc.sc_id + '.csv';
+  document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+function scLoadList(){
+  call('scList').then(function(list){
+    if (!list.length) { $('sc-hist').innerHTML = '<span class="empty">Még nincs forgatókönyv-elemzés.</span>'; return; }
+    $('sc-hist').innerHTML = list.map(function(x){
+      var p = x.parts || {}, n = ['fk0', 'fk1', 'fk2', 'fk3'].filter(function(k){ return p[k]; }).length;
+      return '<div class="h"><span><b>' + esc(x.cim || 'Forgatókönyvek') + '</b> <span class="xs muted">' + esc(x.horizon_label) + ' · ' + esc(x.role || 'ágazati') + ' · ' + esc(huDate(x.created_at) + ' ' + String(x.created_at).slice(11, 16)) + ' · ' + esc(x.created_by) +
+        ' · ' + n + '/4 forgatókönyv' + (p.stressz ? ' · stresszteszt' : '') + '</span></span>' +
+        '<button class="btn sm sec" data-scopen="' + esc(x.sc_id) + '">Megnyitás</button></div>';
+    }).join('');
+  }).catch(function(e){ $('sc-hist').innerHTML = '<span class="err">' + esc(/Ismeretlen művelet/.test(e.message) ? 'A háttér még nem tartalmazza a Jovokep.gs fájlt.' : e.message) + '</span>'; });
+}
+function scOpen(id, data){
+  var go = function(r){
+    SC.sc = r.sc; SC.parts = r.parts || {}; SC.run = {}; SC.err = {}; SC.staleStress = false; if (r.quota) { SC.quota = r.quota; scQuotaNote(); }
+    scRender(); $('sc-out').scrollIntoView({ block: 'start' }); scNext();
+  };
+  if (data) return Promise.resolve(data).then(go);
+  return call('scGet', { sc_id: id }).then(go);
+}
+$('sc-hist').addEventListener('click', function(ev){
+  var b = ev.target.closest && ev.target.closest('[data-scopen]'); if (!b) return;
+  b.disabled = true;
+  scOpen(b.getAttribute('data-scopen')).catch(function(e){ $('e-sc').textContent = e.message; }).then(function(){ b.disabled = false; });
+});
+</script>
+<script>
+/* =========================================================================
  * Térkép (1.4 kiegészítés): a teljes tartalom mindmap-nézetben.
  * Csak olvasó hívásokat használ (home, briefs, rbList, rbGet, deepGet): modellt nem hív, keretet nem fogyaszt.
  * ========================================================================= */
 var MAP = { root: null, focus: null, sel: null, byId: {}, k: 1, tx: 30, ty: 0, homeRef: null, q: '', group: 'topic', acts: [], seq: 0 };
-var MM_COL = { root: '#007548', radar: '#007548', oa: '#00afa9', brief: '#005f92', research: '#a1772b' };
+var MM_COL = { root: '#007548', radar: '#007548', oa: '#00afa9', brief: '#005f92', research: '#a1772b', scen: '#008cc7' };
 var MM_GX = 64, MM_GY = 10, MM_MAXW = 260, MM_ROOTW = 300;
 var MM_C = document.createElement('canvas').getContext('2d');
 
@@ -1815,8 +2172,11 @@ function mmBuild(){
   var research = { key: 'rb', br: 'research', label: 'Kutatói briefingek', sub: 'betöltés...', kind: 'Ág',
     load: function(){ return mmList('rbList').then(function(l){ return l.map(mmRb); }); },
     panel: function(){ return { html: '<p>Az elkészült kutatói briefingek (legfeljebb az utolsó 30). Kibontva: profil, kutatási irányok, témák kérdésekkel, módszertannal, változókkal, szakirodalommal és adatforrásokkal.</p>' }; } };
-  MAP.root = { key: 'r', br: 'root', label: 'FMCG Eseményradar', sub: huDate(h.today), kind: 'Kezdőpont', open: true, children: [radar, brief, research],
-    panel: function(){ return { html: '<p>A térkép három fő ága: az események (Eseményradar), a vezetői briefingek és a kutatói briefingek. Minden ág a végpontokig kibontható.</p>' }; } };
+  var scen = { key: 'sc', br: 'scen', label: 'Hatás és forgatókönyvek', sub: 'betöltés...', kind: 'Ág',
+    load: function(){ return mmList('scList').then(function(l){ return l.map(mmSc); }); },
+    panel: function(){ return { html: '<p>Az elkészült forgatókönyv-elemzések (legfeljebb az utolsó 30). Kibontva: hajtóerők, tengelyek, a négy forgatókönyv narratívával, jelzőfényekkel, következményekkel és szimulációs paraméterekkel, valamint a döntési stresszteszt.</p>' }; } };
+  MAP.root = { key: 'r', br: 'root', label: 'FMCG Eseményradar', sub: huDate(h.today), kind: 'Kezdőpont', open: true, children: [radar, brief, research, scen],
+    panel: function(){ return { html: '<p>A térkép négy fő ága: az események (Eseményradar), a vezetői briefingek, a kutatói briefingek és a forgatókönyv-elemzések. Minden ág a végpontokig kibontható.</p>' }; } };
   mmReg(MAP.root, null);
   mmLists(true);
 }
@@ -1845,18 +2205,18 @@ function mmList(action){
 function mmLists(fresh){
   if (fresh) MAP.lists = {};
   var seq = ++MAP.seq;
-  [['briefs', 'r/brief', 'briefing'], ['rbList', 'r/rb', 'kutatói briefing']].forEach(function(a){
+  [['briefs', 'r/brief', 'briefing'], ['rbList', 'r/rb', 'kutatói briefing'], ['scList', 'r/sc', 'elemzés']].forEach(function(a){
     var prev = MAP.lists && MAP.lists[a[0]];
     if (!fresh && prev) MAP.lists[a[0]] = null;
     mmList(a[0]).then(function(l){
       if (seq !== MAP.seq) return;
       var n = MAP.byId[a[1]]; if (!n) return;
       n.count = l.length; n.sub = l.length + ' ' + a[2];
-      var sig = l.map(function(x){ return (x.brief_id || x.rb_id) + ':' + JSON.stringify(x.parts || {}); }).join('|');
+      var sig = l.map(function(x){ return (x.brief_id || x.rb_id || x.sc_id) + ':' + JSON.stringify(x.parts || {}); }).join('|');
       if (n.sig !== undefined && n.sig !== sig && !n.loading) { n.children = null; if (n.open) { n.open = false; mmOpen(n).then(function(){ mmRender(); }); } }
       n.sig = sig;
       mmRender();
-    }).catch(function(e){ var n = MAP.byId[a[1]]; if (n) { n.sub = 'nem tölthető be'; n.err = e.message; mmRender(); } });
+    }).catch(function(e){ var n = MAP.byId[a[1]]; if (n) { n.sub = /Ismeretlen művelet/.test(e.message) ? 'a háttérben még nincs telepítve' : 'nem tölthető be'; n.err = e.message; mmRender(); } });
   });
 }
 
@@ -2094,6 +2454,63 @@ function mmTheme(t, i, j, det, lit, refs, litLeaf){
       return k;
     },
     panel: function(){ return { html: (fe ? '<span class="tag ' + fe[1] + '">' + fe[0] + '</span>' : '') + mmH('Cél', mmP(t.cel)) + (det ? mmH('Kutatási kérdések', mmUl((t.kutatasi_kerdesek || []).map(esc), true)) : '') }; } };
+}
+
+/* Térkép: Hatás és forgatókönyvek ág */
+function mmSc(x){
+  var node = { key: 's:' + x.sc_id, label: x.cim || 'Forgatókönyvek', sub: x.horizon_label + ' · ' + (x.role || 'ágazati') + ' · ' + huDate(x.created_at) + ' · ' + x.created_by, kind: 'Forgatókönyv-elemzés',
+    load: function(){ return call('scGet', { sc_id: x.sc_id }).then(function(r){ node.data = r; return mmScKids(r); }); },
+    panel: function(){
+      var pl = node.data && node.data.sc.plan;
+      return { html: '<p class="xs muted">' + esc('Időhorizont: ' + x.horizon_label + ' · ' + ([x.role, x.company].filter(String).join(', ') || 'ágazati nézőpont') + ' · ' + huDate(x.created_at) + ' · ' + x.created_by) + '</p>' + (pl ? mmP(pl.helyzetkep) : '<p class="small muted">Kibontva betöltődik a teljes tartalom.</p>'),
+        acts: [{ label: 'Megnyitás a Forgatókönyvek fülön', fn: function(){ tab('scen'); scOpen(x.sc_id, node.data).catch(function(e){ $('e-sc').textContent = e.message; }); } }] };
+    } };
+  return node;
+}
+function mmScKids(r){
+  var sc = r.sc, P = r.parts || {}, pl = sc.plan || {}, src = sc.sources || [], t = pl.tengelyek || [];
+  var srcLeaf = function(n){ var s = src[n - 1]; return s ? mmLink('[' + n + '] ' + s.title, s.url, { sub: TIER[s.tier] || '', kind: 'Fejlemény' }) : null; };
+  var refsHtml = function(ns){ return (ns || []).map(function(n){ var s = src[n - 1]; return s ? mmA(s.url, '[' + n + ']') : ''; }).join(' '); };
+  var list = function(key, label, arr, kind){ return arr && arr.length ? { key: key, label: label + ' (' + arr.length + ')', kind: 'Csoport', kids: arr.map(function(q){ return mmTxt(q, q, { sub: '', kind: kind }); }) } : null; };
+  var out = [mmTxt('Helyzetkép', pl.helyzetkep, { kind: 'Szöveg' })];
+  out.push({ key: 'hj', label: 'Hajtóerők (' + (pl.hajtoerok || []).length + ')', kind: 'Csoport', kids: (pl.hajtoerok || []).map(function(d, i){
+    return { label: (i + 1) + '. ' + d.nev, sub: 'hatás ' + d.hatas + '/5 · bizonytalanság ' + d.bizonytalansag + '/5', kind: 'Hajtóerő', text: d.leiras,
+      panel: function(){ return { html: '<p class="xs muted">' + esc(SC_CAT[d.kategoria] || d.kategoria) + '</p>' + mmP(d.leiras) + mmH('Elsődleges hatás', mmP(d.elsodleges_hatas)) + mmH('Továbbgyűrűző hatás', mmP(d.masodlagos_hatas)) + (d.forrasok.length ? '<p class="xs">Források: ' + refsHtml(d.forrasok) + '</p>' : '') }; } }; }) });
+  if ((pl.elore_meghatarozott || []).length) out.push({ key: 'em', label: 'Előre meghatározott elemek (' + pl.elore_meghatarozott.length + ')', kind: 'Csoport', kids: pl.elore_meghatarozott.map(function(x){ return mmTxt(x.elem, x.indoklas, { kind: 'Előre meghatározott elem' }); }) });
+  out.push({ key: 'tg', label: 'Tengelyek (kritikus bizonytalanságok)', kind: 'Csoport', kids: t.map(function(x, i){
+    return mmTxt((i ? 'Függőleges: ' : 'Vízszintes: ') + x.nev, x.indoklas, { sub: x.polus_minusz + ' / ' + x.polus_plusz, kind: 'Tengely', pre: '<p><b>Egyik pólus:</b> ' + esc(x.polus_minusz) + '<br><b>Másik pólus:</b> ' + esc(x.polus_plusz) + '</p>' }); }) });
+  out.push({ key: 'fk', label: 'Forgatókönyvek (' + (pl.forgatokonyvek || []).length + ')', kind: 'Csoport', kids: (pl.forgatokonyvek || []).map(function(f, i){
+    var d = P['fk' + i] && P['fk' + i].content;
+    return { key: 'f' + f.kod, label: f.kod + ' · ' + f.nev, sub: scPoles(f, t), kind: 'Forgatókönyv', text: f.egy_mondatban + ' ' + (d ? d.narrativa : ''),
+      kids: function(){
+        if (!d) return [mmTxt('Még nincs kidolgozva', 'A Forgatókönyvek fülön megnyitva a rendszer kidolgozza.')];
+        var k = [mmTxt('Narratíva', d.narrativa, { kind: 'Narratíva' })];
+        if (d.utvonal.length) k.push({ key: 'ut', label: 'Útvonal (' + d.utvonal.length + ')', kind: 'Csoport', kids: d.utvonal.map(function(u){ return mmTxt(u.idoszak, u.fejlemeny, { kind: 'Útvonal' }); }) });
+        if (d.jelzofenyek.length) k.push({ key: 'jf', label: 'Jelzőfények (' + d.jelzofenyek.length + ')', kind: 'Csoport', kids: d.jelzofenyek.map(function(j){ return mmTxt(j.jel, j.mit_figyeljunk, { kind: 'Jelzőfény', post: j.forrasok.length ? '<p class="xs">Források: ' + refsHtml(j.forrasok) + '</p>' : '' }); }) });
+        if (d.kovetkezmenyek.length) k.push({ key: 'kv', label: 'Következmények (' + d.kovetkezmenyek.length + ')', kind: 'Csoport', kids: d.kovetkezmenyek.map(function(x){ return mmTxt(x.terulet + ' (' + (SC_DIRL[x.irany] || x.irany) + ')', x.hatas, { kind: 'Következmény' }); }) });
+        [list('lh', 'Lehetőségek', d.lehetosegek, 'Lehetőség'), list('ko', 'Kockázatok', d.kockazatok, 'Kockázat')].forEach(function(x){ if (x) k.push(x); });
+        if (d.parameterek.length) k.push({ key: 'pa', label: 'Szimulációs paraméterek (' + d.parameterek.length + ')', kind: 'Csoport', kids: d.parameterek.map(function(p){
+          var rg = (p.also == null && p.felso == null) ? 'nincs adat' : scNum(p.also) + (p.felso !== p.also ? ' … ' + scNum(p.felso) : '');
+          return mmTxt(p.valtozo + ': ' + rg, p.indoklas, { sub: p.mertekegyseg + ' · ' + (SC_TREND[p.irany] || ''), kind: 'Paraméter' }); }) });
+        var kk = list('kk', 'Kutatási kérdések', d.kutatasi_kerdesek, 'Kutatási kérdés'); if (kk) k.push(kk);
+        return k;
+      },
+      panel: function(){ return { html: '<p class="xs muted">' + esc(scPoles(f, t)) + '</p>' + mmP(f.egy_mondatban) + (d ? mmH('Narratíva', mmP(d.narrativa)) : '') }; } };
+  }) });
+  var st = P.stressz && P.stressz.content;
+  if (st) {
+    var codes = {}; (pl.forgatokonyvek || []).forEach(function(f){ codes[f.kod] = f.nev; });
+    out.push({ key: 'st', label: 'Döntési stresszteszt (' + st.dontesi_opciok.length + ' opció)', kind: 'Csoport', text: st.osszegzes,
+      panel: function(){ return { html: mmP(st.osszegzes) }; },
+      kids: st.dontesi_opciok.map(function(o){
+        return { label: o.opcio, sub: SC_ROB[o.robusztussag] || o.robusztussag, kind: 'Döntési opció', text: o.leiras,
+          kids: o.ertekeles.map(function(e){ return mmTxt(e.kod + ' · ' + (codes[e.kod] || '') + ': ' + (SC_DIRL[e.ertek] || e.ertek), e.indoklas, { kind: 'Értékelés' }); }),
+          panel: function(){ return { html: '<span class="tag sc-rob-' + esc(o.robusztussag) + '">' + esc(SC_ROB[o.robusztussag] || '') + '</span>' + mmP(o.leiras) + mmH('Mitől függ', mmP(o.megjegyzes)) }; } };
+      }).concat([list('nr', 'Minden forgatókönyvben jó lépések', st.no_regret, 'No-regret lépés'),
+                 st.figyelesi_terv.length ? { key: 'ft', label: 'Figyelési terv (' + st.figyelesi_terv.length + ')', kind: 'Csoport', kids: st.figyelesi_terv.map(function(x){ return mmTxt(x.jel, x.jel + (x.gyakorisag ? ' (' + x.gyakorisag + ')' : ''), { sub: (x.forgatokonyv ? x.forgatokonyv + ' forgatókönyv · ' : '') + x.gyakorisag, kind: 'Figyelendő jel' }); }) } : null].filter(Boolean)) });
+  } else out.push(mmTxt('Döntési stresszteszt: még nem készült el', 'A négy forgatókönyv kidolgozása után a Forgatókönyvek fülön indul.', { kind: 'Stresszteszt' }));
+  if (src.length) out.push({ key: 'fl', label: 'Forráslista (' + src.length + ')', kind: 'Csoport', kids: src.map(function(s, i){ return srcLeaf(i + 1); }) });
+  return out;
 }
 
 /* ---------- Nyitás, betöltés ---------- */
