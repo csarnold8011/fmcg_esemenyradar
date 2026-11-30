@@ -158,6 +158,34 @@ pre.prev .lrn{background:#e4eef7;display:block;border-radius:4px}
 .pcols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media (max-width:800px){.pcols{grid-template-columns:1fr}}
 h4{font:700 15.5px/1.3 var(--sans);margin:12px 0 4px}
+/* Mélyfúrás */
+.ddm{z-index:15;padding:3vh 12px}
+.ddm .modal-in{max-width:980px}
+.dd-head{display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
+.dd-head h2{margin:4px 0 6px}
+.dd-x{background:none;border:0;font-size:26px;line-height:1;cursor:pointer;color:var(--muted);padding:2px 8px;border-radius:8px}
+.dd-x:hover{background:var(--grey-soft)}
+.dd-sec{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
+.dd-sec>.pp-h{justify-content:space-between}
+.dd-sec h3{margin:0}
+.dd-run{color:var(--accent);font-weight:600;font-size:14.5px}
+.dd-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.dd-text{font:16.5px/1.65 var(--serif);max-width:72ch}
+.dd-text h4{font:700 17px/1.3 var(--serif);margin:16px 0 4px}
+.dd-text p{margin:0 0 12px}
+.dd-src{border-left:4px solid var(--line);background:var(--paper);padding:9px 13px;margin:8px 0;border-radius:0 8px 8px 0}
+.dd-src.v-ellentmond{border-left-color:var(--hi)} .dd-src.v-dokumentum{border-left-color:var(--ok)} .dd-src.v-megerosit{border-left-color:var(--accent)}
+.dd-src.v-fejlemeny{border-left-color:var(--mid)}
+.dd-src .n{font-weight:700;color:var(--muted);margin-right:6px}
+.tl{list-style:none;padding:0;margin:6px 0}
+.tl li{display:grid;grid-template-columns:150px 1fr;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.tl li:last-child{border-bottom:0}
+.tl b{font-variant-numeric:tabular-nums}
+.ref{font-size:12.5px;font-weight:700;text-decoration:none;margin-left:3px}
+.dd-start{background:var(--accent-soft);border:1px solid #b9d3ea;border-radius:10px;padding:14px 16px;margin-top:14px}
+.dd-badge{font-size:12px;font-weight:700;color:var(--ok);margin-left:4px}
+.ddv td{font-size:14px}
+@media (max-width:640px){.tl li{grid-template-columns:1fr;gap:0}}
 @media print{
   header.top,.noprint,#t-radar,#t-admin,#t-prompts,.modal,.hist,#f-brief,.bar{display:none !important}
   body{background:#fff} .card{border:0;padding:0} .cmp.two{grid-template-columns:1fr 1fr}
@@ -369,6 +397,10 @@ h4{font:700 15.5px/1.3 var(--sans);margin:12px 0 4px}
   </div>
 </div>
 
+<div id="dd-modal" class="modal ddm hidden" role="dialog" aria-modal="true" aria-labelledby="dd-title">
+  <div class="modal-in card" id="dd-body"></div>
+</div>
+
 <script>
 var S = { token: null, user: null, home: null, ftopics: [], cmp: [] };
 var TIER = { A: 'Hivatalos forrás', B: 'Szakmai elemzés, szaksajtó', C: 'Általános sajtó' };
@@ -568,9 +600,230 @@ function story(x){
     '<div class="srcs">' + srcs.map(function(s){ return '<div><span class="tier t' + esc(s.tier) + '" title="' + esc(TIER[s.tier] || '') + '">' + esc(s.tier) + '</span><a href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener">' + esc(s.title || s.url) + '</a></div>'; }).join('') + '</div>' +
     '<div class="prov">' + (oa ? 'OpenAlex-rekord, absztrakt alapján, AI-válogatás' : (x.fulltext_ok ? 'Teljes szöveg alapján' : 'Keresési kivonat alapján') +
     (x.single_source ? ' · <span class="warn">egyforrású</span>' : ' · ' + srcs.length + ' forrás')) + '</div>' +
-    ((isAdmin() || fbAllowed()) ? '<div class="row noprint" style="margin-top:8px">' + fbBtn('esemeny', x.event_id, x.title) +
-      (isAdmin() ? '<button class="btn sm sec" data-del="' + esc(x.event_id) + '">Elvetés</button>' : '') + '</div>' : '') +
+    '<div class="row noprint" style="margin-top:8px">' + ddBtn(x) + fbBtn('esemeny', x.event_id, x.title) +
+      (isAdmin() ? '<button class="btn sm sec" data-del="' + esc(x.event_id) + '">Elvetés</button>' : '') + '</div>' +
     '</article>';
+}
+
+/* ---------- Mélyfúrás ---------- */
+var DD = null;
+var REL = { megerosit: 'Megerősíti', ellentmond: 'Ellentmond', hatter: 'Háttér, elemzés', elozmeny: 'Előzmény', fejlemeny: 'Újabb fejlemény', dokumentum: 'Hivatalos dokumentum' };
+var VROLE = { fuggo: 'függő', fuggetlen: 'független', moderalo: 'moderáló', kontroll: 'kontroll', esemeny_dummy: 'esemény (dummy)' };
+var ACTOR = { vallalat: 'vállalat', hatosag: 'hatóság', szovetseg: 'szövetség', kutato: 'kutató', egyeb: 'egyéb' };
+var DD_SEC = { forditas: 'A cikk magyarul', elemzes: 'Kapcsolódó források és elemzés', tudomanyos: 'Tudományos cikkek' };
+
+function ddBtn(x){
+  var d = ((S.home && S.home.deepdiveDone) || {})[x.event_id] || {};
+  return '<button type="button" class="btn sm" data-dd="' + esc(x.event_id) + '">Mélyfúrás' + (d.m ? ' <span aria-hidden="true">✓</span>' : '') + '</button>';
+}
+document.addEventListener('click', function(ev){
+  var b = ev.target.closest && ev.target.closest('[data-dd]');
+  if (b) { ev.preventDefault(); openDD(b.getAttribute('data-dd'), b); }
+});
+function ddEvent(id){ return ((S.home && S.home.events) || []).filter(function(e){ return e.event_id === id; })[0]; }
+
+function openDD(id, opener){
+  var ev = ddEvent(id);
+  if (!ev) { $('e-app').textContent = 'Az esemény nem található (lehet, hogy elvetették). Frissítsd az oldalt.'; return; }
+  var keepOpener = DD && DD.opener;
+  DD = { id: id, ev: ev, parts: null, quota: null, run: {}, err: {}, t0: {}, tmode: 'kivonat', model: '', opener: keepOpener || opener, seq: (DD ? DD.seq : 0) + 1 };
+  show('dd-modal', true);
+  document.body.style.overflow = 'hidden';
+  $('dd-modal').scrollTop = 0;
+  ddRender();
+  var seq = DD.seq;
+  call('deepGet', { event_id: id }).then(function(r){
+    if (!DD || DD.seq !== seq) return;
+    DD.parts = r.parts; DD.quota = r.quota; DD.model = DD.model || r.defaultModel;
+    if (DD.parts.teljes && !DD.parts.kivonat) DD.tmode = 'teljes';
+    ddRender();
+  }).catch(function(e){ if (DD && DD.seq === seq) { DD.err.get = e.message; ddRender(); } });
+}
+function closeDD(){
+  var op = DD && DD.opener; DD = null;
+  show('dd-modal', false); document.body.style.overflow = '';
+  if (op && document.body.contains(op)) op.focus();
+}
+$('dd-modal').addEventListener('click', function(ev){
+  if (ev.target === $('dd-modal')) { closeDD(); return; }
+  var b = ev.target.closest('button'); if (!b) return;
+  var act = b.getAttribute('data-ddact');
+  if (act === 'close') closeDD();
+  else if (act === 'start') ddStart();
+  else if (act === 'tmode') { DD.tmode = b.getAttribute('data-m'); if (!DD.parts[DD.tmode] && !DD.run[DD.tmode]) ddPart(DD.tmode); else ddRender(); }
+  else if (act === 'refresh') { var p = b.getAttribute('data-p'); if (window.confirm('Újragenerálod ezt a részt? Ez új API-hívás, költséggel jár.')) ddPart(p, true); }
+  else if (act === 'retry') ddPart(b.getAttribute('data-p'));
+  else if (act === 'rokon') openDD(b.getAttribute('data-id'));
+});
+$('dd-modal').addEventListener('change', function(ev){ if (ev.target.id === 'dd-model') DD.model = ev.target.value; });
+document.addEventListener('keydown', function(ev){
+  if (ev.key === 'Escape' && $('fb-modal').classList.contains('hidden') && !$('dd-modal').classList.contains('hidden')) closeDD();
+});
+
+/** Új mélyfúrás: a kivonat és az elemzés párhuzamosan indul, a tudományos cikkek az elemzés után. */
+function ddStart(){
+  if (!DD.parts.kivonat && !DD.parts.teljes) ddPart('kivonat');
+  if (!DD.parts.elemzes) ddPart('elemzes'); else if (!DD.parts.tudomanyos) ddPart('tudomanyos');
+}
+function ddPart(p, refresh){
+  if (!DD || DD.run[p]) return;
+  var id = DD.id, seq = DD.seq;
+  DD.run[p] = true; DD.err[p] = ''; DD.t0[p] = Date.now();
+  var act = p === 'elemzes' ? 'deepAnalyze' : p === 'tudomanyos' ? 'deepOA' : 'deepTranslate';
+  var args = { event_id: id, model: DD.model, refresh: !!refresh };
+  if (act === 'deepTranslate') args.mode = p;
+  ddRender();
+  call(act, args).then(function(r){
+    if (!DD || DD.seq !== seq) return;
+    DD.parts[r.part] = r.result; DD.quota = r.quota;
+    if (r.unavailable && p !== r.part) DD.parts[p] = r.result;
+    if (p === 'elemzes') {
+      S.home.deepdiveDone = S.home.deepdiveDone || {};
+      S.home.deepdiveDone[id] = { m: 1, f: 1 };
+      var cardBtn = document.querySelector('#r-list [data-dd="' + id + '"]');
+      if (cardBtn) cardBtn.innerHTML = 'Mélyfúrás <span aria-hidden="true">✓</span>';
+      if (!DD.parts.tudomanyos || refresh) { DD.run[p] = false; ddPart('tudomanyos', refresh); return; }
+    }
+  }).catch(function(e){ if (DD && DD.seq === seq) DD.err[p] = e.message; })
+    .then(function(){ if (DD && DD.seq === seq) { DD.run[p] = false; ddRender(); } });
+}
+setInterval(function(){
+  if (!DD) return;
+  Object.keys(DD.run).forEach(function(p){
+    if (!DD.run[p]) return;
+    var el = document.getElementById('ddt-' + p);
+    if (el) el.textContent = Math.round((Date.now() - DD.t0[p]) / 1000) + ' mp';
+  });
+}, 1000);
+
+function ddMeta(part){
+  if (!part) return '';
+  var m = ((S.home && S.home.models) || []).filter(function(x){ return x.id === part.model; })[0];
+  return '<span class="xs muted">' + esc((m ? m.name : part.model) + ', promptverzió v' + part.prompt_ver + ', ' + String(part.created_at || '').slice(0, 16)) +
+    (isAdmin() ? esc(', $' + Number(part.cost_usd || 0).toFixed(3)) : '') + '</span>';
+}
+function ddRunning(p, label){
+  return '<p class="dd-run"><span class="spin"></span>' + esc(label) + ' <span class="muted" id="ddt-' + p + '">' + Math.round((Date.now() - (DD.t0[p] || Date.now())) / 1000) + ' mp</span></p>';
+}
+function ddErr(p){ return DD.err[p] ? '<div class="err">' + esc(DD.err[p]) + ' <button type="button" class="btn sm sec" data-ddact="retry" data-p="' + p + '">Újra</button></div>' : ''; }
+function ddRefreshBtn(p){ return (isAdmin() && DD.parts && DD.parts[p] && !DD.run[p]) ? '<button type="button" class="btn sm sec" data-ddact="refresh" data-p="' + p + '">Újragenerálás</button>' : ''; }
+
+function ddRender(){
+  if (!DD) return;
+  var x = DD.ev, P_ = DD.parts;
+  var dir = DIR[x.direction] || DIR.bizonytalan;
+  var h = '<div class="dd-head"><div><div class="meta"><span class="tag t-topic">' + esc(topicName(x.topic)) + '</span><span class="tag t-lo">' + esc(GEO_L[x.geo] || x.geo) + '</span>' +
+    '<span class="tag ' + dir[1] + '">' + dir[0] + '</span>' + sigDots(x.significance) + '</div>' +
+    '<div class="xs muted">Mélyfúrás · ' + esc(huDate(x.published)) + ' · <span class="tier t' + esc(x.tier) + '">' + esc(x.tier) + '</span><a href="' + esc(safeUrl(x.url)) + '" target="_blank" rel="noopener">' + esc(x.source_name || x.url) + '</a></div>' +
+    '<h2 id="dd-title">' + esc(x.title) + '</h2><p class="sum" style="margin:0">' + esc(x.summary) + '</p></div>' +
+    '<button type="button" class="dd-x" data-ddact="close" aria-label="Bezárás">×</button></div>';
+  if (DD.err.get) { $('dd-body').innerHTML = h + '<div class="err">' + esc(DD.err.get) + '</div>'; return; }
+  if (!P_) { $('dd-body').innerHTML = h + '<p class="dd-run"><span class="spin"></span>Betöltés...</p>'; return; }
+
+  var anyRun = Object.keys(DD.run).some(function(k){ return DD.run[k]; });
+  var missing = !P_.elemzes || (!P_.kivonat && !P_.teljes) || (P_.elemzes && !P_.tudomanyos);
+  if (missing && !anyRun) {
+    var q = DD.quota || {};
+    var blocked = q.canStart === false;
+    var ms = ((S.home && S.home.models) || []).map(function(m){ var dis = m.adminOnly && !isAdmin(); return '<option value="' + esc(m.id) + '"' + (m.id === DD.model ? ' selected' : '') + (dis ? ' disabled' : '') + '>' + esc(m.name + ' (' + m.tag + ')' + (dis ? ', csak admin' : '')) + '</option>'; }).join('');
+    h += '<div class="dd-start noprint"><b>' + (P_.elemzes || P_.kivonat || P_.teljes ? 'A mélyfúrás egy része még hiányzik.' : 'Ehhez az eseményhez még nem készült mélyfúrás.') + '</b>' +
+      '<p class="small" style="margin:6px 0 10px">A rendszer lekéri a cikket és magyar kivonatot készít belőle, webkereséssel kapcsolódó forrásokat keres (más lapok, hivatalos dokumentum, előzmények, újabb fejlemények), háttérelemzést és kutatási változókat javasol, majd tudományos cikkeket keres az OpenAlexben. Általában 2-4 perc. Az elkészült mélyfúrás mindenki számára megmarad, újranyitni ingyenes.</p>' +
+      '<div class="row"><label class="small" for="dd-model"><b>Modell</b></label><select id="dd-model" style="width:auto">' + ms + '</select>' +
+      '<button type="button" class="btn" data-ddact="start"' + (blocked ? ' disabled' : '') + '>Mélyfúrás indítása</button>' +
+      (q.limit != null ? '<span class="small muted">Mai keret: ' + q.used + ' / ' + q.limit + ' esemény</span>' : '') + '</div>' +
+      (blocked ? '<div class="err">Elérted a mai keretet. A már elkészült mélyfúrások továbbra is megnyithatók.</div>' : '') + '</div>';
+  }
+
+  /* A cikk magyarul */
+  var tp = P_[DD.tmode], tc = tp && tp.content;
+  h += '<section class="dd-sec"><div class="pp-h"><h3>' + DD_SEC.forditas + '</h3><div class="row">' +
+    '<div class="dd-tabs" role="group" aria-label="Fordítás módja"><button type="button" class="chip' + (DD.tmode === 'kivonat' ? ' on' : '') + '" data-ddact="tmode" data-m="kivonat" aria-pressed="' + (DD.tmode === 'kivonat') + '">Részletes kivonat</button>' +
+    '<button type="button" class="chip' + (DD.tmode === 'teljes' ? ' on' : '') + '" data-ddact="tmode" data-m="teljes" aria-pressed="' + (DD.tmode === 'teljes') + '">Teljes fordítás</button></div>' +
+    ddRefreshBtn(DD.tmode) + (tc && tc.lekeres_ok ? fbBtn('forditas', DD.id, x.title, 'Visszajelzés a fordításra') : '') + '</div></div>';
+  if (DD.run[DD.tmode]) h += ddRunning(DD.tmode, DD.tmode === 'teljes' ? 'A cikk lekérése és teljes fordítása (hosszabb cikknél 1-3 perc)' : 'A cikk lekérése és a kivonat elkészítése');
+  else if (tc) {
+    if (tc.lekeres_ok === false) h += '<p class="notice small">' + esc(tc.megjegyzes || 'A cikk szövege nem volt lekérhető.') + ' Az eredeti cikk: <a href="' + esc(safeUrl(x.url)) + '" target="_blank" rel="noopener">' + esc(x.source_name || 'megnyitás') + '</a>.</p>';
+    else {
+      h += '<div class="xs muted" style="margin:4px 0 10px">' + esc([tc.eredeti_nyelv ? 'Eredeti nyelv: ' + tc.eredeti_nyelv : '', tc.eredeti_cim ? 'eredeti cím: ' + tc.eredeti_cim : '', tc.szerzo, tc.megjelenes ? huDate(tc.megjelenes) : ''].filter(String).join(' · ')) + '</div>' +
+        '<div class="dd-text">' + (tc.cim_hu ? '<h4>' + esc(tc.cim_hu) + '</h4>' : '') +
+        (tc.bekezdesek || []).map(function(b){ return (b.alcim ? '<h4>' + esc(b.alcim) + '</h4>' : '') + '<p>' + esc(b.szoveg) + '</p>'; }).join('') + '</div>' +
+        (tc.megjegyzes || tc.csonka ? '<p class="small warn">' + esc(tc.megjegyzes || 'A fordítás csonka lehet.') + '</p>' : '') +
+        '<p class="xs muted">' + (DD.tmode === 'teljes' ? 'Gépi fordítás belső, oktatási használatra. Idézéshez és hivatkozáshoz az eredeti cikket használd: ' : 'AI-kivonat a lekért cikk alapján. Az eredeti: ') +
+        '<a href="' + esc(safeUrl(tc.lekert_url || x.url)) + '" target="_blank" rel="noopener">' + esc(x.source_name || 'forrás') + '</a>. ' + ddMeta(tp) + '</p>';
+    }
+  } else if (!DD.err[DD.tmode]) h += '<p class="small muted">' + (DD.tmode === 'teljes' ? 'A teljes fordítás külön készül: kattints fent a „Teljes fordítás” gombra.' : 'Még nem készült kivonat.') + '</p>';
+  h += ddErr(DD.tmode) + '</section>';
+
+  /* Elemzés */
+  var ap = P_.elemzes, a = ap && ap.content;
+  h += '<section class="dd-sec"><div class="pp-h"><h3>' + DD_SEC.elemzes + '</h3><div class="row">' + ddRefreshBtn('elemzes') + (a ? fbBtn('melyfuras', DD.id, x.title, 'Visszajelzés a mélyfúrásra') : '') + '</div></div>';
+  if (DD.run.elemzes) h += ddRunning('elemzes', 'Kapcsolódó források keresése és az elemzés elkészítése (2-4 perc)');
+  else if (a) h += ddAnalysis(a, ap);
+  else if (!DD.err.elemzes) h += '<p class="small muted">Még nem készült elemzés.</p>';
+  h += ddErr('elemzes') + '</section>';
+
+  /* Tudományos cikkek */
+  var op = P_.tudomanyos, o = op && op.content;
+  h += '<section class="dd-sec"><div class="pp-h"><h3>' + DD_SEC.tudomanyos + '</h3><div class="row">' + ddRefreshBtn('tudomanyos') + '</div></div>';
+  if (DD.run.tudomanyos) h += ddRunning('tudomanyos', 'Keresés az OpenAlexben és válogatás');
+  else if (o) {
+    h += '<div class="xs muted" style="margin-bottom:6px">Keresőkifejezések: ' + esc((o.kifejezesek || []).join('; ')) + ' · ' + o.jeloltek + ' jelölt az elmúlt öt évből' + (o.hibas_lekerdezes ? ' · <span class="warn">' + o.hibas_lekerdezes + ' hibás lekérdezés</span>' : '') + '</div>';
+    h += (o.valogatas || []).length ? o.valogatas.map(function(w){
+      return '<div class="dd-src v-hatter"><div class="xs muted">' + esc(w.hivatkozas) + ' · ' + w.hivatkozasok + ' hivatkozás' + (w.absztrakt ? '' : ' · <span class="warn">absztrakt nélkül</span>') + ' ' + sigDots(w.jelentoseg) + '</div>' +
+        '<b><a href="' + esc(safeUrl(w.url)) + '" target="_blank" rel="noopener">' + esc(w.cim_hu) + '</a></b><div class="xs muted">' + esc(w.eredeti_cim) + '</div>' +
+        '<p class="small" style="margin:4px 0">' + esc(w.osszefoglalo) + '</p><p class="small" style="margin:0"><b>Kapcsolat:</b> ' + esc(w.kapcsolat) + '</p></div>';
+    }).join('') + '<p class="xs muted">' + ddMeta(op) + '</p>' : '<p class="small muted">Nem találtunk érdemben kapcsolódó tudományos cikket.</p>';
+  } else if (!DD.err.tudomanyos) h += '<p class="small muted">' + (a ? 'Még nem készült.' : 'Az elemzés után készül el.') + '</p>';
+  h += ddErr('tudomanyos') + '</section>';
+
+  var focusId = document.activeElement && document.activeElement.closest && document.activeElement.closest('#dd-body') ? document.activeElement.getAttribute('data-ddact') + '|' + (document.activeElement.getAttribute('data-m') || document.activeElement.getAttribute('data-p') || '') : '';
+  $('dd-body').innerHTML = h;
+  if (focusId) {
+    var fp = focusId.split('|');
+    var el = $('dd-body').querySelector('[data-ddact="' + fp[0] + '"]' + (fp[1] ? '[data-m="' + fp[1] + '"],[data-ddact="' + fp[0] + '"][data-p="' + fp[1] + '"]' : ''));
+    if (el) el.focus();
+  } else if (!$('dd-body').contains(document.activeElement)) { var cx = $('dd-body').querySelector('.dd-x'); if (cx) cx.focus(); }
+}
+
+function ddRefs(ns, a){
+  return (ns || []).map(function(n){
+    if (n === 0) return '<a class="ref" href="' + esc(safeUrl(DD.ev.url)) + '" target="_blank" rel="noopener" title="' + esc('Fő forrás: ' + DD.ev.source_name) + '">[F]</a>';
+    var s = a.kapcsolodo_forrasok[n - 1];
+    return s ? '<a class="ref" href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener" title="' + esc(s.forras_nev + ': ' + s.cim_hu) + '">[' + n + ']</a>' : '';
+  }).join('');
+}
+
+function ddAnalysis(a, ap){
+  var h = '<p class="lead" style="font-size:17px">' + esc(a.osszegzes) + '</p>';
+  if (a.eltero_allitasok) h += '<div class="notice small"><b>Eltérő állítások a források között:</b> ' + esc(a.eltero_allitasok) + '</div>';
+  var ks = a.kapcsolodo_forrasok || [];
+  h += '<h4>Kapcsolódó források (' + ks.length + ')</h4>';
+  h += ks.length ? ks.map(function(s, i){
+    return '<div class="dd-src v-' + esc(s.viszony) + '"><div class="meta" style="margin-bottom:4px"><span class="n">[' + (i + 1) + ']</span><span class="tag t-lo">' + esc(REL[s.viszony] || s.viszony) + '</span>' +
+      '<span class="tier t' + esc(s.szint) + '" title="' + esc(TIER[s.szint] || '') + '">' + esc(s.szint) + '</span><span class="xs muted">' + esc([s.forras_nev, s.nyelv, s.datum ? huDate(s.datum) : ''].filter(String).join(' · ')) +
+      (s.teljes_szoveg ? ' · teljes szöveg alapján' : '') + '</span></div>' +
+      '<b><a href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener">' + esc(s.cim_hu || s.url) + '</a></b>' +
+      '<p class="small" style="margin:4px 0">' + esc(s.osszefoglalo) + '</p>' + (s.mit_tesz_hozza ? '<p class="small" style="margin:0"><b>Mit tesz hozzá:</b> ' + esc(s.mit_tesz_hozza) + '</p>' : '') + '</div>';
+  }).join('') : '<p class="small muted">A keresés nem talált ellenőrizhető kapcsolódó forrást.</p>';
+  if (a._kiszurt) h += '<p class="xs muted">' + a._kiszurt + ' javasolt forrást a rendszer kiszűrt (nem szerepelt a keresési eredményekben, vagy ismétlődött).</p>';
+  if ((a.idovonal || []).length) h += '<h4>Idővonal</h4><ul class="tl">' + a.idovonal.map(function(t){ return '<li><b>' + esc(/^\d{4}-\d{2}-\d{2}$/.test(t.datum) ? huDate(t.datum) : t.datum) + '</b><span>' + esc(t.esemeny) + ddRefs(t.forrasok, a) + '</span></li>'; }).join('') + '</ul>';
+  var two = '';
+  if ((a.szereplok || []).length) two += '<div><h4>Szereplők</h4><ul class="small" style="padding-left:18px;margin:4px 0">' + a.szereplok.map(function(s){ return '<li><b>' + esc(s.nev) + '</b> <span class="muted">(' + esc(ACTOR[s.tipus] || s.tipus || '') + ')</span>: ' + esc(s.szerep) + '</li>'; }).join('') + '</ul></div>';
+  if ((a.kulcsszamok || []).length) two += '<div><h4>Kulcsszámok</h4><ul class="small" style="padding-left:18px;margin:4px 0">' + a.kulcsszamok.map(function(k){ return '<li>' + esc(k.adat) + ': <b>' + esc(k.ertek) + '</b>' + ddRefs(k.forrasok, a) + '</li>'; }).join('') + '</ul></div>';
+  if (two) h += '<div class="grid2">' + two + '</div>';
+  if ((a.nyitott_kerdesek || []).length) h += '<h4>Nyitott kérdések</h4><ul class="small" style="padding-left:18px;margin:4px 0">' + a.nyitott_kerdesek.map(function(q){ return '<li>' + esc(q) + '</li>'; }).join('') + '</ul>';
+  if ((a.kutatasi_valtozok || []).length) {
+    h += '<h4>Kutatási változók</h4><p class="xs muted" style="margin:0 0 6px">Javaslat arra, mi mérhető ebből az ügyből egy doktori kutatásban. Az „ellenőrizendő” jelölésű adatforrás elérhetőségét érdemes megnézni.</p>' +
+      '<div class="tablewrap"><table class="ddv"><tr><th>Változó</th><th>Szerep</th><th>Mérés</th><th>Adatforrás</th><th>Kutatási kérdés</th></tr>' +
+      a.kutatasi_valtozok.map(function(v){ return '<tr><td><b>' + esc(v.valtozo) + '</b></td><td>' + esc(VROLE[v.szerep] || v.szerep || '') + '</td><td>' + esc(v.meres) + '</td><td>' + esc(v.adatforras) + '</td><td>' + esc(v.kutatasi_kerdes) + '</td></tr>'; }).join('') + '</table></div>';
+  }
+  var rk = (a.rokon_esemenyek || []).filter(function(r){ return !r.torolt; });
+  if (rk.length) h += '<h4>Rokon események az adatbázisban</h4><ul class="small" style="padding-left:18px;margin:4px 0">' + rk.map(function(r){
+    var open = ddEvent(r.event_id);
+    return '<li>' + (r.datum ? esc(huDate(r.datum)) + ' · ' : '') + '<b>' + esc(r.cim || r.event_id) + '</b>: ' + esc(r.kapcsolat) +
+      (open ? ' <button type="button" class="btn sm sec" data-ddact="rokon" data-id="' + esc(r.event_id) + '">Mélyfúrás</button>' : '') + '</li>'; }).join('') + '</ul>';
+  h += '<p class="xs muted">' + (a.fo_forras_lekerve ? 'A fő forrás teljes szövege lekérve. ' : '') + (a._csonka ? '<span class="warn">A válasz a kimeneti keret miatt csonka lehet.</span> ' : '') + ddMeta(ap) + '</p>';
+  return h;
 }
 
 /* ---------- CSV ---------- */
@@ -737,9 +990,9 @@ $('a-fbu').addEventListener('change', function(){
 });
 
 /* ---------- Naplók: összecsukható, rendezhető, szűrhető, 10-esével ---------- */
-var PNAME = { gather: 'Webes gyűjtés', oa_queries: 'OpenAlex: kifejezések', oa_select: 'OpenAlex: válogatás', brief: 'Briefing' };
+var PNAME = { gather: 'Webes gyűjtés', oa_queries: 'OpenAlex: kifejezések', oa_select: 'OpenAlex: válogatás', brief: 'Briefing', dd_translate: 'Mélyfúrás: fordítás', dd_analysis: 'Mélyfúrás: elemzés', dd_oa: 'Mélyfúrás: tudományos cikkek' };
 var FB_RATE = { jo: ['Jó', 't-ok'], reszben: ['Részben jó', 't-mid'], gyenge: ['Gyenge', 't-hi'] };
-var FB_TYPE = { esemeny: 'Esemény', futas: 'Gyűjtési futás', kor: 'Gyűjtési kör', briefing: 'Briefing' };
+var FB_TYPE = { esemeny: 'Esemény', futas: 'Gyűjtési futás', kor: 'Gyűjtési kör', briefing: 'Briefing', melyfuras: 'Mélyfúrás', forditas: 'Fordítás' };
 function num(v, d){ var n = Number(v); return isNaN(n) ? '' : n.toFixed(d); }
 var LOGS = {
   runs: { title: 'Gyűjtések', unit: 'futás', errLabel: 'Csak problémás',
@@ -859,7 +1112,9 @@ var FB_TAGS = {
   esemeny: ['nem releváns', 'pontatlan összefoglaló', 'téves dátum vagy forrás', 'gyenge forrás', 'túl általános', 'rossz jelentőség', 'rossz témakör', 'nagyon hasznos'],
   futas: ['hiányzó fontos fejlemény', 'túl kevés találat', 'sok irreleváns találat', 'gyenge források', 'ismétlődés', 'a fókuszt nem tartotta', 'jó válogatás'],
   kor: ['hiányzó fontos fejlemény', 'túl kevés találat', 'sok irreleváns találat', 'gyenge források', 'ismétlődés', 'a fókuszt nem tartotta', 'kiegyensúlyozott', 'jó válogatás'],
-  briefing: ['túl általános', 'nem a szerepkörre szabott', 'hiányzó fontos téma', 'gyenge javaslatok', 'túl hosszú', 'túl rövid', 'pontatlan hivatkozás', 'jól használható']
+  briefing: ['túl általános', 'nem a szerepkörre szabott', 'hiányzó fontos téma', 'gyenge javaslatok', 'túl hosszú', 'túl rövid', 'pontatlan hivatkozás', 'jól használható'],
+  melyfuras: ['gyenge kapcsolódó források', 'hiányzó fontos forrás', 'téves idővonal vagy szám', 'felszínes összegzés', 'használhatatlan kutatási változók', 'irreleváns tudományos cikkek', 'irreleváns rokon események', 'nagyon hasznos'],
+  forditas: ['pontatlan fordítás', 'hiányos, kimaradt rész', 'nehézkes magyar szöveg', 'rossz szakszóhasználat', 'nem a cikket fordította', 'jól használható']
 };
 var FB = {};
 function fbAllowed(){ return !!(S.home && S.home.feedbackAllowed); }
