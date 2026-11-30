@@ -1849,6 +1849,10 @@ var SC_CAT = { tarsadalmi: 'társadalmi', technologiai: 'technológiai', gazdasa
 var SC_DIRL = { kedvezo: 'kedvező', kedvezotlen: 'kedvezőtlen', vegyes: 'vegyes', semleges: 'semleges' };
 var SC_ROB = { robusztus: 'robusztus', felteteles: 'feltételes', kockazatos: 'kockázatos' };
 var SC_TREND = { no: 'nő', csokken: 'csökken', stagnal: 'stagnál', ingadozik: 'ingadozik' };
+FB_TYPE.fk_vaz = 'Forgatókönyvek: hajtóerők és váz'; FB_TYPE.fk_reszlet = 'Forgatókönyv'; FB_TYPE.fk_stressz = 'Döntési stresszteszt';
+FB_TAGS.fk_vaz = ['nem releváns hajtóerők', 'hiányzó fontos hajtóerő', 'rossz hatás- vagy bizonytalansági érték', 'a tengelyek nem függetlenek', 'életszerűtlen pólusok', 'gyenge kulcsváltozók', 'túl általános', 'jól használható'];
+FB_TAGS.fk_reszlet = ['nem hihető', 'nem különbözik a többitől', 'gyenge jelzőfények', 'általános következmények', 'irreális paraméterek', 'nem illik a nézőponthoz', 'gyenge kutatási kérdések', 'jól használható'];
+FB_TAGS.fk_stressz = ['életszerűtlen opciók', 'következetlen értékelés', 'hiányzó fontos opció', 'túl általános', 'nem a nézőpontra szabott', 'gyenge figyelési terv', 'jól használható'];
 ['sc_plan', 'sc_detail', 'sc_stress'].forEach(function(k, i){ PNAME[k] = ['Forgatókönyvek: váz', 'Forgatókönyvek: kidolgozás', 'Forgatókönyvek: stresszteszt'][i]; });
 
 function scEnter(){
@@ -2021,6 +2025,7 @@ function scRender(){
   h += '<div class="sc-q"><div class="ax-y"><span>' + (t[1] ? esc(t[1].polus_minusz) : '') + '</span><b>' + (t[1] ? esc(t[1].nev) : '') + '</b><span>' + (t[1] ? esc(t[1].polus_plusz) : '') + '</span></div>' +
     cell(pos('-', '+')) + cell(pos('+', '+')) + cell(pos('-', '-')) + cell(pos('+', '-')) +
     '<div class="ax-x"><span>' + (t[0] ? esc(t[0].polus_minusz) : '') + '</span><b>' + (t[0] ? esc(t[0].nev) : '') + '</b><span>' + (t[0] ? esc(t[0].polus_plusz) : '') + '</span></div></div>';
+  if (fbAllowed()) h += '<div class="noprint" style="margin:2px 0 8px">' + fbBtn('fk_vaz', r.sc_id, pl.cim, 'Visszajelzés a hajtóerőkre, a tengelyekre és a vázra') + '</div>';
 
   fks.forEach(function(x, i){
     var part = 'fk' + i, dp = SC.parts[part], d = dp && dp.content;
@@ -2036,7 +2041,8 @@ function scRender(){
       '<div><div class="rb-lbl">Lehetőségek</div><ul>' + d.lehetosegek.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' +
       '<div><div class="rb-lbl">Kockázatok</div><ul>' + d.kockazatok.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div></div>';
     if (d.kutatasi_kerdesek.length) h += '<div class="rb-lbl">Kutatási kérdések</div><ol class="small">' + d.kutatasi_kerdesek.map(function(q){ return '<li>' + esc(q) + '</li>'; }).join('') + '</ol>';
-    h += '<p class="xs muted">' + rbMetaLine(dp) + (d._csonka ? ' · <span class="warn">a válasz a kimeneti keret miatt csonka lehet</span>' : '') + '</p></div>';
+    h += '<p class="xs muted">' + rbMetaLine(dp) + (d._csonka ? ' · <span class="warn">a válasz a kimeneti keret miatt csonka lehet</span>' : '') + '</p>' +
+      (fbAllowed() ? '<div class="noprint">' + fbBtn('fk_reszlet', r.sc_id + ':fk' + i, x.kod + ' ' + x.nev, 'Visszajelzés erre a forgatókönyvre') + '</div>' : '') + '</div>';
   });
   h += '</section>';
 
@@ -2070,6 +2076,7 @@ function scRender(){
     h += '<div class="sc-grid small"><div><div class="rb-lbl">Minden forgatókönyvben jó lépések</div><ul>' + st.no_regret.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div>' +
       '<div><div class="rb-lbl">Figyelési terv</div><ul>' + st.figyelesi_terv.map(function(x){ return '<li>' + (x.forgatokonyv ? '<span class="sc-badge" style="--c:' + SC_COL[x.forgatokonyv] + ';font-size:12px">' + esc(x.forgatokonyv) + '</span>' : '') + esc(x.jel) + (x.gyakorisag ? ' <span class="xs muted">(' + esc(x.gyakorisag) + ')</span>' : '') + '</li>'; }).join('') + '</ul></div></div>';
     h += '<p class="xs muted">' + rbMetaLine(SC.parts.stressz) + '</p>';
+    if (fbAllowed()) h += '<div class="noprint">' + fbBtn('fk_stressz', r.sc_id, pl.cim, 'Visszajelzés a stressztesztre') + '</div>';
   }
   h += '</section>';
 
