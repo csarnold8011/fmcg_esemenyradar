@@ -1,0 +1,1936 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FMCG Eseményradar (1.5 teszt)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script>
+/* Az Apps Script webalkalmazás /exec címe (Telepítés > Telepítések kezelése). */
+var API_URL = 'IDE_JON_A_TESZTPELDANY_EXEC_CIME';
+</script>
+<style>
+:root{
+  /* MATE arculati kézikönyv (2021): elsődleges színek zöld, világoszöld, kék, világoskék; másodlagos és kiegészítő színekből a jelzőszínek */
+  --mate-zold:#007548; --mate-vzold:#38ac55; --mate-kek:#005f92; --mate-vkek:#008cc7;
+  --mate-koral:#f08681; --mate-sarga:#fdc500; --mate-turkiz:#00afa9; --mate-vbarna:#a1772b;
+  --ink:#1f1f1f; --muted:#5c5c5c; --line:#dcdfdc; --paper:#f4f6f3; --card:#ffffff;
+  --accent:var(--mate-zold); --accent-2:var(--mate-vzold); --accent-soft:#e2f2e7; --blue:var(--mate-kek);
+  --hi:#a3322b; --hi-soft:#fde4e2; --mid:#7a5a1f; --mid-soft:#fff3c7;
+  --ok:var(--mate-zold); --ok-soft:#e2f2e7; --grey-soft:#eeeeee;
+  --serif:"Poppins",Helvetica,Arial,sans-serif;
+  --sans:"Poppins",Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+input[type=range],input[type=checkbox]{accent-color:var(--accent)}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:300 16px/1.6 var(--sans)}
+b,strong,th{font-weight:600}
+.xs,.mhelp,.prov,.kv,table,label,select,input,textarea,.chip,.tag{font-weight:400}
+button,input,select,textarea{font:inherit}
+a{color:var(--blue)}
+.hidden{display:none !important}
+.wrap{max-width:1220px;margin:0 auto;padding:18px 16px 56px}
+header.top{background:var(--accent);border-bottom:5px solid var(--accent-2);position:sticky;top:0;z-index:5;color:#fff}
+header.top button:focus-visible{outline-color:#fff}
+.topin{max-width:1220px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font:700 20px/1.2 var(--serif)}
+header.top .brand{color:#fff} header.top .brand small{color:rgba(255,255,255,.82)}
+.univ{font:500 12.5px var(--sans);color:var(--accent-2);letter-spacing:.02em;text-transform:uppercase;margin-bottom:4px}
+.brand small{display:block;font:400 12.5px var(--sans);color:var(--muted)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:none;border:0;border-radius:4px;padding:7px 12px;cursor:pointer;color:rgba(255,255,255,.88);font-weight:500}
+nav button:hover{background:rgba(255,255,255,.12)}
+nav button.on{background:#fff;color:var(--accent);font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1{font:700 30px/1.15 var(--serif);margin:6px 0 14px;text-wrap:balance;color:var(--accent)}
+h1::after{content:"";display:block;width:72px;height:7px;background:var(--accent-2);transform:skewX(-24deg);transform-origin:left bottom;margin-top:10px}
+h2{font:700 21px/1.25 var(--serif);margin:26px 0 10px;text-wrap:balance;color:var(--accent)}
+h3{font:600 17.5px/1.35 var(--serif);margin:0 0 6px;text-wrap:balance;color:#0f0f0f}
+.muted{color:var(--muted)} .small{font-size:14px} .xs{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px}
+article.story{border-top:4px solid var(--accent)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;cursor:pointer;font-size:14px;color:var(--ink)}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.chip .n{opacity:.7;font-size:12.5px;margin-left:4px}
+.tag{display:inline-block;border-radius:3px;padding:1px 8px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.t-topic{background:var(--accent);color:#fff}
+.t-hi{background:var(--hi-soft);color:var(--hi)} .t-mid{background:var(--mid-soft);color:var(--mid)} .t-lo{background:var(--grey-soft);color:#353535}
+.t-ok{background:var(--ok-soft);color:var(--ok)}
+.meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.news{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+.story .sum{margin:6px 0 10px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:14.5px;margin:8px 0}
+.kv b{color:var(--muted);font-weight:700}
+.srcs{font-size:13.5px;border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+.srcs a{word-break:break-word}
+.prov{font-size:12.5px;color:var(--muted);margin-top:6px}
+.warn{color:var(--mid);font-weight:700}
+.tier{font-size:11.5px;font-weight:700;border-radius:4px;padding:0 5px;margin-right:6px;color:#fff}
+.tA{background:var(--mate-zold)} .tB{background:var(--mate-kek)} .tC{background:#888888}
+.sig{display:inline-flex;gap:2px;vertical-align:middle}
+.sig i{width:8px;height:8px;border-radius:2px;background:var(--line);display:inline-block}
+.sig i.on{background:var(--accent-2)}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:4px;padding:9px 14px;cursor:pointer;font-weight:600}
+.btn:hover{background:#005c38}
+.btn.sec:hover{background:var(--accent-soft)}
+.btn.sec{background:var(--card);color:var(--accent);border:1px solid #b9d8c3}
+.btn.sm{padding:5px 10px;font-size:13.5px}
+.btn[disabled]{opacity:.55;cursor:wait}
+label.f{display:block;font-size:14px;font-weight:700;margin:12px 0 4px}
+input[type=text],input[type=password],input[type=number],textarea,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:4px;background:#fff}
+textarea{min-height:80px;resize:vertical}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.checks label{display:flex;gap:7px;align-items:center;border:1px solid var(--line);border-radius:4px;padding:6px 10px;background:#fff;cursor:pointer;font-size:14.5px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.err{color:var(--hi);font-size:14px;margin-top:8px;min-height:1em}
+.ok{color:var(--ok);font-size:14px}
+.center{max-width:440px;margin:56px auto}
+.center.card{border-top:6px solid var(--accent)}
+.range{display:flex;align-items:center;gap:10px}
+.range input[type=range]{flex:1}
+.range output{font-weight:700;min-width:64px;text-align:right;font-variant-numeric:tabular-nums}
+.stat{display:flex;gap:18px;flex-wrap:wrap;color:var(--muted);font-size:14px;margin:6px 0}
+.stat b{color:var(--ink);font-size:17px}
+.prog{list-style:none;margin:12px 0 0;padding:0}
+.prog li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.prog li:last-child{border-bottom:0}
+.prog .st{min-width:110px;font-weight:700;font-size:13.5px}
+.st.wait{color:var(--muted)} .st.run{color:var(--accent)} .st.done{color:var(--ok)} .st.fail{color:var(--hi)}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.spin{animation:none}}
+.filters{display:grid;grid-template-columns:minmax(260px,1.4fr) minmax(200px,1fr) minmax(150px,.7fr) minmax(130px,.6fr) minmax(180px,1fr);gap:12px;align-items:end}
+@media (max-width:900px){.filters{grid-template-columns:1fr 1fr}}
+.empty{color:var(--muted);font-size:15px}
+.tablewrap{overflow-x:auto} table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top} th{color:var(--muted)}
+.cmp{display:grid;grid-template-columns:1fr;gap:16px;scroll-margin-top:90px}
+.cmp.two{grid-template-columns:1fr 1fr}
+@media (max-width:1000px){.cmp.two{grid-template-columns:1fr}}
+.brief h2{margin-top:0}
+.brief .lead{font-size:17.5px}
+.brief .profile{font-size:13.5px;color:var(--muted);margin-bottom:10px}
+.item{border-left:4px solid var(--line);background:var(--paper);padding:10px 14px;margin:10px 0;border-radius:0 8px 8px 0}
+.item.magas{border-left-color:var(--mate-koral)} .item.kozepes{border-left-color:var(--mate-sarga)} .item.alacsony{border-left-color:var(--mate-vzold)}
+.brief ul{margin:6px 0 10px;padding-left:20px}
+.brief li{margin:3px 0}
+.hist div.h{padding:8px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.hist div.h:last-child{border-bottom:0}
+.mhelp{font-size:13px;color:var(--muted);margin-top:5px;line-height:1.4}
+.notice{background:var(--mid-soft);border:1px solid #f3d77a;border-radius:6px;padding:14px 16px}
+/* Összecsukható naplók */
+.fold{padding:0;margin:12px 0}
+.fold>summary{list-style:none;cursor:pointer;padding:14px 18px;display:flex;gap:12px;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.fold>summary::-webkit-details-marker{display:none}
+.fold>summary h3{margin:0;display:inline}
+.fold>summary .chev{display:inline-block;transition:transform .15s;margin-right:8px;color:var(--muted)}
+.fold[open]>summary .chev{transform:rotate(90deg)}
+.fold>summary .sm{color:var(--muted);font-size:14px}
+.fold .fbody{padding:0 18px 16px;border-top:1px solid var(--line)}
+.lgf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end;margin:12px 0}
+.lgf label.f{margin:0 0 4px;font-size:13px}
+.lgf input,.lgf select{padding:6px 8px;font-size:14px}
+th button.sort{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;font-weight:700;white-space:nowrap}
+th button.sort .ar{opacity:.3;margin-left:3px}
+th[aria-sort] button.sort{color:var(--accent)} th[aria-sort] button.sort .ar{opacity:1}
+tr.bad td{background:#fdecea}
+td.wrap{min-width:180px;max-width:360px}
+.lgm{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px;flex-wrap:wrap}
+.cbx{display:flex;gap:7px;align-items:center;font-size:14px;font-weight:600;cursor:pointer}
+/* Visszajelzés */
+.modal{position:fixed;inset:0;background:rgba(15,15,15,.5);display:flex;align-items:flex-start;justify-content:center;z-index:20;padding:8vh 14px;overflow:auto}
+.modal-in{max-width:580px;width:100%}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.seg button{border:1px solid var(--line);background:#fff;border-radius:4px;padding:7px 14px;cursor:pointer;font-weight:600}
+.seg button.on[data-r=jo]{background:var(--ok);border-color:var(--ok);color:#fff}
+.seg button.on[data-r=reszben]{background:var(--mid);border-color:var(--mid);color:#fff}
+.seg button.on[data-r=gyenge]{background:var(--hi);border-color:var(--hi);color:#fff}
+.fbb.fb-jo{border-color:var(--ok);color:var(--ok)} .fbb.fb-reszben{border-color:var(--mid);color:var(--mid)} .fbb.fb-gyenge{border-color:var(--hi);color:var(--hi)}
+/* Promptok */
+.plist{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.plist button{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:8px 14px;cursor:pointer;text-align:left;font-weight:700;color:var(--ink)}
+.plist button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.plist small{display:block;color:var(--muted);font-size:12.5px;font-weight:400}
+.pp{margin:12px 0}
+.pp-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.pp-h h3{margin:0}
+textarea.pt{font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;min-height:90px}
+textarea.pt[readonly]{background:var(--grey-soft);color:#4a4a4a}
+.pp.learned{border-color:#a9d9b6;background:#f4faf5}
+.vars code{background:var(--grey-soft);border-radius:4px;padding:0 5px;font-size:13px}
+.st-mod{color:var(--mid);font-weight:700} .st-dif{color:var(--accent);font-weight:700}
+.savebar{position:sticky;bottom:0;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 14px;margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:4;box-shadow:0 -4px 14px rgba(0,0,0,.06)}
+.savebar input{flex:1;min-width:200px}
+pre.prev{white-space:pre-wrap;word-break:break-word;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:12px;max-height:560px;overflow:auto;margin:8px 0}
+pre.prev mark{background:#fff3c7;padding:0 2px;border-radius:3px}
+pre.prev .lrn{background:#e2f2e7;display:block;border-radius:4px}
+.prop{border:1px solid #f3d77a;background:var(--mid-soft);border-radius:6px;padding:14px;margin-top:12px}
+.prop ol{padding-left:20px;margin:6px 0}
+.prop li{margin:6px 0}
+.pcols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:800px){.pcols{grid-template-columns:1fr}}
+h4{font:700 15.5px/1.3 var(--sans);margin:12px 0 4px}
+/* Mélyfúrás */
+.ddm{z-index:15;padding:3vh 12px}
+.ddm .modal-in{max-width:980px}
+.dd-head{display:flex;gap:12px;justify-content:space-between;align-items:flex-start}
+.dd-head h2{margin:4px 0 6px}
+.dd-x{background:none;border:0;font-size:26px;line-height:1;cursor:pointer;color:var(--muted);padding:2px 8px;border-radius:4px}
+.dd-x:hover{background:var(--grey-soft)}
+.dd-sec{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
+.dd-sec>.pp-h{justify-content:space-between}
+.dd-sec h3{margin:0}
+.dd-run{color:var(--accent);font-weight:600;font-size:14.5px}
+.dd-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.dd-text{font:300 16px/1.7 var(--sans);max-width:72ch}
+.dd-text h4{font:700 17px/1.3 var(--serif);margin:16px 0 4px}
+.dd-text p{margin:0 0 12px}
+.dd-src{border-left:4px solid var(--line);background:var(--paper);padding:9px 13px;margin:8px 0;border-radius:0 8px 8px 0}
+.dd-src.v-ellentmond{border-left-color:var(--mate-koral)} .dd-src.v-dokumentum{border-left-color:var(--mate-zold)} .dd-src.v-megerosit{border-left-color:var(--mate-kek)} .dd-src.v-elozmeny{border-left-color:var(--mate-turkiz)} .dd-src.v-hatter{border-left-color:var(--mate-vkek)}
+.dd-src.v-fejlemeny{border-left-color:var(--mate-sarga)}
+.dd-src .n{font-weight:700;color:var(--muted);margin-right:6px}
+.tl{list-style:none;padding:0;margin:6px 0}
+.tl li{display:grid;grid-template-columns:150px 1fr;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.tl li:last-child{border-bottom:0}
+.tl b{font-variant-numeric:tabular-nums}
+.ref{font-size:12.5px;font-weight:700;text-decoration:none;margin-left:3px}
+.dd-start{background:var(--accent-soft);border:1px solid #a9d9b6;border-radius:6px;padding:14px 16px;margin-top:14px}
+.dd-badge{font-size:12px;font-weight:700;color:var(--ok);margin-left:4px}
+.ddv td{font-size:14px}
+@media (max-width:640px){.tl li{grid-template-columns:1fr;gap:0}}
+/* 1.5: nézetválasztó, kulcsok, megosztás */
+#viewSel{width:auto;max-width:260px;padding:5px 8px;font-size:13.5px;border:0;border-radius:4px;background:rgba(255,255,255,.95);color:var(--accent);font-weight:600}
+.keylist label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:4px;padding:7px 10px;background:#fff;margin:6px 0;cursor:pointer}
+#k-st div{margin:3px 0}
+/* Kutatói briefing */
+.rb-dir{border-top:4px solid var(--accent);margin-top:22px;padding-top:4px}
+.rb-dir h2{margin:10px 0 4px}
+.rb-num{display:inline-block;background:var(--accent-2);color:#fff;border-radius:3px;padding:0 8px;margin-right:8px;font-size:15px;transform:skewX(-12deg)}
+.rb-theme{border:1px solid var(--line);border-left:4px solid var(--mate-kek);background:var(--card);border-radius:0 8px 8px 0;padding:12px 16px;margin:12px 0}
+.rb-theme h3{color:var(--mate-kek)}
+.rb-theme ol{margin:4px 0 8px;padding-left:22px}
+.rb-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+@media (max-width:800px){.rb-grid{grid-template-columns:1fr}}
+.rb-lbl{font-weight:600;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.02em;margin-top:8px}
+.rb-sim{background:#e8f4fa;border:1px solid #b5dbee;border-radius:6px;padding:8px 12px;margin:8px 0}
+.rb-lit{border-left:4px solid var(--mate-turkiz);background:var(--paper);padding:8px 12px;margin:8px 0;border-radius:0 8px 8px 0}
+.rb-enr{background:var(--accent-soft);border:1px solid #a9d9b6;border-radius:6px;padding:14px 16px;margin-top:18px}
+.d-nyilvanos{background:var(--ok-soft);color:var(--ok)} .d-regisztracio{background:#e3eef6;color:var(--mate-kek)} .d-fizetos{background:var(--mid-soft);color:var(--mid)}
+.d-vallalati_belso{background:#ece4f3;color:#5b3b7a} .d-sajat_gyujtes{background:var(--grey-soft);color:#353535} .d-nem_talalhato{background:var(--hi-soft);color:var(--hi)}
+@media print{
+  header.top,.noprint,#t-radar,#t-admin,#t-prompts,.modal,.hist,#f-brief,#f-rb,.bar{display:none !important}
+  .rb-theme{break-inside:avoid}
+  body{background:#fff} .card{border:0;padding:0} .cmp.two{grid-template-columns:1fr 1fr}
+  a{color:var(--ink)}
+}
+</style>
+</head>
+<body>
+
+<div id="v-config" class="hidden"><div class="wrap center notice">
+  <h3>Hiányzó beállítás</h3>
+  <p class="small">Az <code>index.html</code> elején az <code>API_URL</code> változóba be kell írni az Apps Script webalkalmazás <code>/exec</code> végű címét.</p>
+</div></div>
+
+<div id="v-setup" class="hidden"><div class="wrap center card">
+  <h3>Első beállítás</h3>
+  <p class="muted small">Ez a képernyő csak egyszer jelenik meg. Létrehozza az adatbázist a Drive FMCG_Radar mappájában, és rögzíti az admin fiókot és az API-kulcsot.</p>
+  <form id="f-setup" autocomplete="off">
+    <label class="f" for="s-user">Admin felhasználónév</label><input id="s-user" type="text" required>
+    <label class="f" for="s-name">Megjelenő név</label><input id="s-name" type="text" placeholder="pl. Csonka Arnold">
+    <label class="f" for="s-pass">Jelszó (legalább 10 karakter)</label><input id="s-pass" type="password" required>
+    <label class="f" for="s-key">Anthropic API-kulcs</label><input id="s-key" type="password" required placeholder="sk-ant-...">
+    <p class="muted xs">A kulcs a szkript titkos beállításai közé kerül, a böngésző később soha nem kapja vissza.</p>
+    <button class="btn" id="b-setup" type="submit">Beállítás indítása</button>
+    <div class="err" id="e-setup" role="alert"></div>
+  </form>
+</div></div>
+
+<div id="v-login" class="hidden"><div class="wrap center card">
+  <div class="univ">Magyar Agrár- és Élettudományi Egyetem</div>
+  <div class="brand" style="color:var(--accent)">FMCG Eseményradar<small>AI-támogatott eseményfigyelés és vezetői döntéstámogatás</small></div>
+  <form id="f-login" style="margin-top:14px">
+    <label class="f" for="l-user">Felhasználónév</label><input id="l-user" type="text" autocomplete="username" required>
+    <label class="f" for="l-pass">Jelszó</label><input id="l-pass" type="password" autocomplete="current-password" required>
+    <button class="btn" id="b-login" type="submit" style="margin-top:14px">Belépés</button>
+    <div class="err" id="e-login" role="alert"></div>
+  </form>
+</div></div>
+
+<div id="v-app" class="hidden">
+  <header class="top"><div class="topin">
+    <div class="brand">FMCG Eseményradar <span style="font-size:13px;background:#fdc500;color:#1f1f1f;border-radius:3px;padding:1px 7px;vertical-align:middle">1.5 TESZT</span><small id="who">AI-támogatott eseményfigyelés és vezetői döntéstámogatás</small></div>
+    <nav id="nav">
+      <button data-tab="radar" class="on">Eseményradar</button>
+      <button data-tab="brief">Vezetői briefing</button>
+      <button data-tab="research">Kutatói briefing</button>
+      <button data-tab="admin" class="hidden" id="nav-admin">Admin</button>
+      <button data-tab="prompts" class="hidden" id="nav-prompts">Promptok</button>
+      <button data-tab="keys" class="hidden" id="nav-keys">Kulcsaim</button>
+      <select id="viewSel" class="hidden" aria-label="Kinek a tételeit látod"></select>
+      <button id="b-logout">Kilépés</button>
+    </nav>
+  </div></header>
+
+  <main class="wrap">
+    <div class="err" id="e-app" role="alert"></div>
+    <div class="notice hidden" id="keynote" style="margin-bottom:14px"><b>Saját API-kulcs szükséges.</b> A gyűjtés, a mélyfúrás és a briefingek a saját Anthropic-kulcsoddal futnak. <button type="button" class="btn sm" onclick="tab('keys')">Kulcs megadása</button> Kulcs nélkül böngészni és a megosztott anyagokat olvasni tudod.</div>
+
+    <!-- ============ ESEMÉNYRADAR ============ -->
+    <section id="t-radar">
+      <div class="muted small" id="r-date"></div>
+      <h1>Eseményradar</h1>
+      <p class="muted" style="margin-top:0">Az FMCG-szektort érintő fejlemények strukturált, forrással ellátott nyilvántartása: szabályozás, piac, ellátási lánc, technológia, fogyasztók, fenntarthatóság és kutatás.</p>
+
+      <div class="card noprint hidden" id="g-card" style="margin:14px 0">
+        <h3>Új gyűjtés</h3>
+        <p class="muted small" style="margin-top:0">A rendszer témakörönként webkereséssel friss fejleményeket keres, a fontos cikkeket teljes szövegben lekéri, és strukturált eseményrekordot készít. Csak a keresésben ténylegesen szereplő forrás kerülhet be, a már ismert események nem duplikálódnak.</p>
+        <div class="grid3">
+          <div><label class="f" for="g-days">Időablak</label>
+            <div class="range"><input id="g-days" type="range" min="1" max="30" value="7"><output id="g-days-o">7 nap</output></div></div>
+          <div><label class="f" for="g-geo">Földrajzi kör</label>
+            <select id="g-geo"><option value="MIND">Magyar és nemzetközi</option><option value="HU">Csak magyar</option><option value="INT">Csak nemzetközi</option></select></div>
+          <div><label class="f" for="g-focus">Szűkítő fókusz (nem kötelező)</label>
+            <input id="g-focus" type="text" placeholder="pl. vegán termékek, saját márka">
+            <div class="mhelp">Ha megadod, csak az ehhez közvetlenül kapcsolódó fejlemények kerülnek be. Szűk témánál szélesebb időablak kell.</div></div>
+        </div>
+        <div class="grid2">
+          <div><label class="f" for="g-model">Modell: webes gyűjtés</label><select id="g-model"></select><div class="mhelp" id="g-model-h"></div></div>
+          <div><label class="f" for="g-oamodel">Modell: tudományos cikkek válogatása</label><select id="g-oamodel"></select><div class="mhelp" id="g-oamodel-h"></div></div>
+        </div>
+        <label class="f">Témakörök</label>
+        <div class="checks" id="g-topics"></div>
+        <div class="checks" style="margin-top:8px"><label><input type="checkbox" id="g-oa" value="OA" checked> Tudományos cikkek (OpenAlex-gyűjtés és AI-válogatás)</label></div>
+        <div class="mhelp" id="g-oa-h"></div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn" id="b-gather">Gyűjtés indítása</button>
+          <span class="muted small" id="g-hint">Témakörönként általában 1 és 3 perc között, egyszerre három fut.</span>
+        </div>
+        <ul class="prog" id="g-prog"></ul>
+        <div class="small" id="g-sum" style="margin-top:8px"></div>
+      </div>
+
+      <div class="card noprint" style="margin:14px 0">
+        <div class="filters">
+          <div><label class="f" for="f-batch">Gyűjtési kör</label><select id="f-batch"></select></div>
+          <div><label class="f" for="f-days">Megjelenés az elmúlt</label>
+            <div class="range"><input id="f-days" type="range" min="1" max="30" value="30"><output id="f-days-o">30 nap</output></div></div>
+          <div><label class="f" for="f-geo">Földrajz</label>
+            <select id="f-geo"><option value="MIND">Mind</option><option value="HU">Magyarország</option><option value="INT">Nemzetközi és EU</option></select></div>
+          <div><label class="f" for="f-sig">Jelentőség legalább</label>
+            <select id="f-sig"><option value="1">1 (mind)</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
+          <div><label class="f" for="f-q">Keresés</label><input id="f-q" type="text" placeholder="cím, forrás, érintett kör..."></div>
+        </div>
+        <div class="chips" id="f-topics" role="toolbar" aria-label="Témakörszűrő"></div>
+        <div class="row" style="justify-content:space-between;margin-top:6px">
+          <div class="stat" id="r-stat"></div>
+          <div class="row"><button class="btn sec sm" id="b-csv">Export CSV-be</button><button class="btn sec sm" id="b-reload">Frissítés</button></div>
+        </div>
+      </div>
+
+      <div class="news" id="r-list"></div>
+    </section>
+
+    <!-- ============ BRIEFING ============ -->
+    <section id="t-brief" class="hidden">
+      <h1>Vezetői briefing</h1>
+      <p class="muted" style="margin-top:0">Belső döntéshozói anyag az eltárolt eseményekből, szerepkörre és cégtípusra szabva. A tények minden szerepkörnél ugyanazok, a válogatás, a hangsúly és a következtetések változnak. Új webes keresés nem fut.</p>
+      <div class="card">
+        <form id="f-brief">
+          <div class="grid2">
+            <div><label class="f" for="b-role">Szerepkör</label><select id="b-role"></select></div>
+            <div><label class="f" for="b-company">Cégtípus</label><select id="b-company"></select></div>
+          </div>
+          <label class="f" for="b-text">Pontosítás (nem kötelező)</label>
+          <textarea id="b-text" placeholder="pl. dél-dunántúli régió, friss áru és pékáru a fókuszban, saját márkás fejlesztés előtt állunk"></textarea>
+          <div class="grid3">
+            <div><label class="f" for="bf-days">Az elmúlt</label>
+              <div class="range"><input id="bf-days" type="range" min="1" max="30" value="30"><output id="bf-days-o">30 nap</output></div></div>
+            <div><label class="f" for="bf-geo">Földrajz</label>
+              <select id="bf-geo"><option value="MIND">Magyar és nemzetközi</option><option value="HU">Csak magyar</option><option value="INT">Csak nemzetközi</option></select></div>
+            <div><label class="f" for="bf-batch">Gyűjtési kör</label><select id="bf-batch"></select></div>
+            <div><label class="f" for="b-model">Modell</label><select id="b-model"></select><div class="mhelp" id="b-model-h"></div></div>
+          </div>
+          <label class="f">Témakörök</label>
+          <div class="checks" id="bf-topics"></div>
+          <div class="row" style="margin-top:14px">
+            <button class="btn" id="b-go" type="submit">Briefing készítése</button>
+            <span class="muted small" id="b-count"></span>
+          </div>
+          <div class="err" id="e-brief" role="alert"></div>
+        </form>
+      </div>
+      <div class="row bar noprint" style="margin:14px 0 0;justify-content:flex-end">
+        <button class="btn sec sm hidden" id="b-clear2">Összevetés bezárása</button>
+        <button class="btn sec sm" id="b-print">Nyomtatás vagy PDF</button>
+      </div>
+      <div class="cmp" id="b-out" style="margin-top:10px"></div>
+      <h2 class="noprint">Korábbi briefingek</h2>
+      <div class="card hist" id="b-hist"><span class="empty">Betöltés...</span></div>
+    </section>
+
+    <!-- ============ KUTATÓI BRIEFING ============ -->
+    <section id="t-research" class="hidden">
+      <h1>Kutatói briefing</h1>
+      <p class="muted" style="margin-top:0">Kutatási irányok és témák az eltárolt eseményekből, a kutató profiljára szabva: cél, kutatási kérdések, módszertan és modellek, változók, várható eredmények. A már elkészült mélyfúrások kutatási változói automatikusan bekerülnek. A forrásgazdagítás (szakirodalom, adatforrások) külön indítható.</p>
+      <div class="card">
+        <form id="f-rb">
+          <div class="grid2">
+            <div><label class="f" for="rb-area">Kutatási terület</label><select id="rb-area"></select></div>
+            <div><label class="f" for="rb-method">Módszertani preferencia</label><select id="rb-method"></select></div>
+          </div>
+          <label class="f" for="rb-text">Doktori téma vagy kutatási érdeklődés (nem kötelező, de sokat javít)</label>
+          <textarea id="rb-text" placeholder="pl. az árrésstop hatása a beszállítói kapcsolatokra és a saját márkás kínálatra; vagy: kereslet-előrejelzés külső változókkal friss árunál"></textarea>
+          <label class="f">Hozzáférhető adatok</label>
+          <div class="checks" id="rb-data"></div>
+          <div class="grid3" style="margin-top:6px">
+            <div><label class="f" for="rf-days">Az elmúlt</label>
+              <div class="range"><input id="rf-days" type="range" min="1" max="30" value="30"><output id="rf-days-o">30 nap</output></div></div>
+            <div><label class="f" for="rf-geo">Földrajz</label>
+              <select id="rf-geo"><option value="MIND">Magyar és nemzetközi</option><option value="HU">Csak magyar</option><option value="INT">Csak nemzetközi</option></select></div>
+            <div><label class="f" for="rf-batch">Gyűjtési kör</label><select id="rf-batch"></select></div>
+            <div><label class="f" for="rb-model">Modell</label><select id="rb-model"></select><div class="mhelp" id="rb-model-h"></div></div>
+          </div>
+          <label class="f">Témakörök</label>
+          <div class="checks" id="rf-topics"></div>
+          <div class="row" style="margin-top:14px">
+            <button class="btn" id="rb-go" type="submit">Kutatói briefing készítése</button>
+            <span class="muted small" id="rb-count"></span>
+          </div>
+          <div class="mhelp" id="rb-quota"></div>
+          <div class="err" id="e-rb" role="alert"></div>
+        </form>
+      </div>
+      <div class="row bar noprint" style="margin:14px 0 0;justify-content:flex-end">
+        <button class="btn sec sm" id="rb-print">Nyomtatás vagy PDF</button>
+      </div>
+      <div id="rb-out" style="margin-top:10px"></div>
+      <h2 class="noprint">Korábbi kutatói briefingek</h2>
+      <div class="card hist" id="rb-hist"><span class="empty">Betöltés...</span></div>
+    </section>
+
+    <!-- ============ KULCSAIM (1.5) ============ -->
+    <section id="t-keys" class="hidden">
+      <h1>Kulcsaim</h1>
+      <p class="muted" style="margin-top:0">A gyűjtés, a mélyfúrás, a vezetői és a kutatói briefing a <b>saját API-kulcsoddal</b> fut, a te költségedre. A kulcsod csak ebben a böngészőben tárolódik: a böngésző közvetlenül az Anthropic és az OpenAlex szerverét hívja vele, az Eseményradar szervere soha nem kapja meg.</p>
+      <div class="grid2">
+        <div class="card">
+          <h3>Kulcsok megadása</h3>
+          <div id="k-st" class="small" style="margin-bottom:6px"></div>
+          <form id="f-keys" autocomplete="off">
+            <label class="f" for="k-anth">Anthropic API-kulcs</label><input id="k-anth" type="password" placeholder="sk-ant-... (üresen hagyva a meglévő marad)">
+            <label class="f" for="k-oa">OpenAlex API-kulcs (a tudományos cikkekhez)</label><input id="k-oa" type="password" placeholder="üresen hagyva a meglévő marad">
+            <label class="cbx" style="margin-top:12px"><input type="checkbox" id="k-rem"> Megjegyzés ezen az eszközön (különben a böngészőlap bezárásakor törlődik)</label>
+            <div class="mhelp">Megosztott vagy nyilvános gépen ne kapcsold be.</div>
+            <div class="row" style="margin-top:12px">
+              <button class="btn" type="submit">Mentés</button>
+              <button class="btn sec" type="button" id="k-test">Kapcsolatpróba</button>
+              <button class="btn sec" type="button" id="k-clear">Kulcsok törlése ebből a böngészőből</button>
+            </div>
+            <div class="ok" id="k-ok" role="status"></div>
+            <div class="err" id="k-err" role="alert"></div>
+          </form>
+        </div>
+        <div class="card">
+          <h3>Biztonsági tudnivalók</h3>
+          <ul class="small" style="padding-left:20px;margin:6px 0">
+            <li>Hozz létre <b>külön kulcsot</b> ehhez az alkalmazáshoz a console.anthropic.com oldalon, és állíts be rá <b>költségkeretet</b> (Workspace limit).</li>
+            <li>A kulcs ki sem lép a böngésződből. A szerver csak a kérés tartalmát állítja össze, és a választ dolgozza fel.</li>
+            <li>A felület kódja nyílt (GitHub). Ha teljes biztonságot szeretnél, töltsd le az index.html-t, és a saját gépedről nyisd meg.</li>
+            <li>Ha már nem használod, vond vissza a kulcsot a Console-ban.</li>
+            <li>A te indításaidat csak te látod. Az oktató az adatbázis tulajdonosaként technikailag hozzáfér az eredményekhez (nem a kulcsodhoz), ezért céges titkot ne írj a promptokba.</li>
+            <li>OpenAlex-kulcs: ingyenes, openalex.org fiók, majd openalex.org/settings/api.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ADMIN ============ -->
+    <section id="t-admin" class="hidden">
+      <h1>Admin</h1>
+      <div class="grid3">
+        <div class="card"><h3>API-kapcsolat</h3><button class="btn sec" id="b-test">Kapcsolatpróba</button><div class="small muted" id="o-test" style="margin-top:8px"></div></div>
+        <div class="card"><h3>Adatbázis és költség</h3><div id="o-db" class="small"></div></div>
+        <div class="card"><h3>Hallgatói visszajelzés</h3>
+          <label class="cbx"><input type="checkbox" id="a-fbu"> A felhasználói fiókok is küldhetnek visszajelzést</label>
+          <div class="mhelp">Bekapcsolva a hallgatók az eseményeket, a gyűjtési köröket és a briefingeket értékelhetik. Az admin mindig küldhet.</div>
+          <div class="small" id="o-fbu" style="margin-top:6px"></div></div>
+      </div>
+      <h2>Felhasználók</h2>
+      <div class="card">
+        <div class="tablewrap"><table id="users"></table></div>
+        <form id="f-user" autocomplete="off" style="margin-top:10px">
+          <div class="grid2">
+            <div><label class="f" for="u-user">Felhasználónév</label><input id="u-user" type="text" required></div>
+            <div><label class="f" for="u-name">Megjelenő név</label><input id="u-name" type="text"></div>
+            <div><label class="f" for="u-role">Szerepkör</label><select id="u-role"><option value="felhasznalo">felhasználó (böngészés, briefing)</option><option value="admin">admin (gyűjtés is)</option></select></div>
+            <div><label class="f" for="u-pass">Kezdő jelszó (min. 10)</label><input id="u-pass" type="password" required></div>
+          </div>
+          <button class="btn" type="submit" style="margin-top:12px">Felhasználó felvétele</button>
+          <div class="err" id="e-user" role="alert"></div>
+        </form>
+      </div>
+      <h2>Naplók</h2>
+      <details class="card fold" id="lg-runs"></details>
+      <details class="card fold" id="lg-calls"></details>
+      <details class="card fold" id="lg-feedback"></details>
+      <h2>OpenAlex API-kulcs</h2>
+      <div class="card"><p class="small muted" style="margin-top:0">A tudományos cikkek gyűjtéséhez kell. Ingyenes: openalex.org fiók, majd openalex.org/settings/api. <span id="o-oa"></span></p>
+        <form id="f-oakey" autocomplete="off"><label class="f" for="k-oakey">Kulcs</label><input id="k-oakey" type="password"><button class="btn sec" type="submit" style="margin-top:10px">Mentés</button><div class="err" id="e-oakey" role="alert"></div></form></div>
+      <h2>Anthropic API-kulcs cseréje</h2>
+      <div class="card"><form id="f-key" autocomplete="off"><label class="f" for="k-key">Új kulcs</label><input id="k-key" type="password" placeholder="sk-ant-..."><button class="btn sec" type="submit" style="margin-top:10px">Mentés</button><div class="err" id="e-key" role="alert"></div></form></div>
+    </section>
+
+    <!-- ============ PROMPTOK ============ -->
+    <section id="t-prompts" class="hidden">
+      <h1>Promptok</h1>
+      <p class="muted" style="margin-top:0">A rendszer által használt promptok részekre bontva. Minden rész helyben szerkeszthető, minden mentés új verzió, a korábbiak visszaállíthatók. A <b>Tanult irányelvek</b> rész a visszajelzésekből készül: a modell javaslatot ír, és az csak a jóváhagyásod után kerül élesbe.</p>
+      <div class="plist" id="p-list" role="tablist" aria-label="Promptok"></div>
+      <div class="err" id="e-prompts" role="alert"></div>
+      <div id="p-edit"><span class="empty">Betöltés...</span></div>
+    </section>
+  </main>
+</div>
+
+<div id="fb-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="fb-title">
+  <div class="modal-in card">
+    <h3 id="fb-title">Visszajelzés</h3>
+    <div class="small muted" id="fb-what"></div>
+    <label class="f">Értékelés</label>
+    <div class="seg" id="fb-rate">
+      <button type="button" data-r="jo">Jó</button><button type="button" data-r="reszben">Részben jó</button><button type="button" data-r="gyenge">Gyenge</button>
+    </div>
+    <label class="f">Mi volt vele a gond, vagy mi volt jó? (több is választható)</label>
+    <div class="chips" id="fb-tags"></div>
+    <label class="f" for="fb-comment">Megjegyzés (nem kötelező, de a finomhangolásnak ez segít a legtöbbet)</label>
+    <textarea id="fb-comment" placeholder="pl. a forrás egy évvel korábbi, a fókuszhoz csak lazán kapcsolódik, a javasolt lépések túl általánosak"></textarea>
+    <p class="xs muted" id="fb-note"></p>
+    <div class="row" style="margin-top:10px"><button class="btn" id="fb-send" type="button">Küldés</button><button class="btn sec" id="fb-cancel" type="button">Mégse</button></div>
+    <div class="err" id="fb-err" role="alert"></div>
+  </div>
+</div>
+
+
+<div id="sh-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sh-title">
+  <div class="modal-in card">
+    <h3 id="sh-title">Megosztás hallgatókkal</h3>
+    <div class="small muted" id="sh-what"></div>
+    <div class="keylist" id="sh-list" style="margin-top:10px"></div>
+    <p class="xs muted" id="sh-note"></p>
+    <div class="row" style="margin-top:10px"><button class="btn" id="sh-save" type="button">Mentés</button><button class="btn sec" id="sh-cancel" type="button">Mégse</button></div>
+    <div class="err" id="sh-err" role="alert"></div>
+  </div>
+</div>
+
+<div id="dd-modal" class="modal ddm hidden" role="dialog" aria-modal="true" aria-labelledby="dd-title">
+  <div class="modal-in card" id="dd-body"></div>
+</div>
+
+<script>
+var S = { token: null, user: null, home: null, ftopics: [], cmp: [] };
+var TIER = { A: 'Hivatalos forrás', B: 'Szakmai elemzés, szaksajtó', C: 'Általános sajtó' };
+var GEO_L = { HU: 'Magyarország', EU: 'Európai Unió', NEMZETKOZI: 'Nemzetközi' };
+var DIR = { kedvezo: ['Kedvező', 't-ok'], kedvezotlen: ['Kedvezőtlen', 't-hi'], vegyes: ['Vegyes', 't-mid'], bizonytalan: ['Bizonytalan hatás', 't-lo'] };
+var IMPACT = { magas: ['Magas hatás', 't-hi'], kozepes: ['Közepes hatás', 't-mid'], alacsony: ['Alacsony hatás', 't-lo'] };
+var ROLES = ['Ügyvezető, felsővezető', 'Kategóriamenedzser', 'Beszerzési vezető', 'Ellátási lánc és logisztikai vezető', 'Árazási és marketingvezető', 'Bolthálózat- vagy értékesítési vezető'];
+var COMPANIES = ['Nemzetközi diszkontlánc', 'Nemzetközi szupermarket- vagy hipermarketlánc', 'Hazai kereskedelmi hálózat (franchise vagy szövetkezeti)', 'Független kiskereskedő', 'Nagykereskedő vagy disztribútor', 'Gyártó vagy beszállító'];
+var MONTHS = ['január','február','március','április','május','június','július','augusztus','szeptember','október','november','december'];
+var PARALLEL = 3;
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function safeUrl(u){ u = String(u || ''); return /^https?:\/\//i.test(u) ? u : '#'; }
+function show(id, on){ $(id).classList.toggle('hidden', !on); }
+function huDate(d){ d = String(d || ''); var m = d.match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[1] + '. ' + MONTHS[Number(m[2]) - 1] + ' ' + Number(m[3]) + '.' : d; }
+function isAdmin(){ return S.user && S.user.r === 'admin'; }
+function topicName(id){ if (id === 'OA') return 'Tudományos cikkek (OpenAlex)'; var t = (S.home && S.home.topics || []).filter(function(x){ return x.id === id; })[0]; return t ? t.name : id; }
+function shift(ymd, d){ var x = new Date(ymd + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + d); return x.toISOString().slice(0, 10); }
+function sigDots(n){ var h = '<span class="sig" title="Jelentőség: ' + n + '/5">'; for (var i = 1; i <= 5; i++) h += '<i class="' + (i <= n ? 'on' : '') + '"></i>'; return h + '</span>'; }
+
+/* ---------- API ---------- */
+function call(action, args, _r){
+  var a = Object.assign({}, args || {});
+  if (isAdmin() && S.view && S.view !== 'sajat' && a.view === undefined) a.view = S.view;
+  if (_r) a._r = _r;
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action: action, token: S.token, args: a }) })
+    .then(function(r){ if (!r.ok) throw new Error('A szerver nem érhető el (HTTP ' + r.status + ').'); return r.json(); })
+    .then(function(j){
+      if (!j.ok) {
+        if (String(j.error).indexOf('SESSION_EXPIRED') >= 0) { forget(); toLogin('A munkamenet lejárt, lépj be újra.'); }
+        throw new Error(j.error);
+      }
+      return j.data;
+    })
+    .then(function(d){
+      // A szerver külső hívást kér: a böngésző a saját kulccsal lefuttatja, és a válasszal újraindítja a műveletet.
+      if (d && d.__need) {
+        if ((_r || []).length >= 10) throw new Error('Túl sok lépés, a művelet leállt.');
+        return runNeed(d.__need).then(function(res){ return call(action, args, (_r || []).concat([res])); });
+      }
+      return d;
+    });
+}
+function save(){ try { sessionStorage.setItem('fr_tok', S.token); sessionStorage.setItem('fr_user', JSON.stringify(S.user)); } catch(e){} }
+function forget(){ S.token = null; try { sessionStorage.removeItem('fr_tok'); sessionStorage.removeItem('fr_user'); } catch(e){} }
+function toLogin(msg){ show('v-app', false); show('v-setup', false); show('v-login', true); $('e-login').textContent = msg || ''; }
+
+function boot(){
+  if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(API_URL)) { show('v-config', true); return; }
+  try { S.token = sessionStorage.getItem('fr_tok'); S.user = JSON.parse(sessionStorage.getItem('fr_user') || 'null'); } catch(e){}
+  call('state').then(function(st){
+    if (!st.setupDone) { show('v-setup', true); return; }
+    if (S.token && S.user) enter(); else toLogin();
+  }).catch(function(e){ document.body.innerHTML = '<div class="wrap center notice">Indítási hiba: ' + esc(e.message) + '</div>'; });
+}
+
+$('f-setup').addEventListener('submit', function(ev){
+  ev.preventDefault(); var b = $('b-setup'); b.disabled = true; b.innerHTML = '<span class="spin"></span>Beállítás...'; $('e-setup').textContent = '';
+  call('setup', { username: $('s-user').value.trim(), display_name: $('s-name').value.trim(), password: $('s-pass').value, api_key: $('s-key').value.trim() })
+    .then(function(){ show('v-setup', false); toLogin('A beállítás kész. Lépj be az admin fiókkal.'); })
+    .catch(function(e){ $('e-setup').textContent = e.message; }).then(function(){ b.disabled = false; b.textContent = 'Beállítás indítása'; });
+});
+$('f-login').addEventListener('submit', function(ev){
+  ev.preventDefault(); var b = $('b-login'); b.disabled = true; $('e-login').textContent = '';
+  call('login', { username: $('l-user').value.trim(), password: $('l-pass').value })
+    .then(function(r){ S.token = r.token; S.user = r.user; save(); $('l-pass').value = ''; enter(); })
+    .catch(function(e){ $('e-login').textContent = e.message; }).then(function(){ b.disabled = false; });
+});
+$('b-logout').addEventListener('click', function(){ var t = S.token; if (t) call('logout').catch(function(){}); KEYS.clearSession(); S.view = 'sajat'; forget(); toLogin('Kiléptél.'); });
+document.querySelectorAll('#nav button[data-tab]').forEach(function(b){ b.addEventListener('click', function(){ tab(b.getAttribute('data-tab')); }); });
+
+function tab(t){
+  if (S.tab === 'prompts' && t !== 'prompts' && P.dirty && !window.confirm('A promptban el nem mentett módosítások vannak. Biztosan elhagyod az oldalt?')) return;
+  if (S.tab === 'prompts' && t !== 'prompts') P.dirty = false;
+  S.tab = t;
+  ['radar','brief','research','admin','prompts','keys'].forEach(function(x){ show('t-' + x, x === t); });
+  document.querySelectorAll('#nav button[data-tab]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-tab') === t); });
+  if (t === 'brief') { briefCount(); loadBriefs(); }
+  if (t === 'research') rbEnter();
+  if (t === 'keys') keysRender();
+  if (t === 'admin') loadAdmin();
+  if (t === 'prompts') loadPrompts();
+  window.scrollTo(0, 0);
+}
+
+function enter(){
+  show('v-login', false); show('v-setup', false); show('v-app', true);
+  $('who').textContent = S.user.d + ' · AI-támogatott eseményfigyelés és vezetői döntéstámogatás';
+  show('nav-admin', isAdmin()); show('nav-prompts', isAdmin()); show('nav-keys', !isAdmin()); show('g-card', true);
+  $('g-hint').textContent = isAdmin() ? 'Témakörönként általában 1 és 3 perc között, egyszerre három fut. A szerveren tárolt admin kulccsal.' :
+    'Témakörönként általában 1 és 3 perc között, egyszerre három fut. A saját API-kulcsoddal, a te költségedre.';
+  keyNote();
+  $('b-role').innerHTML = ROLES.map(function(r){ return '<option>' + esc(r) + '</option>'; }).join('');
+  $('b-company').innerHTML = COMPANIES.map(function(r){ return '<option>' + esc(r) + '</option>'; }).join('');
+  loadHome();
+}
+
+function loadHome(){
+  $('e-app').textContent = '';
+  return call('home').then(function(d){ S.home = d; initTopicControls(); batchSelects(); renderRadar(); briefCount(); rbCount(); viewSelect(); initOaHint(); keyNote();
+      $('who').textContent = S.user.d + (viewingOthers() ? ' · NÉZET: ' + $('viewSel').options[$('viewSel').selectedIndex].text.replace('Nézet: ', '') : ' · AI-támogatott eseményfigyelés és vezetői döntéstámogatás'); })
+    .catch(function(e){ $('e-app').textContent = e.message; });
+}
+
+function initTopicControls(){
+  if (S.topicsInit) return; S.topicsInit = true;
+  var html = S.home.topics.map(function(t){ return '<label><input type="checkbox" value="' + esc(t.id) + '" checked> ' + esc(t.name) + '</label>'; }).join('');
+  $('g-topics').innerHTML = html; $('bf-topics').innerHTML = html; $('rf-topics').innerHTML = html;
+  Array.prototype.forEach.call($('rf-topics').querySelectorAll('input'), function(i){ i.addEventListener('change', rbCount); });
+  Array.prototype.forEach.call($('bf-topics').querySelectorAll('input'), function(i){ i.addEventListener('change', briefCount); });
+  modelSelect('g-model', S.home.defaults.gather); modelSelect('g-oamodel', S.home.defaults.openalex); modelSelect('b-model', S.home.defaults.brief);
+  initOaHint();
+}
+var GEO_S = { HU: 'magyar', INT: 'nemzetközi', MIND: 'magyar és nemzetközi' };
+function batchLabel(b){
+  var t = String(b.started || ''), when = huDate(t) + ' ' + t.slice(11, 16);
+  var what = b.topics.length === 1 ? topicName(b.topics[0]) : (b.topics.length + ' témakör');
+  return (b.shared ? '[az oktatótól] ' : '') + when + ' · ' + b.days + ' nap · ' + (GEO_S[b.geo] || b.geo) + ' · ' + what + (b.focus ? ' · fókusz: ' + b.focus : '') + ' · ' + b.added + ' új';
+}
+function batchSelects(){
+  var bs = (S.home && S.home.batches) || [];
+  ['f-batch','bf-batch','rf-batch'].forEach(function(id){
+    var el = $(id), cur = el.value;
+    el.innerHTML = '<option value="">Mind (ömlesztve)</option>' + bs.map(function(b){ return '<option value="' + esc(b.id) + '">' + esc(batchLabel(b)) + '</option>'; }).join('');
+    if (cur && bs.some(function(b){ return b.id === cur; })) el.value = cur;
+  });
+  dayLock();
+}
+function dayLock(){
+  $('f-days').disabled = !!$('f-batch').value; $('bf-days').disabled = !!$('bf-batch').value; $('rf-days').disabled = !!$('rf-batch').value;
+}
+function modelSelect(id, dflt){
+  var el = $(id), ms = S.home.models || [];
+  el.innerHTML = ms.map(function(m){ var dis = m.adminOnly && !isAdmin() && !ownKeyMode();
+    return '<option value="' + esc(m.id) + '"' + (m.id === dflt ? ' selected' : '') + (dis ? ' disabled' : '') + '>' + esc(m.name + ' (' + m.tag + ')' + (dis ? ', csak admin' : '')) + '</option>'; }).join('');
+  var upd = function(){ var m = ms.filter(function(x){ return x.id === el.value; })[0]; $(id + '-h').textContent = m ? m.help : ''; };
+  el.addEventListener('change', upd); upd();
+}
+
+/* ---------- Range kijelzők ---------- */
+[['g-days','g-days-o'],['f-days','f-days-o'],['bf-days','bf-days-o']].forEach(function(p){
+  $(p[0]).addEventListener('input', function(){ $(p[1]).textContent = $(p[0]).value + ' nap'; if (p[0] === 'f-days') renderRadar(); if (p[0] === 'bf-days') briefCount(); });
+});
+['f-geo','f-sig'].forEach(function(id){ $(id).addEventListener('change', renderRadar); });
+$('f-batch').addEventListener('change', function(){ dayLock(); renderRadar(); });
+$('bf-batch').addEventListener('change', function(){ dayLock(); briefCount(); });
+$('f-q').addEventListener('input', renderRadar);
+$('bf-geo').addEventListener('change', briefCount);
+$('b-reload').addEventListener('click', loadHome);
+
+/* ---------- Radar ---------- */
+function filtered(){
+  if (!S.home) return [];
+  var from = shift(S.home.today, -Number($('f-days').value));
+  var geo = $('f-geo').value, sig = Number($('f-sig').value), q = $('f-q').value.trim().toLowerCase(), batch = $('f-batch').value;
+  return S.home.events.filter(function(x){
+    if (batch) { if (x.batch_id !== batch) return false; }
+    else if (x.published < from) return false;
+    if (geo === 'HU' && x.geo !== 'HU') return false;
+    if (geo === 'INT' && x.geo === 'HU') return false;
+    if (x.significance < sig) return false;
+    if (S.ftopics.length && S.ftopics.indexOf(x.topic) < 0) return false;
+    if (q && (x.title + ' ' + x.summary + ' ' + x.source_name + ' ' + x.segment + ' ' + x.why).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+}
+
+function renderRadar(){
+  var d = S.home; if (!d) return;
+  $('r-date').textContent = huDate(d.today);
+  var base = filtered();
+  var counts = {}; base.forEach(function(x){ counts[x.topic] = (counts[x.topic] || 0) + 1; });
+  $('f-topics').innerHTML = '<button class="chip' + (S.ftopics.length ? '' : ' on') + '" data-t="">Minden témakör</button>' +
+    d.topics.map(function(t){ return '<button class="chip' + (S.ftopics.indexOf(t.id) >= 0 ? ' on' : '') + '" data-t="' + esc(t.id) + '">' + esc(t.name) + '<span class="n">' + (counts[t.id] || 0) + '</span></button>'; }).join('');
+  Array.prototype.forEach.call($('f-topics').querySelectorAll('button'), function(b){
+    b.addEventListener('click', function(){
+      var t = b.getAttribute('data-t');
+      if (!t) S.ftopics = []; else { var i = S.ftopics.indexOf(t); if (i >= 0) S.ftopics.splice(i, 1); else S.ftopics.push(t); }
+      renderRadar();
+    });
+  });
+  var hu = base.filter(function(x){ return x.geo === 'HU'; }).length;
+  var strong = base.filter(function(x){ return x.significance >= 4; }).length;
+  var single = base.filter(function(x){ return x.single_source; }).length;
+  var bsel = $('f-batch').value, bobj = bsel ? (d.batches || []).filter(function(b){ return b.id === bsel; })[0] : null;
+  $('r-stat').innerHTML = '<span><b>' + base.length + '</b> esemény</span><span><b>' + hu + '</b> magyar, <b>' + (base.length - hu) + '</b> nemzetközi</span><span><b>' + strong + '</b> kiemelt jelentőségű</span><span><b>' + single + '</b> egyforrású</span>' +
+    (isAdmin() && d.costToday != null ? '<span>Mai API-költség: <b>$' + Number(d.costToday).toFixed(2) + '</b></span>' : '') +
+    (bobj ? '<span>' + fbBtn('kor', bobj.id, batchLabel(bobj), 'Visszajelzés erre a gyűjtési körre') + '</span>' : '') +
+    (bobj && isAdmin() && canOwn(bobj.user) ? '<span>' + shareBtn('kor', bobj.id, batchLabel(bobj)) + '</span>' : '');
+  $('r-list').innerHTML = base.map(story).join('') ||
+    '<p class="empty">' + (d.events.length ? 'A szűrésnek egyetlen esemény sem felel meg.' : 'Még nincs eltárolt esemény.' + (isAdmin() ? ' Indíts gyűjtést fent.' : '')) + '</p>';
+  Array.prototype.forEach.call($('r-list').querySelectorAll('button[data-del]'), function(b){
+    b.addEventListener('click', function(){
+      if (!window.confirm('Biztosan elveted ezt az eseményt? A rekord megmarad a táblában, de nem jelenik meg és nem kerül briefingbe.')) return;
+      b.disabled = true;
+      call('setEvent', { event_id: b.getAttribute('data-del'), status: 'elvetett' }).then(function(h){ S.home = h; renderRadar(); briefCount(); })
+        .catch(function(e){ $('e-app').textContent = e.message; b.disabled = false; });
+    });
+  });
+}
+
+function story(x){
+  var dir = DIR[x.direction] || DIR.bizonytalan;
+  var oa = String(x.collected_by || '').indexOf('openalex') === 0;
+  if (oa) dir = ['Tudományos cikk', 't-ok'];
+  var srcs = [{ title: x.source_name, url: x.url, tier: x.tier }].concat(x.extra_sources || []);
+  return '<article class="card story"><div class="meta"><span class="tag t-topic">' + esc(topicName(x.topic)) + '</span>' +
+    '<span class="tag t-lo">' + esc(GEO_L[x.geo] || x.geo) + '</span><span class="tag ' + dir[1] + '">' + dir[0] + '</span>' + sigDots(x.significance) + sharedTag(x.shared) +
+    (viewingOthers() && x.owner ? '<span class="tag t-lo">' + esc(x.owner) + '</span>' : '') + '</div>' +
+    '<div class="xs muted" style="margin-bottom:4px">' + esc(huDate(x.published)) + ' · ' + esc(x.source_name) + '</div>' +
+    '<h3>' + esc(x.title) + '</h3><p class="sum">' + esc(x.summary) + '</p>' +
+    '<div class="kv"><b>Miért fontos</b><span>' + esc(x.why) + '</span>' +
+    (x.segment ? '<b>Érintett kör</b><span>' + esc(x.segment) + '</span>' : '') +
+    (x.spillover ? '<b>Begyűrűzés</b><span>' + esc(x.spillover) + '</span>' : '') + '</div>' +
+    '<div class="srcs">' + srcs.map(function(s){ return '<div><span class="tier t' + esc(s.tier) + '" title="' + esc(TIER[s.tier] || '') + '">' + esc(s.tier) + '</span><a href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener">' + esc(s.title || s.url) + '</a></div>'; }).join('') + '</div>' +
+    '<div class="prov">' + (oa ? 'OpenAlex-rekord, absztrakt alapján, AI-válogatás' : (x.fulltext_ok ? 'Teljes szöveg alapján' : 'Keresési kivonat alapján') +
+    (x.single_source ? ' · <span class="warn">egyforrású</span>' : ' · ' + srcs.length + ' forrás')) + '</div>' +
+    '<div class="row noprint" style="margin-top:8px">' + ddBtn(x) + fbBtn('esemeny', x.event_id, x.title) +
+      (isAdmin() && canOwn(x.owner) ? shareBtn('esemeny', x.event_id, x.title) : '') +
+      (canOwn(x.owner) ? '<button class="btn sm sec" data-del="' + esc(x.event_id) + '">Elvetés</button>' : '') + '</div>' +
+    '</article>';
+}
+
+/* ---------- Mélyfúrás ---------- */
+var DD = null;
+var REL = { megerosit: 'Megerősíti', ellentmond: 'Ellentmond', hatter: 'Háttér, elemzés', elozmeny: 'Előzmény', fejlemeny: 'Újabb fejlemény', dokumentum: 'Hivatalos dokumentum' };
+var VROLE = { fuggo: 'függő', fuggetlen: 'független', moderalo: 'moderáló', kontroll: 'kontroll', esemeny_dummy: 'esemény (dummy)' };
+var ACTOR = { vallalat: 'vállalat', hatosag: 'hatóság', szovetseg: 'szövetség', kutato: 'kutató', egyeb: 'egyéb' };
+var DD_SEC = { forditas: 'A cikk magyarul', elemzes: 'Kapcsolódó források és elemzés', tudomanyos: 'Tudományos cikkek' };
+
+function ddBtn(x){
+  var d = ((S.home && S.home.deepdiveDone) || {})[x.event_id] || {};
+  return '<button type="button" class="btn sm" data-dd="' + esc(x.event_id) + '">Mélyfúrás' + (d.m ? ' <span aria-hidden="true">✓</span>' : '') + '</button>';
+}
+document.addEventListener('click', function(ev){
+  var b = ev.target.closest && ev.target.closest('[data-dd]');
+  if (b) { ev.preventDefault(); openDD(b.getAttribute('data-dd'), b); }
+});
+function ddEvent(id){ return ((S.home && S.home.events) || []).filter(function(e){ return e.event_id === id; })[0]; }
+
+function openDD(id, opener){
+  var ev = ddEvent(id);
+  if (!ev) { $('e-app').textContent = 'Az esemény nem található (lehet, hogy elvetették). Frissítsd az oldalt.'; return; }
+  var keepOpener = DD && DD.opener;
+  DD = { id: id, ev: ev, parts: null, quota: null, run: {}, err: {}, t0: {}, tmode: 'kivonat', model: '', opener: keepOpener || opener, seq: (DD ? DD.seq : 0) + 1 };
+  show('dd-modal', true);
+  document.body.style.overflow = 'hidden';
+  $('dd-modal').scrollTop = 0;
+  ddRender();
+  var seq = DD.seq;
+  call('deepGet', { event_id: id }).then(function(r){
+    if (!DD || DD.seq !== seq) return;
+    DD.parts = r.parts; DD.quota = r.quota; DD.model = DD.model || r.defaultModel;
+    if (DD.parts.teljes && !DD.parts.kivonat) DD.tmode = 'teljes';
+    ddRender();
+  }).catch(function(e){ if (DD && DD.seq === seq) { DD.err.get = e.message; ddRender(); } });
+}
+function closeDD(){
+  var op = DD && DD.opener; DD = null;
+  show('dd-modal', false); document.body.style.overflow = '';
+  if (op && document.body.contains(op)) op.focus();
+}
+$('dd-modal').addEventListener('click', function(ev){
+  if (ev.target === $('dd-modal')) { closeDD(); return; }
+  var b = ev.target.closest('button'); if (!b) return;
+  var act = b.getAttribute('data-ddact');
+  if (act === 'close') closeDD();
+  else if (act === 'start') ddStart();
+  else if (act === 'tmode') { DD.tmode = b.getAttribute('data-m'); if (!DD.parts[DD.tmode] && !DD.run[DD.tmode]) ddPart(DD.tmode); else ddRender(); }
+  else if (act === 'refresh') { var p = b.getAttribute('data-p'); if (window.confirm('Újragenerálod ezt a részt? Ez új API-hívás, költséggel jár.')) ddPart(p, true); }
+  else if (act === 'retry') ddPart(b.getAttribute('data-p'));
+  else if (act === 'rokon') openDD(b.getAttribute('data-id'));
+});
+$('dd-modal').addEventListener('change', function(ev){ if (ev.target.id === 'dd-model') DD.model = ev.target.value; });
+document.addEventListener('keydown', function(ev){
+  if (ev.key === 'Escape' && $('fb-modal').classList.contains('hidden') && !$('dd-modal').classList.contains('hidden')) closeDD();
+});
+
+/** Új mélyfúrás: a kivonat és az elemzés párhuzamosan indul, a tudományos cikkek az elemzés után. */
+function ddStart(){
+  if (!DD.parts.kivonat && !DD.parts.teljes) ddPart('kivonat');
+  if (!DD.parts.elemzes) ddPart('elemzes'); else if (!DD.parts.tudomanyos) ddPart('tudomanyos');
+}
+function ddPart(p, refresh){
+  if (!DD || DD.run[p]) return;
+  var id = DD.id, seq = DD.seq;
+  DD.run[p] = true; DD.err[p] = ''; DD.t0[p] = Date.now();
+  var act = p === 'elemzes' ? 'deepAnalyze' : p === 'tudomanyos' ? 'deepOA' : 'deepTranslate';
+  var args = { event_id: id, model: DD.model, refresh: !!refresh };
+  if (act === 'deepTranslate') args.mode = p;
+  ddRender();
+  call(act, args).then(function(r){
+    if (!DD || DD.seq !== seq) return;
+    DD.parts[r.part] = r.result; DD.quota = r.quota;
+    if (r.unavailable && p !== r.part) DD.parts[p] = r.result;
+    if (p === 'elemzes') {
+      S.home.deepdiveDone = S.home.deepdiveDone || {};
+      S.home.deepdiveDone[id] = { m: 1, f: 1 };
+      var cardBtn = document.querySelector('#r-list [data-dd="' + id + '"]');
+      if (cardBtn) cardBtn.innerHTML = 'Mélyfúrás <span aria-hidden="true">✓</span>';
+      if (!DD.parts.tudomanyos || refresh) { DD.run[p] = false; ddPart('tudomanyos', refresh); return; }
+    }
+  }).catch(function(e){ if (DD && DD.seq === seq) DD.err[p] = e.message; })
+    .then(function(){ if (DD && DD.seq === seq) { DD.run[p] = false; ddRender(); } });
+}
+setInterval(function(){
+  if (!DD) return;
+  Object.keys(DD.run).forEach(function(p){
+    if (!DD.run[p]) return;
+    var el = document.getElementById('ddt-' + p);
+    if (el) el.textContent = Math.round((Date.now() - DD.t0[p]) / 1000) + ' mp';
+  });
+}, 1000);
+
+function ddMeta(part){
+  if (!part) return '';
+  var m = ((S.home && S.home.models) || []).filter(function(x){ return x.id === part.model; })[0];
+  return '<span class="xs muted">' + esc((m ? m.name : part.model) + ', promptverzió v' + part.prompt_ver + ', ' + String(part.created_at || '').slice(0, 16)) +
+    (isAdmin() ? esc(', $' + Number(part.cost_usd || 0).toFixed(3)) : '') + '</span>';
+}
+function ddRunning(p, label){
+  return '<p class="dd-run"><span class="spin"></span>' + esc(label) + ' <span class="muted" id="ddt-' + p + '">' + Math.round((Date.now() - (DD.t0[p] || Date.now())) / 1000) + ' mp</span></p>';
+}
+function ddErr(p){ return DD.err[p] ? '<div class="err">' + esc(DD.err[p]) + ' <button type="button" class="btn sm sec" data-ddact="retry" data-p="' + p + '">Újra</button></div>' : ''; }
+function ddRefreshBtn(p){ return (DD.parts && DD.parts[p] && !DD.run[p]) ? '<button type="button" class="btn sm sec" data-ddact="refresh" data-p="' + p + '">Újragenerálás</button>' : ''; }
+
+function ddRender(){
+  if (!DD) return;
+  var x = DD.ev, P_ = DD.parts;
+  var dir = DIR[x.direction] || DIR.bizonytalan;
+  var h = '<div class="dd-head"><div><div class="meta"><span class="tag t-topic">' + esc(topicName(x.topic)) + '</span><span class="tag t-lo">' + esc(GEO_L[x.geo] || x.geo) + '</span>' +
+    '<span class="tag ' + dir[1] + '">' + dir[0] + '</span>' + sigDots(x.significance) + '</div>' +
+    '<div class="xs muted">Mélyfúrás · ' + esc(huDate(x.published)) + ' · <span class="tier t' + esc(x.tier) + '">' + esc(x.tier) + '</span><a href="' + esc(safeUrl(x.url)) + '" target="_blank" rel="noopener">' + esc(x.source_name || x.url) + '</a></div>' +
+    '<h2 id="dd-title">' + esc(x.title) + '</h2><p class="sum" style="margin:0">' + esc(x.summary) + '</p></div>' +
+    '<div class="row" style="flex-wrap:nowrap;align-items:flex-start">' + (isAdmin() && DD.parts && Object.keys(DD.parts).some(function(k){ return DD.parts[k] && DD.parts[k].created_by === S.user.u; }) ? shareBtn('melyfuras', DD.id, x.title) : '') +
+    (DD.parts && Object.keys(DD.parts).some(function(k){ return DD.parts[k] && S.user && DD.parts[k].created_by !== S.user.u; }) ? sharedTag(!isAdmin()) : '') +
+    '<button type="button" class="dd-x" data-ddact="close" aria-label="Bezárás">×</button></div></div>';
+  if (DD.err.get) { $('dd-body').innerHTML = h + '<div class="err">' + esc(DD.err.get) + '</div>'; return; }
+  if (!P_) { $('dd-body').innerHTML = h + '<p class="dd-run"><span class="spin"></span>Betöltés...</p>'; return; }
+
+  var anyRun = Object.keys(DD.run).some(function(k){ return DD.run[k]; });
+  var missing = !P_.elemzes || (!P_.kivonat && !P_.teljes) || (P_.elemzes && !P_.tudomanyos);
+  if (missing && !anyRun) {
+    var q = DD.quota || {};
+    var blocked = q.canStart === false;
+    var ms = ((S.home && S.home.models) || []).map(function(m){ var dis = m.adminOnly && !isAdmin() && !ownKeyMode(); return '<option value="' + esc(m.id) + '"' + (m.id === DD.model ? ' selected' : '') + (dis ? ' disabled' : '') + '>' + esc(m.name + ' (' + m.tag + ')' + (dis ? ', csak admin' : '')) + '</option>'; }).join('');
+    h += '<div class="dd-start noprint"><b>' + (P_.elemzes || P_.kivonat || P_.teljes ? 'A mélyfúrás egy része még hiányzik.' : 'Ehhez az eseményhez még nem készült mélyfúrás.') + '</b>' +
+      '<p class="small" style="margin:6px 0 10px">A rendszer lekéri a cikket és magyar kivonatot készít belőle, webkereséssel kapcsolódó forrásokat keres (más lapok, hivatalos dokumentum, előzmények, újabb fejlemények), háttérelemzést és kutatási változókat javasol, majd tudományos cikkeket keres az OpenAlexben. Általában 2-4 perc. Az elkészült mélyfúrás mindenki számára megmarad, újranyitni ingyenes.</p>' +
+      '<div class="row"><label class="small" for="dd-model"><b>Modell</b></label><select id="dd-model" style="width:auto">' + ms + '</select>' +
+      '<button type="button" class="btn" data-ddact="start"' + (blocked ? ' disabled' : '') + '>Mélyfúrás indítása</button>' +
+      (q.limit != null ? '<span class="small muted">Mai keret: ' + q.used + ' / ' + q.limit + ' esemény</span>' : '') + '</div>' +
+      (blocked ? '<div class="err">Elérted a mai keretet. A már elkészült mélyfúrások továbbra is megnyithatók.</div>' : '') + '</div>';
+  }
+
+  /* A cikk magyarul */
+  var tp = P_[DD.tmode], tc = tp && tp.content;
+  h += '<section class="dd-sec"><div class="pp-h"><h3>' + DD_SEC.forditas + '</h3><div class="row">' +
+    '<div class="dd-tabs" role="group" aria-label="Fordítás módja"><button type="button" class="chip' + (DD.tmode === 'kivonat' ? ' on' : '') + '" data-ddact="tmode" data-m="kivonat" aria-pressed="' + (DD.tmode === 'kivonat') + '">Részletes kivonat</button>' +
+    '<button type="button" class="chip' + (DD.tmode === 'teljes' ? ' on' : '') + '" data-ddact="tmode" data-m="teljes" aria-pressed="' + (DD.tmode === 'teljes') + '">Teljes fordítás</button></div>' +
+    ddRefreshBtn(DD.tmode) + (tc && tc.lekeres_ok ? fbBtn('forditas', DD.id, x.title, 'Visszajelzés a fordításra') : '') + '</div></div>';
+  if (DD.run[DD.tmode]) h += ddRunning(DD.tmode, DD.tmode === 'teljes' ? 'A cikk lekérése és teljes fordítása (hosszabb cikknél 1-3 perc)' : 'A cikk lekérése és a kivonat elkészítése');
+  else if (tc) {
+    if (tc.lekeres_ok === false) h += '<p class="notice small">' + esc(tc.megjegyzes || 'A cikk szövege nem volt lekérhető.') + ' Az eredeti cikk: <a href="' + esc(safeUrl(x.url)) + '" target="_blank" rel="noopener">' + esc(x.source_name || 'megnyitás') + '</a>.</p>';
+    else {
+      h += '<div class="xs muted" style="margin:4px 0 10px">' + esc([tc.eredeti_nyelv ? 'Eredeti nyelv: ' + tc.eredeti_nyelv : '', tc.eredeti_cim ? 'eredeti cím: ' + tc.eredeti_cim : '', tc.szerzo, tc.megjelenes ? huDate(tc.megjelenes) : ''].filter(String).join(' · ')) + '</div>' +
+        '<div class="dd-text">' + (tc.cim_hu ? '<h4>' + esc(tc.cim_hu) + '</h4>' : '') +
+        (tc.bekezdesek || []).map(function(b){ return (b.alcim ? '<h4>' + esc(b.alcim) + '</h4>' : '') + '<p>' + esc(b.szoveg) + '</p>'; }).join('') + '</div>' +
+        (tc.megjegyzes || tc.csonka ? '<p class="small warn">' + esc(tc.megjegyzes || 'A fordítás csonka lehet.') + '</p>' : '') +
+        '<p class="xs muted">' + (DD.tmode === 'teljes' ? 'Gépi fordítás belső, oktatási használatra. Idézéshez és hivatkozáshoz az eredeti cikket használd: ' : 'AI-kivonat a lekért cikk alapján. Az eredeti: ') +
+        '<a href="' + esc(safeUrl(tc.lekert_url || x.url)) + '" target="_blank" rel="noopener">' + esc(x.source_name || 'forrás') + '</a>. ' + ddMeta(tp) + '</p>';
+    }
+  } else if (!DD.err[DD.tmode]) h += '<p class="small muted">' + (DD.tmode === 'teljes' ? 'A teljes fordítás külön készül: kattints fent a „Teljes fordítás” gombra.' : 'Még nem készült kivonat.') + '</p>';
+  h += ddErr(DD.tmode) + '</section>';
+
+  /* Elemzés */
+  var ap = P_.elemzes, a = ap && ap.content;
+  h += '<section class="dd-sec"><div class="pp-h"><h3>' + DD_SEC.elemzes + '</h3><div class="row">' + ddRefreshBtn('elemzes') + (a ? fbBtn('melyfuras', DD.id, x.title, 'Visszajelzés a mélyfúrásra') : '') + '</div></div>';
+  if (DD.run.elemzes) h += ddRunning('elemzes', 'Kapcsolódó források keresése és az elemzés elkészítése (2-4 perc)');
+  else if (a) h += ddAnalysis(a, ap);
+  else if (!DD.err.elemzes) h += '<p class="small muted">Még nem készült elemzés.</p>';
+  h += ddErr('elemzes') + '</section>';
+
+  /* Tudományos cikkek */
+  var op = P_.tudomanyos, o = op && op.content;
+  h += '<section class="dd-sec"><div class="pp-h"><h3>' + DD_SEC.tudomanyos + '</h3><div class="row">' + ddRefreshBtn('tudomanyos') + '</div></div>';
+  if (DD.run.tudomanyos) h += ddRunning('tudomanyos', 'Keresés az OpenAlexben és válogatás');
+  else if (o) {
+    h += '<div class="xs muted" style="margin-bottom:6px">Keresőkifejezések: ' + esc((o.kifejezesek || []).join('; ')) + ' · ' + o.jeloltek + ' jelölt az elmúlt öt évből' + (o.hibas_lekerdezes ? ' · <span class="warn">' + o.hibas_lekerdezes + ' hibás lekérdezés</span>' : '') + '</div>';
+    h += (o.valogatas || []).length ? o.valogatas.map(function(w){
+      return '<div class="dd-src v-hatter"><div class="xs muted">' + esc(w.hivatkozas) + ' · ' + w.hivatkozasok + ' hivatkozás' + (w.absztrakt ? '' : ' · <span class="warn">absztrakt nélkül</span>') + ' ' + sigDots(w.jelentoseg) + '</div>' +
+        '<b><a href="' + esc(safeUrl(w.url)) + '" target="_blank" rel="noopener">' + esc(w.cim_hu) + '</a></b><div class="xs muted">' + esc(w.eredeti_cim) + '</div>' +
+        '<p class="small" style="margin:4px 0">' + esc(w.osszefoglalo) + '</p><p class="small" style="margin:0"><b>Kapcsolat:</b> ' + esc(w.kapcsolat) + '</p></div>';
+    }).join('') + '<p class="xs muted">' + ddMeta(op) + '</p>' : '<p class="small muted">Nem találtunk érdemben kapcsolódó tudományos cikket.</p>';
+  } else if (!DD.err.tudomanyos) h += '<p class="small muted">' + (a ? 'Még nem készült.' : 'Az elemzés után készül el.') + '</p>';
+  h += ddErr('tudomanyos') + '</section>';
+
+  var focusId = document.activeElement && document.activeElement.closest && document.activeElement.closest('#dd-body') ? document.activeElement.getAttribute('data-ddact') + '|' + (document.activeElement.getAttribute('data-m') || document.activeElement.getAttribute('data-p') || '') : '';
+  $('dd-body').innerHTML = h;
+  if (focusId) {
+    var fp = focusId.split('|');
+    var el = $('dd-body').querySelector('[data-ddact="' + fp[0] + '"]' + (fp[1] ? '[data-m="' + fp[1] + '"],[data-ddact="' + fp[0] + '"][data-p="' + fp[1] + '"]' : ''));
+    if (el) el.focus();
+  } else if (!$('dd-body').contains(document.activeElement)) { var cx = $('dd-body').querySelector('.dd-x'); if (cx) cx.focus(); }
+}
+
+function ddRefs(ns, a){
+  return (ns || []).map(function(n){
+    if (n === 0) return '<a class="ref" href="' + esc(safeUrl(DD.ev.url)) + '" target="_blank" rel="noopener" title="' + esc('Fő forrás: ' + DD.ev.source_name) + '">[F]</a>';
+    var s = a.kapcsolodo_forrasok[n - 1];
+    return s ? '<a class="ref" href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener" title="' + esc(s.forras_nev + ': ' + s.cim_hu) + '">[' + n + ']</a>' : '';
+  }).join('');
+}
+
+function ddAnalysis(a, ap){
+  var h = '<p class="lead" style="font-size:17px">' + esc(a.osszegzes) + '</p>';
+  if (a.eltero_allitasok) h += '<div class="notice small"><b>Eltérő állítások a források között:</b> ' + esc(a.eltero_allitasok) + '</div>';
+  var ks = a.kapcsolodo_forrasok || [];
+  h += '<h4>Kapcsolódó források (' + ks.length + ')</h4>';
+  h += ks.length ? ks.map(function(s, i){
+    return '<div class="dd-src v-' + esc(s.viszony) + '"><div class="meta" style="margin-bottom:4px"><span class="n">[' + (i + 1) + ']</span><span class="tag t-lo">' + esc(REL[s.viszony] || s.viszony) + '</span>' +
+      '<span class="tier t' + esc(s.szint) + '" title="' + esc(TIER[s.szint] || '') + '">' + esc(s.szint) + '</span><span class="xs muted">' + esc([s.forras_nev, s.nyelv, s.datum ? huDate(s.datum) : ''].filter(String).join(' · ')) +
+      (s.teljes_szoveg ? ' · teljes szöveg alapján' : '') + '</span></div>' +
+      '<b><a href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener">' + esc(s.cim_hu || s.url) + '</a></b>' +
+      '<p class="small" style="margin:4px 0">' + esc(s.osszefoglalo) + '</p>' + (s.mit_tesz_hozza ? '<p class="small" style="margin:0"><b>Mit tesz hozzá:</b> ' + esc(s.mit_tesz_hozza) + '</p>' : '') + '</div>';
+  }).join('') : '<p class="small muted">A keresés nem talált ellenőrizhető kapcsolódó forrást.</p>';
+  if (a._kiszurt) h += '<p class="xs muted">' + a._kiszurt + ' javasolt forrást a rendszer kiszűrt (nem szerepelt a keresési eredményekben, vagy ismétlődött).</p>';
+  if ((a.idovonal || []).length) h += '<h4>Idővonal</h4><ul class="tl">' + a.idovonal.map(function(t){ return '<li><b>' + esc(/^\d{4}-\d{2}-\d{2}$/.test(t.datum) ? huDate(t.datum) : t.datum) + '</b><span>' + esc(t.esemeny) + ddRefs(t.forrasok, a) + '</span></li>'; }).join('') + '</ul>';
+  var two = '';
+  if ((a.szereplok || []).length) two += '<div><h4>Szereplők</h4><ul class="small" style="padding-left:18px;margin:4px 0">' + a.szereplok.map(function(s){ return '<li><b>' + esc(s.nev) + '</b> <span class="muted">(' + esc(ACTOR[s.tipus] || s.tipus || '') + ')</span>: ' + esc(s.szerep) + '</li>'; }).join('') + '</ul></div>';
+  if ((a.kulcsszamok || []).length) two += '<div><h4>Kulcsszámok</h4><ul class="small" style="padding-left:18px;margin:4px 0">' + a.kulcsszamok.map(function(k){ return '<li>' + esc(k.adat) + ': <b>' + esc(k.ertek) + '</b>' + ddRefs(k.forrasok, a) + '</li>'; }).join('') + '</ul></div>';
+  if (two) h += '<div class="grid2">' + two + '</div>';
+  if ((a.nyitott_kerdesek || []).length) h += '<h4>Nyitott kérdések</h4><ul class="small" style="padding-left:18px;margin:4px 0">' + a.nyitott_kerdesek.map(function(q){ return '<li>' + esc(q) + '</li>'; }).join('') + '</ul>';
+  if ((a.kutatasi_valtozok || []).length) {
+    h += '<h4>Kutatási változók</h4><p class="xs muted" style="margin:0 0 6px">Javaslat arra, mi mérhető ebből az ügyből egy doktori kutatásban. Az „ellenőrizendő” jelölésű adatforrás elérhetőségét érdemes megnézni.</p>' +
+      '<div class="tablewrap"><table class="ddv"><tr><th>Változó</th><th>Szerep</th><th>Mérés</th><th>Adatforrás</th><th>Kutatási kérdés</th></tr>' +
+      a.kutatasi_valtozok.map(function(v){ return '<tr><td><b>' + esc(v.valtozo) + '</b></td><td>' + esc(VROLE[v.szerep] || v.szerep || '') + '</td><td>' + esc(v.meres) + '</td><td>' + esc(v.adatforras) + '</td><td>' + esc(v.kutatasi_kerdes) + '</td></tr>'; }).join('') + '</table></div>';
+  }
+  var rk = (a.rokon_esemenyek || []).filter(function(r){ return !r.torolt; });
+  if (rk.length) h += '<h4>Rokon események az adatbázisban</h4><ul class="small" style="padding-left:18px;margin:4px 0">' + rk.map(function(r){
+    var open = ddEvent(r.event_id);
+    return '<li>' + (r.datum ? esc(huDate(r.datum)) + ' · ' : '') + '<b>' + esc(r.cim || r.event_id) + '</b>: ' + esc(r.kapcsolat) +
+      (open ? ' <button type="button" class="btn sm sec" data-ddact="rokon" data-id="' + esc(r.event_id) + '">Mélyfúrás</button>' : '') + '</li>'; }).join('') + '</ul>';
+  h += '<p class="xs muted">' + (a.fo_forras_lekerve ? 'A fő forrás teljes szövege lekérve. ' : '') + (a._csonka ? '<span class="warn">A válasz a kimeneti keret miatt csonka lehet.</span> ' : '') + ddMeta(ap) + '</p>';
+  return h;
+}
+
+/* ---------- CSV ---------- */
+$('b-csv').addEventListener('click', function(){
+  var rows = filtered();
+  var head = ['event_id','datum','temakor_id','temakor','foldrajz','jelentoseg','hatas_irany','cim','osszefoglalo','miert_fontos','erintett_kor','begyuruzes','forras','forras_szint','url','tovabbi_forrasok','egyforrasu','teljes_szoveg','gyujtesi_kor'];
+  function c(v){ v = String(v == null ? '' : v).replace(/\r?\n/g, ' '); return /[";]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  var lines = [head.join(';')].concat(rows.map(function(x){
+    return [x.event_id, x.published, x.topic, topicName(x.topic), x.geo, x.significance, x.direction, x.title, x.summary, x.why, x.segment, x.spillover,
+            x.source_name, x.tier, x.url, (x.extra_sources || []).map(function(s){ return s.url; }).join(' '), x.single_source ? 1 : 0, x.fulltext_ok ? 1 : 0, x.batch_id].map(c).join(';');
+  }));
+  var blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'fmcg_esemenyek_' + (S.home ? S.home.today : 'export') + '.csv';
+  document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+});
+
+/* ---------- Gyűjtés ---------- */
+$('b-gather').addEventListener('click', function(){
+  var topics = Array.prototype.map.call($('g-topics').querySelectorAll('input:checked'), function(i){ return i.value; });
+  if ($('g-oa').checked) topics.push('OA');
+  if (!topics.length) { $('g-sum').innerHTML = '<span class="err">Jelölj be legalább egy témakört.</span>'; return; }
+  var args = { days: Number($('g-days').value), geo: $('g-geo').value, focus: $('g-focus').value.trim(), model: $('g-model').value, oamodel: $('g-oamodel').value, batch: 'K' + Date.now() };
+  var btn = $('b-gather'); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>Gyűjtés folyamatban';
+  $('g-sum').textContent = '';
+  $('g-prog').innerHTML = topics.map(function(t){ return '<li id="gp-' + t + '"><span class="st wait">Várakozik</span><span><b>' + esc(topicName(t)) + '</b> <span class="muted gp-msg"></span></span></li>'; }).join('');
+  var queue = topics.slice(), total = { added: 0, rejected: 0, cost: 0, fail: 0 }, running = 0, t0 = Date.now();
+  var timers = {};
+  function setRow(t, cls, label, msg){
+    var li = $('gp-' + t); if (!li) return;
+    li.querySelector('.st').className = 'st ' + cls; li.querySelector('.st').innerHTML = label;
+    if (msg !== undefined) li.querySelector('.gp-msg').innerHTML = msg;
+  }
+  function next(){
+    if (!queue.length) { if (!running) finish(); return; }
+    var t = queue.shift(); running++;
+    var start = Date.now();
+    setRow(t, 'run', '<span class="spin"></span>Keres', '');
+    timers[t] = setInterval(function(){ setRow(t, 'run', '<span class="spin"></span>' + Math.round((Date.now() - start) / 1000) + ' mp'); }, 1000);
+    var req = t === 'OA' ? call('openalex', { days: args.days, focus: args.focus, model: args.oamodel, batch: args.batch })
+                         : call('gather', { topic: t, days: args.days, geo: args.geo, focus: args.focus, model: args.model, batch: args.batch });
+    req.then(function(r){
+      clearInterval(timers[t]);
+      total.added += r.added.length; total.rejected += r.rejected.length; total.cost += Number(r.cost_usd || 0);
+      var why = r.rejected.length ? ' · ' + r.rejected.length + ' kiszűrve (' + esc(uniq(r.rejected.map(function(x){ return x.ok.replace(/ \(.*\)$/, ''); })).join(', ')) + ')' : '';
+      var found = t === 'OA' ? (r.candidates + ' jelöltből ' + (r.added.length ? r.added.length + ' cikk kiválasztva' : 'egy sem felelt meg')) : (r.added.length ? r.added.length + ' új esemény' : 'nem talált új, ellenőrizhető fejleményt');
+      setRow(t, 'done', 'Kész', '· ' + found + why + (r.errors && r.errors.length ? ' · <span class="warn">' + r.errors.length + ' OpenAlex-lekérdezés hibás</span>' : '') +
+        ' · ' + Math.round(r.ms / 1000) + ' mp · $' + Number(r.cost_usd).toFixed(3) + (r.raw ? ' · <span class="warn">a válasz nem volt feldolgozható</span>' : '') +
+        (r.run_id ? ' ' + fbBtn('futas', r.run_id, topicName(t) + ', ' + args.days + ' nap' + (args.focus ? ', fókusz: ' + args.focus : ''), 'Visszajelzés a keresésre') : ''));
+    }).catch(function(e){
+      clearInterval(timers[t]); total.fail++;
+      setRow(t, 'fail', 'Hiba', '· ' + esc(e.message));
+    }).then(function(){ running--; next(); });
+  }
+  function finish(){
+    btn.disabled = false; btn.textContent = 'Gyűjtés indítása';
+    $('g-sum').innerHTML = '<b>' + total.added + '</b> új esemény került a nyilvántartásba, <b>' + total.rejected + '</b> tétel kiszűrve' +
+      (total.fail ? ', <span class="err">' + total.fail + ' témakör hibával állt le</span>' : '') +
+      ' · összesen ' + Math.round((Date.now() - t0) / 1000) + ' mp · $' + total.cost.toFixed(3);
+    loadHome().then(function(){ if (total.added && S.home.batches.some(function(b){ return b.id === args.batch; })) { $('f-batch').value = args.batch; dayLock(); renderRadar(); } });
+  }
+  var n0 = Math.min(PARALLEL, queue.length);
+  for (var i = 0; i < n0; i++) next();
+});
+function uniq(a){ return a.filter(function(x, i){ return a.indexOf(x) === i; }); }
+
+/* ---------- Briefing ---------- */
+function briefFilter(){
+  return { days: Number($('bf-days').value), geo: $('bf-geo').value, batch: $('bf-batch').value,
+           topics: Array.prototype.map.call($('bf-topics').querySelectorAll('input:checked'), function(i){ return i.value; }) };
+}
+function briefCount(){
+  if (!S.home) return;
+  var f = briefFilter(), from = shift(S.home.today, -f.days);
+  var n = S.home.events.filter(function(x){
+    if (f.topics.indexOf(x.topic) < 0) return false;
+    if (f.batch) { if (x.batch_id !== f.batch) return false; } else if (x.published < from) return false;
+    if (f.geo === 'HU' && x.geo !== 'HU') return false;
+    if (f.geo === 'INT' && x.geo === 'HU') return false;
+    return true;
+  }).length;
+  $('b-count').textContent = n ? n + ' eltárolt esemény felel meg a szűrésnek' + (n > 40 ? ' (a 40 legjelentősebb kerül a briefingbe)' : '') : 'A szűrésnek nem felel meg esemény.';
+  $('b-go').disabled = !n;
+}
+$('f-brief').addEventListener('submit', function(ev){
+  ev.preventDefault();
+  var f = briefFilter();
+  $('e-brief').textContent = '';
+  if (!f.topics.length) { $('e-brief').textContent = 'Jelölj be legalább egy témakört.'; return; }
+  var b = $('b-go'); b.disabled = true; b.innerHTML = '<span class="spin"></span>Készül...';
+  var t0 = Date.now(), tm = setInterval(function(){ b.innerHTML = '<span class="spin"></span>Készül... ' + Math.round((Date.now() - t0) / 1000) + ' mp'; }, 1000);
+  call('brief', { role: $('b-role').value, company: $('b-company').value, text: $('b-text').value, filter: f, model: $('b-model').value })
+    .then(function(r){ S.cmp = [r]; renderCmp(); loadBriefs(); })
+    .catch(function(e){ $('e-brief').textContent = e.message; })
+    .then(function(){ clearInterval(tm); b.disabled = false; b.textContent = 'Briefing készítése'; });
+});
+$('b-print').addEventListener('click', function(){ window.print(); });
+$('b-clear2').addEventListener('click', function(){ S.cmp = S.cmp.slice(0, 1); renderCmp(); });
+
+function renderCmp(){
+  $('b-out').className = 'cmp' + (S.cmp.length > 1 ? ' two' : '');
+  $('b-out').innerHTML = S.cmp.map(renderBrief).join('');
+  show('b-clear2', S.cmp.length > 1);
+  if (S.cmp.length) $('b-out').scrollIntoView({ block: 'start' });
+}
+
+function renderBrief(r){
+  var src = r.sources || [];
+  function links(ns){ return (ns || []).map(function(n){ var s = src[n - 1]; return s ? '<a href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener" title="' + esc(s.title) + '">[' + n + ']</a>' : ''; }).join(' '); }
+  var f = r.filter || {};
+  var prof = '<div class="profile">' + sharedTag(r.shared) + (r.shared ? ' ' : '') + '<b>' + esc(r.role) + '</b> · ' + esc(r.company) + (r.profile_text ? ' · ' + esc(r.profile_text) : '') +
+    '<br>' + (f.batch ? 'Egy gyűjtési kör eseményei, ' : 'Az elmúlt ' + esc(f.days) + ' nap, ') + '' + esc(f.geo === 'HU' ? 'magyar' : f.geo === 'INT' ? 'nemzetközi' : 'magyar és nemzetközi') + ' események' + (r.event_count ? ' (' + esc(r.event_count) + ' esemény)' : '') +
+    (r.created_at ? ' · ' + esc(huDate(r.created_at) + ' ' + String(r.created_at).slice(11, 16)) : '') + '</div>';
+  var foot = '<p class="xs muted">' + esc(r.model || '') + (r.ms ? ' · ' + Math.round(r.ms / 1000) + ' mp' : '') + (r.cost_usd != null ? ' · $' + Number(r.cost_usd).toFixed(4) : '') +
+    (r.prompt_ver !== undefined && r.prompt_ver !== '' ? ' · prompt v' + esc(r.prompt_ver) : '') + '</p>' +
+    '<div class="row noprint">' + (r.brief_id && fbAllowed() ? fbBtn('briefing', r.brief_id, r.role + ', ' + r.company, 'Visszajelzés a briefingre') : '') +
+    (r.brief_id && isAdmin() && r.created_by === S.user.u ? shareBtn('briefing', r.brief_id, r.role + ', ' + r.company) : '') + '</div>';
+  if (!r.ok || !r.brief) return '<article class="card brief">' + prof + '<p class="err">' + (r.stop === 'max_tokens' ? 'A válasz a hosszkorlát miatt félbeszakadt. Próbáld újra szűkebb szűréssel.' : 'A válasz nem a várt szerkezetben érkezett, ezért szövegként látható.') + '</p>' +
+    String(r.raw || '').replace(/```(json)?/g, '').split(/\n\s*\n/).map(function(p){ return '<p>' + esc(p.trim()) + '</p>'; }).join('') + foot + '</article>';
+  var b = r.brief;
+  function list(title, arr){ return (arr || []).length ? '<h3 style="margin-top:16px">' + title + '</h3><ul>' + arr.map(function(q){ return '<li>' + esc(q) + '</li>'; }).join('') + '</ul>' : ''; }
+  return '<article class="card brief">' + prof + '<h2>' + esc(b.cim) + '</h2><p class="lead">' + esc(b.vezetoi_osszefoglalo) + '</p>' +
+    '<h3 style="margin-top:16px">Kiemelt fejlemények</h3>' +
+    (b.kiemelt || []).map(function(t){ var im = IMPACT[t.hatas] || IMPACT.alacsony;
+      return '<div class="item ' + esc(t.hatas) + '"><div class="meta"><b style="font-size:16.5px">' + esc(t.cim) + '</b><span class="tag ' + im[1] + '">' + im[0] + '</span></div>' +
+        '<div class="small">' + esc(t.mi_tortent) + '</div><div class="small" style="margin-top:6px"><b>Miért fontos nekünk:</b> ' + esc(t.miert_fontos_nekunk) + '</div>' +
+        '<div class="xs" style="margin-top:4px">Források: ' + links(t.forrasok) + '</div></div>'; }).join('') +
+    ((b.begyuruzo_trendek || []).length ? '<h3 style="margin-top:16px">Begyűrűző nemzetközi trendek</h3>' + b.begyuruzo_trendek.map(function(t){
+      return '<div class="item"><b>' + esc(t.trend) + '</b><div class="small" style="margin-top:4px">' + esc(t.mit_jelenthet_itthon) + '</div><div class="xs" style="margin-top:4px">Források: ' + links(t.forrasok) + '</div></div>'; }).join('') : '') +
+    list('Döntési kérdések', b.dontesi_kerdesek) + list('Javasolt lépések', b.javasolt_lepesek) + list('Mit figyeljünk a következő időszakban', b.figyelendo) +
+    (b.forraskritika ? '<h3 style="margin-top:16px">Forráskritikai megjegyzés</h3><p class="small">' + esc(b.forraskritika) + '</p>' : '') +
+    '<details><summary class="small">Forráslista (' + src.length + ')</summary><ol class="small">' + src.map(function(s){ return '<li><span class="tier t' + esc(s.tier) + '">' + esc(s.tier) + '</span><a href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener">' + esc(s.title) + '</a></li>'; }).join('') + '</ol></details>' + foot + '</article>';
+}
+
+function loadBriefs(){
+  call('briefs').then(function(list){
+    S.briefList = list;
+    if (!list.length) { $('b-hist').innerHTML = '<span class="empty">Még nincs briefing.</span>'; return; }
+    $('b-hist').innerHTML = list.map(function(x, i){
+      var f = x.filter || {};
+      return '<div class="h"><span>' + sharedTag(x.shared) + (x.shared ? ' ' : '') + '<b>' + esc(x.role) + '</b> · ' + esc(x.company) + ' <span class="xs muted">' + esc(huDate(x.created_at) + ' ' + String(x.created_at).slice(11, 16)) + ' · ' + esc(x.created_by) + ' · ' + esc(f.days || '') + ' nap</span></span>' +
+        '<span class="row"><button class="btn sm sec" data-open="' + i + '">Megnyitás</button><button class="btn sm sec" data-cmp="' + i + '">Összevetés mellé</button></span></div>';
+    }).join('');
+    function asR(x){ return { brief_id: x.brief_id, prompt_ver: x.prompt_ver, ok: x.ok, brief: x.brief, raw: x.raw, sources: x.sources, model: x.model, role: x.role, company: x.company, profile_text: x.profile_text, filter: x.filter, event_count: x.event_count, created_at: x.created_at, created_by: x.created_by, shared: x.shared }; }
+    Array.prototype.forEach.call($('b-hist').querySelectorAll('button[data-open]'), function(b){ b.addEventListener('click', function(){ S.cmp = [asR(list[Number(b.getAttribute('data-open'))])]; renderCmp(); }); });
+    Array.prototype.forEach.call($('b-hist').querySelectorAll('button[data-cmp]'), function(b){ b.addEventListener('click', function(){ var r = asR(list[Number(b.getAttribute('data-cmp'))]); S.cmp = S.cmp.length ? [S.cmp[0], r] : [r]; renderCmp(); }); });
+  }).catch(function(e){ $('b-hist').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; });
+}
+
+/* ---------- Kutatói briefing ---------- */
+var RB = { meta: null, rb: null, parts: {}, run: {}, err: {}, quota: null };
+var RB_PART_L = { irodalom: 'Szakirodalom (OpenAlex)', adat: 'Adatforrások ellenőrzése' };
+var FEAS = { magas: ['Jól megvalósítható', 't-ok'], kozepes: ['Közepesen megvalósítható', 't-mid'], alacsony: ['Nehezen megvalósítható', 't-hi'] };
+var LITROLE = { elmeleti_keret: 'elméleti keret', modszertani_elozmeny: 'módszertani előzmény', empirikus_elozmeny: 'empirikus előzmény', attekintes: 'áttekintés' };
+var DTYPE = { nyilvanos: 'nyilvános', regisztracio: 'regisztrációhoz kötött', fizetos: 'fizetős', vallalati_belso: 'vállalati belső', sajat_gyujtes: 'saját adatgyűjtés', nem_talalhato: 'nem található' };
+
+function rbEnter(){
+  rbCount(); rbLoadList();
+  if (RB.meta) return;
+  call('rbMeta').then(function(m){
+    RB.meta = m; RB.quota = m.quota;
+    $('rb-area').innerHTML = m.areas.map(function(a){ return '<option>' + esc(a) + '</option>'; }).join('');
+    $('rb-method').innerHTML = m.methods.map(function(a){ return '<option>' + esc(a) + '</option>'; }).join('');
+    $('rb-data').innerHTML = m.data.map(function(a){ return '<label><input type="checkbox" value="' + esc(a) + '"> ' + esc(a) + '</label>'; }).join('');
+    modelSelect('rb-model', m.defaultModel);
+    rbQuotaNote();
+  }).catch(function(e){ $('e-rb').textContent = e.message; });
+}
+function rbQuotaNote(){
+  var q = RB.quota;
+  $('rb-quota').textContent = q && q.limit != null ? 'Napi keret: ' + q.limit + ' új kutatói briefing, ma még ' + q.left + ' indítható. A gazdagítás és a korábbiak megnyitása nem számít bele.' : '';
+}
+function rbFilter(){
+  return { days: Number($('rf-days').value), geo: $('rf-geo').value, batch: $('rf-batch').value,
+           topics: Array.prototype.map.call($('rf-topics').querySelectorAll('input:checked'), function(i){ return i.value; }) };
+}
+function rbCount(){
+  if (!S.home || !$('rb-count')) return;
+  var f = rbFilter(), from = shift(S.home.today, -f.days);
+  var evs = S.home.events.filter(function(x){
+    if (f.topics.indexOf(x.topic) < 0) return false;
+    if (f.batch) { if (x.batch_id !== f.batch) return false; } else if (x.published < from) return false;
+    if (f.geo === 'HU' && x.geo !== 'HU') return false;
+    if (f.geo === 'INT' && x.geo === 'HU') return false;
+    return true;
+  });
+  var dd = evs.filter(function(x){ var d = (S.home.deepdiveDone || {})[x.event_id]; return d && d.m; }).length;
+  $('rb-count').textContent = evs.length ? evs.length + ' eltárolt esemény felel meg a szűrésnek' + (evs.length > 40 ? ' (a 40 legjelentősebb kerül be)' : '') + (dd ? ', ebből ' + dd + ' mélyfúrásának változói is' : '') : 'A szűrésnek nem felel meg esemény.';
+  $('rb-go').disabled = !evs.length || !!RB.busy;
+}
+$('rf-days').addEventListener('input', function(){ $('rf-days-o').textContent = $('rf-days').value + ' nap'; rbCount(); });
+$('rf-geo').addEventListener('change', rbCount);
+$('rf-batch').addEventListener('change', function(){ dayLock(); rbCount(); });
+$('rb-print').addEventListener('click', function(){ window.print(); });
+
+$('f-rb').addEventListener('submit', function(ev){
+  ev.preventDefault();
+  var f = rbFilter();
+  $('e-rb').textContent = '';
+  if (!f.topics.length) { $('e-rb').textContent = 'Jelölj be legalább egy témakört.'; return; }
+  var data = Array.prototype.map.call($('rb-data').querySelectorAll('input:checked'), function(i){ return i.value; });
+  var b = $('rb-go'); b.disabled = true; RB.busy = true; b.innerHTML = '<span class="spin"></span>Irányok vázlata készül...';
+  var t0 = Date.now(), tm = setInterval(function(){ b.innerHTML = '<span class="spin"></span>Irányok vázlata készül... ' + Math.round((Date.now() - t0) / 1000) + ' mp'; }, 1000);
+  RB.rb = null; RB.parts = {}; RB.run = {}; RB.err = {};
+  $('rb-out').innerHTML = '<div class="card"><span class="dd-run"><span class="spin"></span>1. lépés: a kutatási irányok vázlata (általában 30-90 mp). Utána a három irány kidolgozása párhuzamosan fut.</span></div>';
+  call('rbPlan', { area: $('rb-area').value, method: $('rb-method').value, data: data, text: $('rb-text').value, filter: f, model: $('rb-model').value })
+    .then(function(r){
+      RB.rb = r.rb; RB.parts = r.parts || {}; RB.quota = r.quota; rbQuotaNote();
+      rbDetailsAll(); rbRender(); $('rb-out').scrollIntoView({ block: 'start' }); rbLoadList();
+    })
+    .catch(function(e){ $('e-rb').textContent = e.message; $('rb-out').innerHTML = ''; })
+    .then(function(){ clearInterval(tm); RB.busy = false; b.textContent = 'Kutatói briefing készítése'; rbCount(); });
+});
+
+function rbDetailsAll(){
+  if (!RB.rb || !RB.rb.plan) return;
+  RB.rb.plan.iranyok.forEach(function(d, i){ if (!RB.parts['irany' + i]) rbRunPart('irany' + i, false); });
+}
+function rbRunPart(part, refresh){
+  if (RB.run[part]) return;
+  var id = RB.rb.rb_id, action, args = { rb_id: id, model: $('rb-model').value || undefined, refresh: !!refresh };
+  if (/^irany\d$/.test(part)) { action = 'rbDetail'; args.idx = Number(part.slice(5)); }
+  else action = part === 'irodalom' ? 'rbLit' : 'rbData';
+  RB.run[part] = Date.now(); delete RB.err[part]; rbRender();
+  call(action, args).then(function(r){ if (RB.rb && RB.rb.rb_id === id) RB.parts[r.part] = r.result; })
+    .catch(function(e){ if (RB.rb && RB.rb.rb_id === id) RB.err[part] = e.message; })
+    .then(function(){ delete RB.run[part]; if (RB.rb && RB.rb.rb_id === id) rbRender(); if (!Object.keys(RB.run).length) rbLoadList(); });
+}
+setInterval(function(){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-rbt]'), function(el){
+    var t = RB.run[el.getAttribute('data-rbt')]; if (t) el.textContent = Math.round((Date.now() - t) / 1000) + ' mp';
+  });
+}, 1000);
+
+$('rb-out').addEventListener('click', function(ev){
+  var b = ev.target.closest && ev.target.closest('[data-rbact]'); if (!b) return;
+  var act = b.getAttribute('data-rbact'), p = b.getAttribute('data-p');
+  if (act === 'run') rbRunPart(p, false);
+  if (act === 'refresh') { if (window.confirm('Biztosan újragenerálod? Új API-hívás indul, az eredmény felülírja a mostanit.')) rbRunPart(p, true); }
+  if (act === 'both') { ['irodalom', 'adat'].forEach(function(x){ if (!RB.parts[x]) rbRunPart(x, false); }); }
+});
+
+function rbMetaLine(p){
+  return p ? esc(p.model || '') + (p.ms ? ' · ' + Math.round(p.ms / 1000) + ' mp' : '') + (p.cost_usd != null ? ' · $' + Number(p.cost_usd).toFixed(4) : '') + (p.prompt_ver !== undefined && p.prompt_ver !== '' ? ' · prompt v' + esc(p.prompt_ver) : '') + (p.cached ? ' · tárolt' : '') : '';
+}
+function rbRunning(part, label){ return '<p class="dd-run"><span class="spin"></span>' + esc(label) + ' <span class="xs muted" data-rbt="' + part + '"></span></p>'; }
+function rbErr(part){ return RB.err[part] ? '<div class="err">' + esc(RB.err[part]) + ' <button type="button" class="btn sm sec noprint" data-rbact="run" data-p="' + part + '">Újra</button></div>' : ''; }
+function rbCanRun(){ return !!(RB.rb && S.user && RB.rb.created_by === S.user.u); }
+function rbRefresh(part){ return (rbCanRun() && RB.parts[part] && !RB.run[part]) ? '<button type="button" class="btn sm sec noprint" data-rbact="refresh" data-p="' + part + '">Újragenerálás</button>' : ''; }
+
+function rbRender(){
+  var r = RB.rb; if (!r) { $('rb-out').innerHTML = ''; return; }
+  var pl = r.plan || {}, src = r.sources || [], f = r.filter || {};
+  function links(ns){ return (ns || []).map(function(n){ var s = src[n - 1]; return s ? '<a class="ref" href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener" title="' + esc(s.title) + '">[' + n + ']</a>' : ''; }).join(''); }
+  var lit = RB.parts.irodalom && RB.parts.irodalom.content;
+  var h = '<article class="card brief">';
+  h += '<div class="profile">' + sharedTag(r.shared) + (r.shared ? ' ' : '') + '<b>' + esc(r.area) + '</b> · ' + esc(r.method) + (r.topic_text ? ' · ' + esc(r.topic_text) : '') +
+    (r.data_access && r.data_access.length ? '<br>Adatok: ' + esc(r.data_access.join(', ')) : '') +
+    '<br>' + (f.batch ? 'Egy gyűjtési kör eseményei, ' : 'Az elmúlt ' + esc(f.days) + ' nap, ') + esc(f.geo === 'HU' ? 'magyar' : f.geo === 'INT' ? 'nemzetközi' : 'magyar és nemzetközi') + ' események (' + esc(r.event_count) + ')' +
+    (r.dd_count ? ', ' + esc(r.dd_count) + ' mélyfúrás változóival' : '') + (r.created_at ? ' · ' + esc(huDate(r.created_at) + ' ' + String(r.created_at).slice(11, 16)) + ' · ' + esc(r.created_by) : '') + '</div>';
+  h += '<h2>' + esc(pl.cim) + '</h2><p class="lead">' + esc(pl.kutatoi_osszefoglalo) + '</p>';
+  h += '<p class="xs muted">Vázlat: ' + rbMetaLine(r) + '</p>';
+
+  (pl.iranyok || []).forEach(function(d, i){
+    var part = 'irany' + i, dp = RB.parts[part], det = dp && dp.content;
+    h += '<section class="rb-dir"><div class="pp-h" style="justify-content:space-between"><h2><span class="rb-num">' + (i + 1) + '</span>' + esc(d.nev) + '</h2>' + rbRefresh(part) + '</div>';
+    h += '<p class="small" style="margin:4px 0 8px">' + esc(d.indoklas) + ' ' + links(d.forrasok) + '</p>';
+    if (RB.run[part]) h += rbRunning(part, 'A témák kidolgozása folyamatban (általában 1-2 perc)');
+    var temak = det ? det.temak : (d.temak || []);
+    temak.forEach(function(t, j){
+      h += '<div class="rb-theme"><div class="meta"><h3 style="margin:0">' + (i + 1) + '.' + (j + 1) + ' ' + esc(t.cim) + '</h3>' +
+        (det && FEAS[t.megvalosithatosag] ? '<span class="tag ' + FEAS[t.megvalosithatosag][1] + '">' + FEAS[t.megvalosithatosag][0] + '</span>' : '') + '</div>';
+      h += '<p class="small" style="margin:2px 0 6px"><b>Cél:</b> ' + esc(t.cel) + '</p>';
+      if (det) {
+        h += '<div class="rb-lbl">Kutatási kérdések</div><ol class="small">' + (t.kutatasi_kerdesek || []).map(function(q){ return '<li>' + esc(q) + '</li>'; }).join('') + '</ol>';
+        h += '<div class="rb-lbl">Módszertan</div><p class="small" style="margin:2px 0">' + esc(t.modszertan) + '</p>' +
+          ((t.modellek || []).length ? '<div class="chips">' + t.modellek.map(function(m){ return '<span class="tag t-topic">' + esc(m) + '</span>'; }).join(' ') + '</div>' : '');
+        if (t.szimulacio) h += '<div class="rb-sim small"><b>Szimulációs lehetőség:</b> ' + esc(t.szimulacio) + '</div>';
+        if ((t.valtozok || []).length) h += '<div class="rb-lbl">Változók</div><div class="tablewrap"><table class="ddv"><tr><th>Változó</th><th>Szerep</th><th>Mérés</th><th>Adatforrás</th></tr>' +
+          t.valtozok.map(function(v){ return '<tr><td><b>' + esc(v.valtozo) + '</b></td><td>' + esc(VROLE[v.szerep] || v.szerep) + '</td><td>' + esc(v.meres) + '</td><td>' + esc(v.adatforras) + '</td></tr>'; }).join('') + '</table></div>';
+        h += '<div class="rb-grid small"><div><div class="rb-lbl">Adatigény</div>' + esc(t.adatigeny) + '</div><div><div class="rb-lbl">Korlátok és kockázatok</div>' + esc(t.korlatok) + '</div>' +
+          '<div><div class="rb-lbl">Várható elméleti hozzájárulás</div>' + esc((t.varhato_eredmenyek || {}).elmeleti) + '</div><div><div class="rb-lbl">Várható gyakorlati haszon</div>' + esc((t.varhato_eredmenyek || {}).gyakorlati) + '</div></div>';
+        if ((t.forrasok || []).length) h += '<div class="xs" style="margin-top:6px">Kapcsolódó fejlemények: ' + links(t.forrasok) + '</div>';
+        if (lit) {
+          var mine = (lit.valogatas || []).filter(function(w){ return w.irany === i && w.tema === j; });
+          if (mine.length) h += '<div class="rb-lbl">Kiinduló szakirodalom</div>' + mine.map(rbLitItem).join('');
+        }
+      }
+      h += '</div>';
+    });
+    if (lit) {
+      var dirLit = (lit.valogatas || []).filter(function(w){ return w.irany === i && w.tema === -1; });
+      if (dirLit.length) h += '<div class="rb-lbl">Az irány kiinduló szakirodalma</div>' + dirLit.map(rbLitItem).join('');
+    }
+    if (dp) h += '<p class="xs muted">' + rbMetaLine(dp) + (det && det._csonka ? ' · <span class="warn">a válasz csonka lehet</span>' : '') + '</p>';
+    h += rbErr(part) + '</section>';
+  });
+
+  if (pl.forraskritika) h += '<h3 style="margin-top:18px">Forráskritikai megjegyzés</h3><p class="small">' + esc(pl.forraskritika) + '</p>';
+
+  /* Forrásgazdagítás */
+  var allDone = (pl.iranyok || []).every(function(d, i){ return RB.parts['irany' + i]; });
+  var lp = RB.parts.irodalom, ap = RB.parts.adat, a = ap && ap.content;
+  h += '<div class="rb-enr"><div class="pp-h" style="justify-content:space-between"><h3 style="margin:0">Forrásgazdagítás</h3>';
+  if (allDone && rbCanRun() && (!lp || !ap) && !RB.run.irodalom && !RB.run.adat) {
+    h += '<div class="row noprint">' + (!lp ? '<button type="button" class="btn sm sec" data-rbact="run" data-p="irodalom">Szakirodalom (OpenAlex)</button>' : '') +
+      (!ap ? '<button type="button" class="btn sm sec" data-rbact="run" data-p="adat">Adatforrások ellenőrzése (webkeresés)</button>' : '') +
+      (!lp && !ap ? '<button type="button" class="btn sm" data-rbact="both">Mindkettő</button>' : '') + '</div>';
+  }
+  h += '</div>';
+  if (!allDone) h += '<p class="small muted">Az irányok kidolgozása után indítható.</p>';
+  else if (!rbCanRun() && !lp && !ap) h += '<p class="small muted">A gazdagítást a briefing készítője indíthatja.</p>';
+  else if (!lp && !ap && !RB.run.irodalom && !RB.run.adat) h += '<p class="small muted" style="margin:6px 0 0">Szakirodalom: témánként 2-3 kiinduló cikk az OpenAlexből (elméleti keret, módszertani vagy empirikus előzmény), kb. 1 perc. Adatforrások: a javasolt adatsorok elérhetősége webkereséssel, kb. 2-3 perc.</p>';
+  if (RB.run.irodalom) h += rbRunning('irodalom', 'Szakirodalom keresése az OpenAlexben és válogatás');
+  if (lp) {
+    h += '<div class="pp-h" style="justify-content:space-between;margin-top:10px"><h4 style="margin:0">' + RB_PART_L.irodalom + '</h4>' + rbRefresh('irodalom') + '</div>' +
+      '<p class="small" style="margin:2px 0">' + (lit.valogatas || []).length + ' cikk a témáknál és az irányoknál fent. Keresőkifejezések: ' + esc((lit.kifejezesek || []).join('; ')) + ' · ' + esc(lit.jeloltek) + ' jelölt' + (lit.hibas_lekerdezes ? ' · <span class="warn">' + lit.hibas_lekerdezes + ' hibás lekérdezés</span>' : '') + '</p>' +
+      '<p class="xs muted">' + rbMetaLine(lp) + '</p>';
+  }
+  h += rbErr('irodalom');
+  if (RB.run.adat) h += rbRunning('adat', 'Az adatforrások ellenőrzése webkereséssel (általában 2-3 perc)');
+  if (ap) {
+    h += '<div class="pp-h" style="justify-content:space-between;margin-top:10px"><h4 style="margin:0">' + RB_PART_L.adat + '</h4>' + rbRefresh('adat') + '</div>';
+    if (a.osszegzes) h += '<p class="small">' + esc(a.osszegzes) + '</p>';
+    h += '<div class="tablewrap"><table class="ddv"><tr><th>Adatforrás</th><th>Hozzáférés</th><th>Szint, gyakoriság</th><th>Változók</th><th>Megjegyzés</th></tr>' +
+      (a.adatforrasok || []).map(function(x){
+        return '<tr><td><b>' + (x.url ? '<a href="' + esc(safeUrl(x.url)) + '" target="_blank" rel="noopener">' + esc(x.nev) + '</a>' : esc(x.nev)) + '</b></td><td><span class="tag d-' + esc(x.tipus) + '">' + esc(DTYPE[x.tipus] || x.tipus) + '</span></td><td>' + esc(x.szint_gyakorisag) + '</td><td>' + esc((x.valtozok || []).join(', ')) + '</td><td>' + esc(x.megjegyzes) + '</td></tr>';
+      }).join('') + '</table></div>' +
+      '<p class="xs muted">' + rbMetaLine(ap) + (a._kiszurt_url ? ' · ' + a._kiszurt_url + ' nem igazolt link kiszűrve' : '') + '</p>';
+  }
+  h += rbErr('adat') + '</div>';
+
+  h += '<details><summary class="small">Forráslista (' + src.length + ')</summary><ol class="small">' + src.map(function(s){ return '<li><span class="tier t' + esc(s.tier) + '">' + esc(s.tier) + '</span><a href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener">' + esc(s.title) + '</a></li>'; }).join('') + '</ol></details>';
+  h += '<div class="row noprint" style="margin-top:8px">' + (allDone && fbAllowed() ? fbBtn('kutatoi', r.rb_id, r.area + ', ' + (pl.cim || ''), 'Visszajelzés a kutatói briefingre') : '') +
+    (isAdmin() && r.created_by === S.user.u ? shareBtn('kutatoi', r.rb_id, pl.cim || r.area) : '') + '</div>';
+  h += '</article>';
+  $('rb-out').innerHTML = h;
+}
+function rbLitItem(w){
+  return '<div class="rb-lit"><div class="xs muted">' + esc(w.hivatkozas) + ' · ' + esc(w.hivatkozasok) + ' hivatkozás · ' + esc(LITROLE[w.szerep] || w.szerep) + (w.absztrakt ? '' : ' · <span class="warn">absztrakt nélkül</span>') + '</div>' +
+    '<b class="small"><a href="' + esc(safeUrl(w.url)) + '" target="_blank" rel="noopener">' + esc(w.cim_hu) + '</a></b><div class="xs muted">' + esc(w.eredeti_cim) + '</div>' +
+    '<p class="small" style="margin:4px 0">' + esc(w.osszefoglalo) + '</p><p class="small" style="margin:0"><b>Mit ad a témához:</b> ' + esc(w.kapcsolat) + '</p></div>';
+}
+
+function rbLoadList(){
+  call('rbList').then(function(list){
+    if (!list.length) { $('rb-hist').innerHTML = '<span class="empty">Még nincs kutatói briefing.</span>'; return; }
+    $('rb-hist').innerHTML = list.map(function(x){
+      var p = x.parts || {}, n = ['irany0','irany1','irany2'].filter(function(k){ return p[k]; }).length;
+      return '<div class="h"><span>' + sharedTag(x.shared) + (x.shared ? ' ' : '') + '<b>' + esc(x.cim || x.area) + '</b> <span class="xs muted">' + esc(x.area) + ' · ' + esc(x.method) + ' · ' + esc(huDate(x.created_at) + ' ' + String(x.created_at).slice(11, 16)) + ' · ' + esc(x.created_by) +
+        ' · ' + n + '/3 irány kidolgozva' + (p.irodalom ? ' · irodalom' : '') + (p.adat ? ' · adatforrások' : '') + '</span></span>' +
+        '<button class="btn sm sec" data-rbopen="' + esc(x.rb_id) + '">Megnyitás</button></div>';
+    }).join('');
+  }).catch(function(e){ $('rb-hist').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; });
+}
+$('rb-hist').addEventListener('click', function(ev){
+  var b = ev.target.closest && ev.target.closest('[data-rbopen]'); if (!b) return;
+  b.disabled = true;
+  call('rbGet', { rb_id: b.getAttribute('data-rbopen') }).then(function(r){
+    RB.rb = r.rb; RB.parts = r.parts || {}; RB.run = {}; RB.err = {}; RB.quota = r.quota; rbQuotaNote();
+    rbRender(); $('rb-out').scrollIntoView({ block: 'start' });
+    if (rbCanRun()) rbDetailsAll();
+  }).catch(function(e){ $('e-rb').textContent = e.message; }).then(function(){ b.disabled = false; });
+});
+
+/* ---------- 1.5: saját kulcs (csak a böngészőben), delegált hívások ---------- */
+/*
+ * Nem admin felhasználónál a szerver nem hív külső API-t. Ha egy művelethez AI- vagy OpenAlex-hívás kell, a szerver
+ * {__need} választ ad a kész kéréssel; a böngésző a felhasználó saját kulcsával közvetlenül az api.anthropic.com
+ * (illetve az api.openalex.org) címet hívja, és a nyers választ a művelet újraindításával visszaküldi (_r).
+ * A kulcs soha nem megy a szerverre: csak ebben a böngészőben tárolódik (sessionStorage vagy kérésre localStorage).
+ */
+var KEYS = {
+  name: function(k){ return 'fr_k_' + (S.user ? S.user.u : '') + '_' + k; },
+  get: function(k){ try { return sessionStorage.getItem(KEYS.name(k)) || localStorage.getItem(KEYS.name(k)) || ''; } catch(e){ return ''; } },
+  where: function(k){ try { return localStorage.getItem(KEYS.name(k)) ? 'eszkoz' : (sessionStorage.getItem(KEYS.name(k)) ? 'munkamenet' : ''); } catch(e){ return ''; } },
+  set: function(k, v, remember){
+    try {
+      sessionStorage.removeItem(KEYS.name(k)); localStorage.removeItem(KEYS.name(k));
+      if (v) (remember ? localStorage : sessionStorage).setItem(KEYS.name(k), v);
+    } catch(e){ throw new Error('A böngésző nem engedi a kulcs tárolását (privát mód?).'); }
+  },
+  clearSession: function(){ try { ['anthropic','openalex'].forEach(function(k){ sessionStorage.removeItem(KEYS.name(k)); }); } catch(e){} }
+};
+function ownKeyMode(){ return !!(S.user && S.user.r !== 'admin'); }
+function maskKey(k){ k = String(k || ''); return k ? k.slice(0, 7) + '…' + k.slice(-4) : ''; }
+
+function runNeed(n){
+  if (!ownKeyMode()) return Promise.reject(new Error('Váratlan szerverválasz.'));
+  var t0 = Date.now();
+  if (n.kind === 'claude') {
+    var key = KEYS.get('anthropic');
+    if (!key) return Promise.reject(new Error('Nincs megadva saját Anthropic API-kulcs. Add meg a Kulcsaim oldalon.'));
+    if (!n.payload || typeof n.payload !== 'object') return Promise.reject(new Error('Hibás kérés a szervertől.'));
+    return fetch('https://api.anthropic.com/v1/messages', { method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+      body: JSON.stringify(n.payload) })
+      .then(function(r){ return r.text().then(function(t){ var b; try { b = JSON.parse(t); } catch(e){ b = { type: 'error', error: { message: 'Nem JSON válasz (HTTP ' + r.status + ')' } }; }
+        return { kind: 'claude', status: r.status, ms: Date.now() - t0, body: b }; }); })
+      .catch(function(e){ return { kind: 'claude', status: 0, ms: Date.now() - t0, body: { type: 'error', error: { message: 'Hálózati hiba: ' + e.message } } }; });
+  }
+  if (n.kind === 'openalex') {
+    var ok = Array.isArray(n.urls) && n.urls.every(function(u){ return /^https:\/\/api\.openalex\.org\/works\?/.test(u) && !/api_key=/.test(u); });
+    if (!ok) return Promise.reject(new Error('Hibás OpenAlex-kérés a szervertől.'));
+    var ok2 = KEYS.get('openalex');
+    return Promise.all(n.urls.map(function(u){
+      return fetch(u + (ok2 ? '&api_key=' + encodeURIComponent(ok2) : ''))
+        .then(function(r){ return r.text().then(function(t){ return { status: r.status, text: t }; }); })
+        .catch(function(){ return { status: 0, text: '' }; });
+    })).then(function(items){ return { kind: 'openalex', items: items }; });
+  }
+  return Promise.reject(new Error('Ismeretlen lépés: ' + n.kind));
+}
+
+/* Kulcsaim oldal */
+function keysRender(){
+  var a = KEYS.get('anthropic'), o = KEYS.get('openalex');
+  var w = function(k){ var x = KEYS.where(k); return x === 'eszkoz' ? 'ezen az eszközön megjegyezve' : 'csak ebben a böngészőlapban, bezáráskor törlődik'; };
+  $('k-st').innerHTML = '<div><b>Anthropic:</b> ' + (a ? '<span class="ok">beállítva</span> <code>' + esc(maskKey(a)) + '</code> · ' + esc(w('anthropic')) : '<span class="warn">nincs megadva</span>') + '</div>' +
+    '<div><b>OpenAlex:</b> ' + (o ? '<span class="ok">beállítva</span> <code>' + esc(maskKey(o)) + '</code> · ' + esc(w('openalex')) : '<span class="muted">nincs megadva (a tudományos cikkekhez kell)</span>') + '</div>';
+  keyNote();
+}
+function keyNote(){
+  var need = ownKeyMode() && !KEYS.get('anthropic');
+  show('keynote', need);
+}
+$('f-keys').addEventListener('submit', function(ev){
+  ev.preventDefault(); $('k-err').textContent = ''; $('k-ok').textContent = '';
+  var a = $('k-anth').value.trim(), o = $('k-oa').value.trim(), rem = $('k-rem').checked;
+  try {
+    if (a) { if (a.indexOf('sk-ant-') !== 0) throw new Error('Az Anthropic-kulcs sk-ant- előtaggal kezdődik.'); KEYS.set('anthropic', a, rem); }
+    else if (KEYS.get('anthropic')) KEYS.set('anthropic', KEYS.get('anthropic'), rem);
+    if (o) KEYS.set('openalex', o, rem); else if (KEYS.get('openalex')) KEYS.set('openalex', KEYS.get('openalex'), rem);
+  } catch(e){ $('k-err').textContent = e.message; return; }
+  $('f-keys').reset(); $('k-rem').checked = rem; $('k-ok').textContent = 'Mentve ebbe a böngészőbe.'; keysRender(); initOaHint();
+});
+$('k-clear').addEventListener('click', function(){
+  if (!window.confirm('Törlöd a kulcsokat ebből a böngészőből?')) return;
+  KEYS.set('anthropic', ''); KEYS.set('openalex', ''); $('k-ok').textContent = 'Törölve.'; keysRender(); initOaHint();
+});
+$('k-test').addEventListener('click', function(){
+  var b = $('k-test'), out = $('k-ok'); $('k-err').textContent = ''; out.textContent = '';
+  var a = KEYS.get('anthropic');
+  if (!a) { $('k-err').textContent = 'Előbb mentsd el az Anthropic-kulcsot.'; return; }
+  b.disabled = true; b.innerHTML = '<span class="spin"></span>Próba...';
+  var t0 = Date.now();
+  var p1 = fetch('https://api.anthropic.com/v1/messages', { method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': a, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: 'claude-haiku-5-5', max_tokens: 20, messages: [{ role: 'user', content: 'Írd le egyetlen szóval: rendben' }] }) })
+    .then(function(r){ return r.json().then(function(j){ if (!r.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status)); return 'Anthropic: rendben (' + Math.round((Date.now() - t0) / 100) / 10 + ' mp).'; }); })
+    .catch(function(e){ return 'Anthropic: HIBA, ' + e.message; });
+  var o = KEYS.get('openalex');
+  var p2 = o ? fetch('https://api.openalex.org/works?per_page=1&api_key=' + encodeURIComponent(o)).then(function(r){ return 'OpenAlex: ' + (r.ok ? 'rendben.' : 'HIBA, HTTP ' + r.status); }).catch(function(e){ return 'OpenAlex: HIBA, ' + e.message; }) : Promise.resolve('');
+  Promise.all([p1, p2]).then(function(m){ out.textContent = m.filter(String).join(' '); }).then(function(){ b.disabled = false; b.textContent = 'Kapcsolatpróba'; });
+});
+function initOaHint(){
+  if (!S.home || !$('g-oa-h')) return;
+  if (ownKeyMode()) $('g-oa-h').textContent = KEYS.get('openalex') ? 'A saját OpenAlex-kulcsoddal fut.' : 'Saját OpenAlex-kulcs nincs megadva (Kulcsaim). Kulcs nélkül az OpenAlex csak néhány lekérdezést enged.';
+  else $('g-oa-h').textContent = S.home.openalexReady ? '' : 'Az OpenAlex API-kulcs még nincs beállítva (Admin fül). Kulcs nélkül napi csak néhány lekérdezés engedélyezett.';
+}
+
+/* ---------- 1.5: admin nézetválasztó ---------- */
+function viewSelect(){
+  var el = $('viewSel');
+  if (!isAdmin() || !S.home) { el.classList.add('hidden'); return; }
+  var ppl = (S.home.people || []).filter(function(p){ return p.r !== 'admin'; });
+  var cur = S.view || 'sajat';
+  el.innerHTML = '<option value="sajat">Nézet: saját tételeim</option><option value="hallgatok">Nézet: minden hallgató</option>' +
+    ppl.map(function(p){ return '<option value="u:' + esc(p.u) + '">Nézet: ' + esc(p.d || p.u) + '</option>'; }).join('') +
+    '<option value="mind">Nézet: mindenki</option>';
+  el.value = cur; el.classList.remove('hidden');
+}
+$('viewSel').addEventListener('change', function(){
+  S.view = $('viewSel').value;
+  RB.rb = null; S.cmp = [];
+  loadHome().then(function(){
+    if (S.tab === 'brief') { renderCmp(); loadBriefs(); }
+    if (S.tab === 'research') { rbRender(); rbLoadList(); }
+  });
+});
+function viewingOthers(){ return isAdmin() && S.view && S.view !== 'sajat'; }
+
+/* ---------- 1.5: megosztás (csak admin, csak a saját tétel) ---------- */
+var SH_TYPE = { kor: 'Gyűjtési kör', esemeny: 'Esemény', briefing: 'Vezetői briefing', melyfuras: 'Mélyfúrás', kutatoi: 'Kutatói briefing' };
+var SH = {};
+function shareBtn(type, id, label){
+  if (!isAdmin() || !id) return '';
+  var to = ((S.home && S.home.shares) || {})[type + ':' + id] || [];
+  var txt = to.length ? (to[0] === '*' ? 'Megosztva: minden hallgató' : 'Megosztva: ' + to.length + ' hallgató') : 'Megosztás';
+  return '<button type="button" class="btn sm sec shb noprint" data-sht="' + esc(type) + '" data-shi="' + esc(id) + '" data-shl="' + esc(label || '') + '">' + esc(txt) + '</button>';
+}
+function sharedTag(on){ return on ? '<span class="tag t-ok" title="Az oktató osztotta meg veled">Az oktatótól</span>' : ''; }
+document.addEventListener('click', function(ev){
+  var b = ev.target.closest && ev.target.closest('.shb'); if (!b) return;
+  ev.preventDefault();
+  SH = { type: b.getAttribute('data-sht'), id: b.getAttribute('data-shi'), opener: b };
+  var cur = ((S.home && S.home.shares) || {})[SH.type + ':' + SH.id] || [];
+  var ppl = ((S.home && S.home.people) || []).filter(function(p){ return p.r !== 'admin'; });
+  $('sh-what').textContent = (SH_TYPE[SH.type] || SH.type) + ': ' + (b.getAttribute('data-shl') || SH.id);
+  $('sh-list').innerHTML = '<label><input type="checkbox" value="*"' + (cur.indexOf('*') >= 0 ? ' checked' : '') + '> <b>Minden hallgató</b> (a később felvettek is)</label>' +
+    ppl.map(function(p){ return '<label><input type="checkbox" value="' + esc(p.u) + '"' + (cur.indexOf(p.u) >= 0 ? ' checked' : '') + '> ' + esc(p.d || p.u) + ' <span class="xs muted">' + esc(p.u) + '</span></label>'; }).join('') +
+    (ppl.length ? '' : '<span class="small muted">Még nincs hallgatói fiók.</span>');
+  $('sh-note').textContent = SH.type === 'melyfuras' ? 'A mélyfúrás csak annál a hallgatónál jelenik meg, aki magát az eseményt is látja (megosztott esemény vagy gyűjtési kör).' :
+    (SH.type === 'kor' ? 'A gyűjtési kör minden eseménye megjelenik a címzetteknél; a saját kulcsukkal mélyfúrást és briefinget készíthetnek belőlük.' : 'A címzett csak olvasni tudja, módosítani nem.');
+  $('sh-err').textContent = '';
+  show('sh-modal', true);
+  $('sh-save').focus();
+});
+function shClose(){ show('sh-modal', false); if (SH.opener && document.body.contains(SH.opener)) SH.opener.focus(); }
+$('sh-cancel').addEventListener('click', shClose);
+$('sh-modal').addEventListener('click', function(ev){ if (ev.target === $('sh-modal')) shClose(); });
+document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && !$('sh-modal').classList.contains('hidden')) shClose(); });
+$('sh-save').addEventListener('click', function(){
+  var to = Array.prototype.map.call($('sh-list').querySelectorAll('input:checked'), function(i){ return i.value; });
+  if (to.indexOf('*') >= 0) to = ['*'];
+  var b = $('sh-save'); b.disabled = true; b.innerHTML = '<span class="spin"></span>Mentés...';
+  call('share', { item_type: SH.type, item_id: SH.id, to: to }).then(function(r){
+    S.home.shares = r.shares;
+    renderRadar();
+    if (S.cmp && S.cmp.length) renderCmp();
+    if (RB.rb) rbRender();
+    if (typeof DD !== 'undefined' && DD && !$('dd-modal').classList.contains('hidden')) ddRender();
+    shClose();
+  }).catch(function(e){ $('sh-err').textContent = e.message; }).then(function(){ b.disabled = false; b.textContent = 'Mentés'; });
+});
+function canOwn(owner){ owner = String(owner || ''); return owner ? !!S.user && owner === S.user.u : isAdmin(); }
+
+/* ---------- Admin ---------- */
+function loadAdmin(){
+  call('admin').then(function(a){
+    $('o-oa').innerHTML = a.openalexKeySet ? '<b class="ok">Beállítva.</b>' : '<b class="warn">Még nincs beállítva.</b>';
+    $('o-db').innerHTML = '<a href="' + esc(safeUrl(a.dbUrl)) + '" target="_blank" rel="noopener">FMCG_Radar_DB megnyitása</a><br><span class="muted">Mai API-költség: $' + Number(a.costToday).toFixed(4) + ' · háttér v' + esc(a.version || '?') + '</span>';
+    $('a-fbu').checked = !!a.feedbackUsers; $('o-fbu').textContent = '';
+  }).catch(function(e){ $('e-app').textContent = e.message; });
+  logInit();
+  call('users').then(renderUsers).catch(function(e){ $('e-user').textContent = e.message; });
+}
+$('a-fbu').addEventListener('change', function(){
+  var on = $('a-fbu').checked, el = $('a-fbu'); el.disabled = true;
+  call('setFeedbackUsers', { on: on }).then(function(r){ $('o-fbu').innerHTML = '<span class="ok">' + (r.feedbackUsers ? 'Bekapcsolva.' : 'Kikapcsolva.') + '</span>'; })
+    .catch(function(e){ el.checked = !on; $('o-fbu').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; })
+    .then(function(){ el.disabled = false; });
+});
+
+/* ---------- Naplók: összecsukható, rendezhető, szűrhető, 10-esével ---------- */
+var PNAME = { rb_plan: 'Kutatói briefing: vázlat', rb_detail: 'Kutatói briefing: témák', rb_lit: 'Kutatói briefing: irodalom', rb_data: 'Kutatói briefing: adatforrások', gather: 'Webes gyűjtés', oa_queries: 'OpenAlex: kifejezések', oa_select: 'OpenAlex: válogatás', brief: 'Briefing', dd_translate: 'Mélyfúrás: fordítás', dd_analysis: 'Mélyfúrás: elemzés', dd_oa: 'Mélyfúrás: tudományos cikkek' };
+var FB_RATE = { jo: ['Jó', 't-ok'], reszben: ['Részben jó', 't-mid'], gyenge: ['Gyenge', 't-hi'] };
+var FB_TYPE = { esemeny: 'Esemény', futas: 'Gyűjtési futás', kor: 'Gyűjtési kör', briefing: 'Briefing', melyfuras: 'Mélyfúrás', forditas: 'Fordítás', kutatoi: 'Kutatói briefing' };
+function num(v, d){ var n = Number(v); return isNaN(n) ? '' : n.toFixed(d); }
+var LOGS = {
+  runs: { title: 'Gyűjtések', unit: 'futás', errLabel: 'Csak problémás',
+    facets: { user: 'Felhasználó', topic: 'Témakör', geo: 'Földrajz' },
+    facetFmt: { topic: topicName },
+    cols: [
+      { k: 'started_at', l: 'Idő' }, { k: 'user', l: 'Ki' }, { k: 'topic', l: 'Témakör', f: function(r){ return esc(topicName(r.topic)); } },
+      { k: 'days', l: 'Nap' }, { k: 'geo', l: 'Földrajz' }, { k: 'focus', l: 'Fókusz', cls: 'wrap' },
+      { k: 'added', l: 'Új' }, { k: 'rejected', l: 'Kiszűrt' }, { k: 'cost_usd', l: 'USD', f: function(r){ return num(r.cost_usd, 3); } },
+      { k: 'ms', l: 'mp', f: function(r){ return Math.round(Number(r.ms || 0) / 1000); } }, { k: 'note', l: 'Megjegyzés', cls: 'wrap' },
+      { k: 'prompt_ver', l: 'Prompt', f: function(r){ return r.prompt_ver === '' || r.prompt_ver == null ? '' : 'v' + esc(r.prompt_ver); } },
+      { k: '', l: '', f: function(r){ return fbBtn('futas', r.run_id, topicName(r.topic) + ', ' + r.started_at, 'Visszajelzés'); } }
+    ] },
+  calls: { title: 'API-hívások', unit: 'hívás', errLabel: 'Csak hibás',
+    facets: { user: 'Felhasználó', key: 'Kulcs', purpose: 'Cél', model: 'Modell' },
+    cols: [
+      { k: 'ts', l: 'Idő' }, { k: 'user', l: 'Ki' }, { k: 'key', l: 'Kulcs', f: function(r){ return r.key === 'sajat' ? '<span class="tag t-lo">saját</span>' : '<span class="tag t-ok">szerver</span>'; } }, { k: 'purpose', l: 'Cél' }, { k: 'model', l: 'Modell' },
+      { k: 'input_tokens', l: 'Token be' }, { k: 'output_tokens', l: 'Token ki' }, { k: 'cost_usd', l: 'USD', f: function(r){ return num(r.cost_usd, 4); } },
+      { k: 'ms', l: 'mp', f: function(r){ return Math.round(Number(r.ms || 0) / 100) / 10; } },
+      { k: 'error', l: 'Megjegyzés', cls: 'wrap', f: function(r){ return (r._err ? '<span class="tag t-hi">hiba</span> ' : '') + esc(r.error); } }
+    ] },
+  feedback: { title: 'Visszajelzések', unit: 'visszajelzés', errLabel: 'Csak gyenge értékelés',
+    facets: { user: 'Felhasználó', target_type: 'Cél típusa', rating: 'Értékelés', prompt_key: 'Prompt' },
+    facetFmt: { target_type: function(v){ return FB_TYPE[v] || v; }, rating: function(v){ return (FB_RATE[v] || [v])[0]; }, prompt_key: function(v){ return PNAME[v] || v; } },
+    cols: [
+      { k: 'ts', l: 'Idő' }, { k: 'user', l: 'Ki' }, { k: 'target_type', l: 'Cél', f: function(r){ return esc(FB_TYPE[r.target_type] || r.target_type); } },
+      { k: 'target_label', l: 'Tétel', cls: 'wrap' },
+      { k: 'rating', l: 'Értékelés', f: function(r){ var x = FB_RATE[r.rating] || [r.rating, 't-lo']; return '<span class="tag ' + x[1] + '">' + esc(x[0]) + '</span>'; } },
+      { k: 'tags', l: 'Címkék', cls: 'wrap' }, { k: 'comment', l: 'Megjegyzés', cls: 'wrap' },
+      { k: 'prompt_key', l: 'Prompt', f: function(r){ return esc((PNAME[r.prompt_key] || r.prompt_key) + (r.prompt_ver !== '' && r.prompt_ver != null ? ' v' + r.prompt_ver : '')); } }
+    ] }
+};
+var LG = {};
+function logInit(){
+  Object.keys(LOGS).forEach(function(k){
+    if (!LG[k]) { LG[k] = { rows: [], sort: { col: '', dir: 'desc' }, f: {}, seq: 0, facets: {} }; logShell(k); }
+    logLoad(k, true);
+  });
+}
+function logShell(k){
+  var L = LOGS[k], el = $('lg-' + k);
+  var fac = Object.keys(L.facets).map(function(f){ return '<div><label class="f" for="lg-' + k + '-' + f + '">' + esc(L.facets[f]) + '</label><select id="lg-' + k + '-' + f + '" data-f="' + f + '"><option value="">Mind</option></select></div>'; }).join('');
+  el.innerHTML = '<summary><span><span class="chev" aria-hidden="true">▸</span><h3>' + esc(L.title) + '</h3></span><span class="sm" id="lg-' + k + '-sum">Betöltés...</span></summary>' +
+    '<div class="fbody"><div class="lgf">' +
+    '<div><label class="f" for="lg-' + k + '-from">Ettől</label><input type="date" id="lg-' + k + '-from" data-f="from"></div>' +
+    '<div><label class="f" for="lg-' + k + '-to">Eddig</label><input type="date" id="lg-' + k + '-to" data-f="to"></div>' + fac +
+    '<div><label class="f" for="lg-' + k + '-q">Keresés</label><input type="text" id="lg-' + k + '-q" data-f="q" placeholder="bármely mezőben"></div>' +
+    '<div><label class="cbx"><input type="checkbox" id="lg-' + k + '-err" data-f="err"> ' + esc(L.errLabel) + '</label></div>' +
+    '<div><button class="btn sec sm" type="button" id="lg-' + k + '-reset">Szűrők törlése</button></div>' +
+    '</div><div class="tablewrap"><table id="lg-' + k + '-t"></table></div>' +
+    '<div class="lgm"><span class="small muted" id="lg-' + k + '-cnt"></span><button class="btn sec sm hidden" type="button" id="lg-' + k + '-more">További 10 betöltése</button></div>' +
+    '<div class="err" id="lg-' + k + '-e" role="alert"></div></div>';
+  var timer = null;
+  Array.prototype.forEach.call(el.querySelectorAll('[data-f]'), function(inp){
+    var f = inp.getAttribute('data-f');
+    var ev = inp.type === 'text' ? 'input' : 'change';
+    inp.addEventListener(ev, function(){
+      LG[k].f[f] = inp.type === 'checkbox' ? inp.checked : inp.value;
+      clearTimeout(timer); timer = setTimeout(function(){ logLoad(k, true); }, inp.type === 'text' ? 400 : 0);
+    });
+  });
+  $('lg-' + k + '-reset').addEventListener('click', function(){
+    LG[k].f = {};
+    Array.prototype.forEach.call(el.querySelectorAll('[data-f]'), function(inp){ if (inp.type === 'checkbox') inp.checked = false; else inp.value = ''; });
+    logLoad(k, true);
+  });
+  $('lg-' + k + '-more').addEventListener('click', function(){ logLoad(k, false); });
+  $('lg-' + k + '-t').addEventListener('click', function(ev){
+    var b = ev.target.closest && ev.target.closest('button.sort'); if (!b) return;
+    var c = b.getAttribute('data-c'), st = LG[k];
+    st.sort = { col: c, dir: st.sort.col === c && st.sort.dir === 'desc' ? 'asc' : 'desc' };
+    logLoad(k, true);
+  });
+}
+function logLoad(k, reset){
+  var st = LG[k], seq = ++st.seq, more = $('lg-' + k + '-more');
+  more.disabled = true; $('lg-' + k + '-e').textContent = '';
+  if (!reset) more.innerHTML = '<span class="spin"></span>Betöltés...';
+  call('adminLog', { table: k, offset: reset ? 0 : st.rows.length, limit: 10, sort: st.sort.col ? st.sort : null, f: st.f }).then(function(d){
+    if (seq !== st.seq) return;
+    st.rows = reset ? d.rows : st.rows.concat(d.rows);
+    st.total = d.total; st.all = d.all; st.sort = d.sort; st.facets = d.facets; st.sum = d.sum;
+    logFacets(k); logRender(k);
+  }).catch(function(e){ if (seq === st.seq) $('lg-' + k + '-e').textContent = e.message; })
+    .then(function(){ if (seq === st.seq) { more.disabled = false; more.textContent = 'További 10 betöltése'; } });
+}
+function logFacets(k){
+  var L = LOGS[k], st = LG[k];
+  Object.keys(L.facets).forEach(function(f){
+    var el = $('lg-' + k + '-' + f), cur = st.f[f] || '', fmt = (L.facetFmt || {})[f] || function(v){ return v; };
+    el.innerHTML = '<option value="">Mind</option>' + (st.facets[f] || []).map(function(o){ return '<option value="' + esc(o.v) + '">' + esc(fmt(o.v)) + ' (' + o.n + ')</option>'; }).join('');
+    el.value = cur;
+  });
+}
+function logRender(k){
+  var L = LOGS[k], st = LG[k];
+  var filtered = Object.keys(st.f).some(function(f){ return !!st.f[f]; });
+  var errWord = k === 'feedback' ? 'gyenge' : (k === 'runs' ? 'problémás' : 'hibás');
+  $('lg-' + k + '-sum').textContent = st.all + ' ' + L.unit + (filtered ? ', a szűrésben ' + st.total : '') +
+    (k !== 'feedback' ? ' · $' + Number(st.sum.cost).toFixed(2) : '') + ' · ' + st.sum.err + ' ' + errWord;
+  var head = '<tr>' + L.cols.map(function(c){
+    if (!c.k) return '<th></th>';
+    var on = st.sort.col === c.k;
+    return '<th' + (on ? ' aria-sort="' + (st.sort.dir === 'asc' ? 'ascending' : 'descending') + '"' : '') + '><button type="button" class="sort" data-c="' + c.k + '" title="Rendezés">' + esc(c.l) +
+      '<span class="ar" aria-hidden="true">' + (on ? (st.sort.dir === 'asc' ? '▲' : '▼') : '↕') + '</span></button></th>';
+  }).join('') + '</tr>';
+  var body = st.rows.map(function(r){
+    return '<tr' + (r._err ? ' class="bad"' : '') + '>' + L.cols.map(function(c){ return '<td' + (c.cls ? ' class="' + c.cls + '"' : '') + '>' + (c.f ? c.f(r) : esc(r[c.k])) + '</td>'; }).join('') + '</tr>';
+  }).join('');
+  $('lg-' + k + '-t').innerHTML = head + (body || '<tr><td colspan="' + L.cols.length + '" class="empty">' + (st.all ? 'A szűrésnek egy sor sem felel meg.' : 'Még nincs bejegyzés.') + '</td></tr>');
+  $('lg-' + k + '-cnt').textContent = st.total ? st.rows.length + ' / ' + st.total + ' sor látszik' : '';
+  show('lg-' + k + '-more', st.rows.length < st.total);
+}
+
+/* ---------- Visszajelzés ---------- */
+var FB_TAGS = {
+  esemeny: ['nem releváns', 'pontatlan összefoglaló', 'téves dátum vagy forrás', 'gyenge forrás', 'túl általános', 'rossz jelentőség', 'rossz témakör', 'nagyon hasznos'],
+  futas: ['hiányzó fontos fejlemény', 'túl kevés találat', 'sok irreleváns találat', 'gyenge források', 'ismétlődés', 'a fókuszt nem tartotta', 'jó válogatás'],
+  kor: ['hiányzó fontos fejlemény', 'túl kevés találat', 'sok irreleváns találat', 'gyenge források', 'ismétlődés', 'a fókuszt nem tartotta', 'kiegyensúlyozott', 'jó válogatás'],
+  briefing: ['túl általános', 'nem a szerepkörre szabott', 'hiányzó fontos téma', 'gyenge javaslatok', 'túl hosszú', 'túl rövid', 'pontatlan hivatkozás', 'jól használható'],
+  melyfuras: ['gyenge kapcsolódó források', 'hiányzó fontos forrás', 'téves idővonal vagy szám', 'felszínes összegzés', 'használhatatlan kutatási változók', 'irreleváns tudományos cikkek', 'irreleváns rokon események', 'nagyon hasznos'],
+  kutatoi: ['túl általános témák', 'nem illik a profilomhoz', 'nem megvalósítható', 'gyenge kutatási kérdések', 'gyenge módszertan', 'irreleváns irodalom', 'téves adatforrás', 'jól használható'],
+  forditas: ['pontatlan fordítás', 'hiányos, kimaradt rész', 'nehézkes magyar szöveg', 'rossz szakszóhasználat', 'nem a cikket fordította', 'jól használható']
+};
+var FB = {};
+function fbAllowed(){ return !!(S.home && S.home.feedbackAllowed); }
+function fbBtn(type, id, label, text){
+  if (!fbAllowed() || !id) return '';
+  if (type === 'futas' && !isAdmin()) return '';
+  var cur = ((S.home.myFeedback || {})[type + ':' + id] || {}).rating;
+  return '<button type="button" class="btn sm sec fbb' + (cur ? ' fb-' + cur : '') + '" data-fbt="' + esc(type) + '" data-fbi="' + esc(id) + '" data-fbl="' + esc(label || '') + '" data-fbx="' + esc(text || 'Visszajelzés') + '">' +
+    esc((text || 'Visszajelzés') + (cur ? ': ' + FB_RATE[cur][0] : '')) + '</button>';
+}
+document.addEventListener('click', function(ev){
+  var b = ev.target.closest && ev.target.closest('.fbb');
+  if (b) { ev.preventDefault(); openFb(b.getAttribute('data-fbt'), b.getAttribute('data-fbi'), b.getAttribute('data-fbl'), b); }
+});
+function openFb(type, id, label, opener){
+  var prev = (S.home.myFeedback || {})[type + ':' + id] || null;
+  FB = { type: type, id: id, rating: prev ? prev.rating : '', tags: prev && prev.tags ? prev.tags.split(';').map(function(t){ return t.trim(); }).filter(String) : [], opener: opener };
+  $('fb-what').textContent = (FB_TYPE[type] || type) + (label ? ': ' + label : '');
+  var tags = FB_TAGS[type] || [];
+  FB.tags.forEach(function(t){ if (tags.indexOf(t) < 0) tags = tags.concat([t]); });
+  $('fb-tags').innerHTML = tags.map(function(t){ return '<button type="button" class="chip' + (FB.tags.indexOf(t) >= 0 ? ' on' : '') + '" data-tag="' + esc(t) + '" aria-pressed="' + (FB.tags.indexOf(t) >= 0) + '">' + esc(t) + '</button>'; }).join('');
+  $('fb-comment').value = prev ? prev.comment : '';
+  $('fb-note').textContent = prev ? 'Erre már küldtél visszajelzést. Az új változat felülírja a korábbit.' : 'A visszajelzés a használt prompt verziójához kapcsolódik, és a Promptok oldalon a finomhangolás alapanyaga lesz.';
+  $('fb-err').textContent = '';
+  fbRate();
+  show('fb-modal', true);
+  (document.querySelector('#fb-rate button.on') || document.querySelector('#fb-rate button')).focus();
+}
+function fbRate(){ Array.prototype.forEach.call($('fb-rate').querySelectorAll('button'), function(b){ var on = b.getAttribute('data-r') === FB.rating; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
+$('fb-rate').addEventListener('click', function(ev){ var b = ev.target.closest('button'); if (!b) return; FB.rating = b.getAttribute('data-r'); fbRate(); });
+$('fb-tags').addEventListener('click', function(ev){
+  var b = ev.target.closest('button'); if (!b) return;
+  var t = b.getAttribute('data-tag'), i = FB.tags.indexOf(t);
+  if (i >= 0) FB.tags.splice(i, 1); else FB.tags.push(t);
+  b.classList.toggle('on', i < 0); b.setAttribute('aria-pressed', i < 0);
+});
+function fbClose(){ show('fb-modal', false); if (FB.opener && document.body.contains(FB.opener)) FB.opener.focus(); }
+$('fb-cancel').addEventListener('click', fbClose);
+$('fb-modal').addEventListener('click', function(ev){ if (ev.target === $('fb-modal')) fbClose(); });
+document.addEventListener('keydown', function(ev){ if (ev.key === 'Escape' && !$('fb-modal').classList.contains('hidden')) fbClose(); });
+$('fb-send').addEventListener('click', function(){
+  if (!FB.rating) { $('fb-err').textContent = 'Válassz értékelést.'; return; }
+  var b = $('fb-send'); b.disabled = true; b.innerHTML = '<span class="spin"></span>Küldés...'; $('fb-err').textContent = '';
+  var payload = { target_type: FB.type, target_id: FB.id, rating: FB.rating, tags: FB.tags, comment: $('fb-comment').value.trim() };
+  call('feedback', payload).then(function(){
+    S.home.myFeedback = S.home.myFeedback || {};
+    S.home.myFeedback[FB.type + ':' + FB.id] = { rating: payload.rating, tags: payload.tags.join('; '), comment: payload.comment };
+    Array.prototype.forEach.call(document.querySelectorAll('.fbb'), function(x){
+      if (x.getAttribute('data-fbt') !== FB.type || x.getAttribute('data-fbi') !== FB.id) return;
+      x.className = 'btn sm sec fbb fb-' + payload.rating; x.textContent = x.getAttribute('data-fbx') + ': ' + FB_RATE[payload.rating][0];
+    });
+    fbClose();
+    if (LG.feedback && !$('t-admin').classList.contains('hidden')) logLoad('feedback', true);
+  }).catch(function(e){ $('fb-err').textContent = e.message; })
+    .then(function(){ b.disabled = false; b.textContent = 'Küldés'; });
+});
+
+/* ---------- Promptok ---------- */
+var P = { info: null, key: 'gather', dirty: false, msg: '' };
+var KIND = { kezi: 'kézi szerkesztés', tanult: 'finomhangolás', visszaallitas: 'visszaállítás', gyari: 'gyári alapérték' };
+var PSTAT = { fuggo: ['Jóváhagyásra vár', 't-mid'], elfogadva: ['Elfogadva', 't-ok'], elvetve: ['Elvetve', 't-lo'], felulirt: ['Felülírta egy újabb javaslat', 't-lo'] };
+var RSTAT = { uj: ['új', 't-ok'], megtartott: ['megtartott', 't-lo'], modositott: ['módosított', 't-mid'] };
+window.addEventListener('beforeunload', function(ev){ if (P.dirty) { ev.preventDefault(); ev.returnValue = ''; } });
+function loadPrompts(){
+  $('e-prompts').textContent = '';
+  if (!P.info) $('p-edit').innerHTML = '<span class="empty"><span class="spin"></span>Betöltés...</span>';
+  return call('prompts').then(function(d){ P.info = d; P.dirty = false; renderPList(); renderPEdit(); })
+    .catch(function(e){ $('e-prompts').textContent = e.message; });
+}
+function curP(){ return P.info.prompts.filter(function(x){ return x.key === P.key; })[0]; }
+function renderPList(){
+  $('p-list').innerHTML = P.info.prompts.map(function(p){
+    var pend = p.proposals.some(function(x){ return x.status === 'fuggo'; });
+    return '<button type="button" role="tab" aria-selected="' + (p.key === P.key) + '" class="' + (p.key === P.key ? 'on' : '') + '" data-k="' + esc(p.key) + '">' + esc(p.name) +
+      '<small>v' + esc(p.active.version) + (p.active.learned_on && p.active.learned ? ' · tanult irányelvekkel' : '') + ' · ' + p.feedback.total + ' visszajelzés' + (pend ? ' · <b>javaslat vár</b>' : '') + '</small></button>';
+  }).join('');
+  Array.prototype.forEach.call($('p-list').querySelectorAll('button'), function(b){
+    b.addEventListener('click', function(){
+      if (b.getAttribute('data-k') === P.key) return;
+      if (P.dirty && !window.confirm('El nem mentett módosítások vannak. Biztosan másik promptra váltasz?')) return;
+      P.key = b.getAttribute('data-k'); P.dirty = false; P.msg = ''; renderPList(); renderPEdit();
+    });
+  });
+}
+function lines(t){ return String(t || '').split(/\n+/).map(function(l){ return l.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim(); }).filter(String); }
+function partHtml(p, a){
+  var val = a.parts[p.id] != null ? a.parts[p.id] : p.dflt;
+  var rows = Math.min(18, Math.max(3, String(val).split('\n').length + Math.ceil(String(val).length / 150)));
+  return '<div class="card pp" data-pid="' + esc(p.id) + '"><div class="pp-h"><h3>' + esc(p.label) + '</h3>' +
+    '<span class="tag t-lo">' + (p.role === 'user' ? 'Felhasználói üzenet' : 'Rendszerüzenet') + '</span>' +
+    (p.cond ? '<span class="tag t-topic">Csak ha van ' + (p.cond === 'focus' ? 'fókusz' : p.cond) + '</span>' : '') +
+    (p.locked ? '<span class="tag t-hi">Zárolt</span>' : '') + '<span class="xs pp-st"></span></div>' +
+    (p.help ? '<div class="mhelp" style="margin:0 0 6px">' + esc(p.help) + '</div>' : '') +
+    (p.req.length ? '<div class="xs muted vars" style="margin-bottom:6px">Kötelező jelölés: ' + p.req.map(function(v){ return '<code>{{' + esc(v) + '}}</code>'; }).join(' ') + '</div>' : '') +
+    '<label class="hidden" for="pt-' + esc(p.id) + '">' + esc(p.label) + '</label>' +
+    '<textarea class="pt" id="pt-' + esc(p.id) + '" data-pid="' + esc(p.id) + '" rows="' + rows + '"' + (p.locked ? ' readonly' : '') + '>' + esc(val) + '</textarea>' +
+    '<div class="row" style="margin-top:6px;justify-content:space-between">' +
+    (p.locked ? '<label class="cbx xs"><input type="checkbox" class="unlock" data-pid="' + esc(p.id) + '"> Feloldás szerkesztésre (ha a mezőnevek elromlanak, a feldolgozás leáll)</label>' : '<span></span>') +
+    '<button type="button" class="btn sm sec" data-dflt="' + esc(p.id) + '">Gyári szöveg visszatöltése</button></div></div>';
+}
+function learnedHtml(p){
+  var a = p.active, fb = p.feedback;
+  var pend = p.proposals.filter(function(x){ return x.status === 'fuggo'; })[0];
+  var old = p.proposals.filter(function(x){ return x.status !== 'fuggo'; });
+  var tags = Object.keys(fb.tags || {}).sort(function(x, y){ return fb.tags[y] - fb.tags[x]; }).slice(0, 6);
+  var ms = (P.info.models || []).map(function(m){ return '<option value="' + esc(m.id) + '"' + (m.id === 'claude-sonnet-5-5' ? ' selected' : '') + '>' + esc(m.name + ' (' + m.tag + ')') + '</option>'; }).join('');
+  return '<div class="card pp learned" id="p-learned"><div class="pp-h"><h3>Tanult irányelvek</h3><span class="tag t-topic">Automatikusan finomhangolt rész</span><span class="xs pp-st" id="pl-st"></span></div>' +
+    '<div class="mhelp" style="margin:0 0 8px">Soronként egy irányelv, legfeljebb ' + P.info.learnedMax + '. Bekapcsolva a kimeneti formátum elé kerül, ezzel a fejléccel: „' + esc(P.info.learnedHeader) + '”. Kézzel is szerkesztheted, a mentés új verzió.' +
+    (a.learned_at ? ' Utoljára módosítva: ' + esc(a.learned_at) + '.' : '') + '</div>' +
+    '<label class="cbx"><input type="checkbox" id="pl-on"' + (a.learned_on ? ' checked' : '') + '> Bekapcsolva (bekerül a promptba)</label>' +
+    '<label class="hidden" for="pl-text">Tanult irányelvek</label><textarea class="pt" id="pl-text" rows="' + Math.max(3, lines(a.learned).length + 1) + '" placeholder="Még nincs tanult irányelv. Készíts javaslatot a visszajelzésekből, vagy írd be kézzel, soronként egyet.">' + esc(lines(a.learned).join('\n')) + '</textarea>' +
+    '<div class="xs muted" id="pl-cnt"></div>' +
+    '<h4>Finomhangolás a visszajelzésekből</h4>' +
+    '<div class="stat"><span><b>' + fb.total + '</b> visszajelzés</span><span><b>' + (fb.jo || 0) + '</b> jó, <b>' + (fb.reszben || 0) + '</b> részben, <b>' + (fb.gyenge || 0) + '</b> gyenge</span>' +
+    '<span><b>' + fb.since + '</b> új a tanult irányelvek legutóbbi módosítása óta</span></div>' +
+    (tags.length ? '<div class="xs muted">Leggyakoribb címkék: ' + tags.map(function(t){ return esc(t) + ' (' + fb.tags[t] + ')'; }).join(', ') + '</div>' : '') +
+    '<div class="row" style="margin-top:10px"><div style="min-width:220px"><label class="f" for="pl-model" style="margin-top:0">Modell a javaslathoz</label><select id="pl-model">' + ms + '</select></div>' +
+    '<button type="button" class="btn" id="pl-prop" style="align-self:flex-end"' + (fb.total ? '' : ' disabled') + '>Javaslat készítése</button>' +
+    '<span class="small muted" style="align-self:flex-end">' + (fb.total ? 'A legutóbbi legfeljebb 80 visszajelzésből, a tartalommal együtt. Élesbe csak jóváhagyás után kerül.' : 'Ehhez a prompthoz még nincs visszajelzés.') + '</span></div>' +
+    '<div class="err" id="pl-e" role="alert"></div>' +
+    (pend ? proposalHtml(pend, a) : '') +
+    (old.length ? '<details style="margin-top:12px"><summary class="small">Korábbi javaslatok (' + old.length + ')</summary>' + old.map(function(x){
+      var s = PSTAT[x.status] || [x.status, 't-lo'];
+      return '<div class="small" style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="tag ' + s[1] + '">' + esc(s[0]) + '</span> ' + esc(x.created_at) + ' · ' + esc(x.feedback_count) + ' visszajelzés · ' + esc(x.model) +
+        (x.decided_by ? ' · döntött: ' + esc(x.decided_by) + ' ' + esc(x.decided_at) : '') + '<div class="xs muted">' + esc((x.detail && x.detail.osszegzes) || '') + '</div></div>';
+    }).join('') + '</details>' : '') +
+    '</div>';
+}
+function proposalHtml(x, a){
+  var d = x.detail || {}, rules = d.iranyelvek || [];
+  var cur = lines(a.learned);
+  return '<div class="prop" id="pl-prop-box"><div class="pp-h"><h4 style="margin:0">Javaslat jóváhagyásra</h4><span class="tag t-mid">Jóváhagyásra vár</span></div>' +
+    '<div class="xs muted">' + esc(x.created_at) + ' · ' + esc(x.model) + ' · ' + esc(x.feedback_count) + ' visszajelzés alapján · kiinduló verzió: v' + esc(x.base_version) + (x.cost_usd !== '' ? ' · $' + num(x.cost_usd, 4) : '') + '</div>' +
+    (d.osszegzes ? '<p class="small">' + esc(d.osszegzes) + '</p>' : '') +
+    '<div class="pcols"><div><h4>Jelenlegi' + (a.learned_on ? '' : ' (kikapcsolva)') + '</h4>' + (cur.length ? '<ol class="small">' + cur.map(function(l){ return '<li>' + esc(l) + '</li>'; }).join('') + '</ol>' : '<p class="small muted">Nincs tanult irányelv.</p>') + '</div>' +
+    '<div><h4>Javasolt</h4>' + (rules.length ? '<ol class="small">' + rules.map(function(r){ var s = RSTAT[r.statusz] || [r.statusz || '', 't-lo'];
+      return '<li>' + esc(r.szoveg) + ' <span class="tag ' + s[1] + '">' + esc(s[0]) + '</span><div class="xs muted">' + esc(r.indoklas || '') + (r.tamogato_visszajelzesek ? ' (' + esc(r.tamogato_visszajelzesek) + ' visszajelzés)' : '') + '</div></li>'; }).join('') + '</ol>' : '<p class="small muted">A modell nem javasolt irányelvet.</p>') + '</div></div>' +
+    ((d.torolt_iranyelvek || []).length ? '<h4>Törlésre javasolt</h4><ul class="small">' + d.torolt_iranyelvek.map(function(r){ return '<li>' + esc(r.szoveg) + ' <span class="xs muted">(' + esc(r.ok) + ')</span></li>'; }).join('') + '</ul>' : '') +
+    ((d.kihagyott_visszajelzesek || []).length ? '<details><summary class="small">Figyelmen kívül hagyott visszajelzések (' + d.kihagyott_visszajelzesek.length + ')</summary><ul class="small">' + d.kihagyott_visszajelzesek.map(function(r){ return '<li>' + esc(r.osszegzes) + ' <span class="xs muted">(' + esc(r.ok) + ')</span></li>'; }).join('') + '</ul></details>' : '') +
+    '<label class="f" for="pp-text">Élesítendő szöveg (jóváhagyás előtt szerkeszthető, soronként egy irányelv)</label><textarea class="pt" id="pp-text" rows="' + Math.max(3, rules.length + 1) + '">' + esc(lines(x.learned).join('\n')) + '</textarea>' +
+    '<div class="row" style="margin-top:10px"><button type="button" class="btn" id="pp-ok" data-id="' + esc(x.proposal_id) + '">Jóváhagyás és élesítés</button><button type="button" class="btn sec" id="pp-no" data-id="' + esc(x.proposal_id) + '">Elvetés</button></div>' +
+    '<div class="err" id="pp-e" role="alert"></div></div>';
+}
+function renderPEdit(){
+  var p = curP(), a = p.active;
+  var varsH = Object.keys(p.vars || {}).length ? '<div class="small vars" style="margin-top:8px"><b>Behelyettesítések:</b> ' + Object.keys(p.vars).map(function(v){ return '<code>{{' + esc(v) + '}}</code> ' + esc(p.vars[v]); }).join(' · ') + '</div>' : '<div class="small muted" style="margin-top:8px">Ebben a promptban nincs behelyettesítés.</div>';
+  var partsH = '';
+  p.parts.forEach(function(x){ if (x.output) partsH += learnedHtml(p); partsH += partHtml(x, a); });
+  if (!p.parts.some(function(x){ return x.output; })) partsH += learnedHtml(p);
+  var hist = '<table><tr><th>Verzió</th><th>Típus</th><th>Idő</th><th>Ki</th><th>Tanult</th><th>Megjegyzés</th><th></th></tr>' +
+    p.history.map(function(h){ return '<tr><td><b>v' + esc(h.version) + '</b>' + (h.active ? ' <span class="tag t-ok">aktív</span>' : '') + '</td><td>' + esc(KIND[h.kind] || h.kind) + '</td><td>' + esc(h.created_at) + '</td><td>' + esc(h.created_by) + '</td><td>' + (h.learned_on ? 'be' : 'ki') + '</td><td>' + esc(h.note) + '</td><td>' +
+      (h.active ? '' : '<button type="button" class="btn sm sec" data-restore="' + esc(h.version) + '">Visszaállítás</button>') + '</td></tr>'; }).join('') +
+    '<tr><td><b>v0</b>' + (a.version === 0 ? ' <span class="tag t-ok">aktív</span>' : '') + '</td><td>gyári alapérték</td><td></td><td></td><td>ki</td><td>A kódba írt eredeti prompt</td><td>' + (a.version === 0 ? '' : '<button type="button" class="btn sm sec" data-restore="0">Visszaállítás</button>') + '</td></tr></table>';
+  $('p-edit').innerHTML =
+    '<div class="card"><div class="pp-h"><h2 style="margin:0">' + esc(p.name) + '</h2><span class="tag t-ok">aktív: v' + esc(a.version) + '</span></div>' +
+    '<p class="small" style="margin:6px 0">' + esc(p.where) + '</p>' +
+    '<div class="xs muted">' + (a.version ? esc((KIND[a.kind] || a.kind) + ', ' + a.created_at + ', ' + a.created_by) + (a.note ? ' · ' + esc(a.note) : '') : 'Gyári alapérték, még nem volt módosítva.') + '</div>' + varsH + '</div>' +
+    partsH +
+    '<details class="card fold" id="p-prev"><summary><span><span class="chev" aria-hidden="true">▸</span><h3>A teljes prompt előnézete</h3></span><span class="sm">mintaértékekkel, a szerkesztett állapot szerint</span></summary><div class="fbody" id="p-prev-b"></div></details>' +
+    '<details class="card fold"><summary><span><span class="chev" aria-hidden="true">▸</span><h3>Verziótörténet</h3></span><span class="sm">' + p.history.length + ' mentett verzió</span></summary><div class="fbody tablewrap" id="p-hist">' + hist + '</div></details>' +
+    '<div class="savebar"><label class="hidden" for="p-note">Megjegyzés a verzióhoz</label><input type="text" id="p-note" placeholder="Megjegyzés a verzióhoz (pl. erősebb forráskritika)"><button type="button" class="btn" id="p-save" disabled>Mentés új verzióként</button><button type="button" class="btn sec" id="p-undo" disabled>Módosítások elvetése</button><span class="small" id="p-msg">' + P.msg + '</span></div>';
+  pBind(); pState();
+}
+function pVals(){
+  var p = curP(), o = { parts: {}, unlock: false };
+  p.parts.forEach(function(x){ o.parts[x.id] = $('pt-' + x.id).value.replace(/\r/g, '').trim(); });
+  Array.prototype.forEach.call(document.querySelectorAll('#p-edit .unlock'), function(c){ if (c.checked) o.unlock = true; });
+  o.learned = lines($('pl-text').value).join('\n'); o.learned_on = $('pl-on').checked;
+  return o;
+}
+function pState(){
+  var p = curP(), a = p.active, v = pVals(), dirty = false;
+  p.parts.forEach(function(x){
+    var box = document.querySelector('.pp[data-pid="' + x.id + '"] .pp-st');
+    var mod = v.parts[x.id] !== String(a.parts[x.id]).trim(), dif = v.parts[x.id] !== String(x.dflt).trim();
+    if (mod) dirty = true;
+    box.innerHTML = (mod ? '<span class="st-mod">módosítva, nincs mentve</span>' : '') + (mod && dif ? ' · ' : '') + (dif ? '<span class="st-dif">eltér a gyári szövegtől</span>' : '');
+  });
+  var lmod = v.learned !== lines(a.learned).join('\n') || v.learned_on !== !!a.learned_on;
+  if (lmod) dirty = true;
+  var n = lines($('pl-text').value).length;
+  $('pl-st').innerHTML = lmod ? '<span class="st-mod">módosítva, nincs mentve</span>' : '';
+  $('pl-cnt').innerHTML = n + ' / ' + P.info.learnedMax + ' irányelv' + (n > P.info.learnedMax ? ' <span class="err">(túl sok)</span>' : '');
+  P.dirty = dirty;
+  $('p-save').disabled = !dirty; $('p-undo').disabled = !dirty;
+  if ($('p-prev').open) pPreview();
+}
+function pPreview(){
+  var p = curP(), v = pVals(), sample = p.sample || {}, sys = [], usr = [], done = false, ln = lines(v.learned);
+  function mark(t){ return esc(t).replace(/\{\{(\w+)\}\}/g, function(m, k){ return sample[k] !== undefined ? '<mark title="{{' + k + '}}">' + esc(sample[k]) + '</mark>' : m; }); }
+  function learned(){ if (done) return; done = true; if (v.learned_on && ln.length) sys.push('<span class="lrn">' + esc(P.info.learnedHeader) + '\n' + ln.map(function(l){ return '- ' + esc(l); }).join('\n') + '</span>'); }
+  p.parts.forEach(function(x){
+    if (x.cond && !String(sample[x.cond] || '').trim()) return;
+    if (x.output) learned();
+    (x.role === 'user' ? usr : sys).push(mark(v.parts[x.id]));
+  });
+  learned();
+  $('p-prev-b').innerHTML = '<p class="xs muted" style="margin:10px 0 0">Kiemelve a mintaértékek (például fókusz: „' + esc(sample.focus || 'nincs') + '”) és a tanult irányelvek. A feltételes részek a mintában szerepelnek. Ha a gyűjtésnél nincs fókusz, kimaradnak.</p>' +
+    '<h4>Rendszerüzenet</h4><pre class="prev">' + sys.join('\n') + '</pre>' +
+    (usr.length ? '<h4>Felhasználói üzenet (szerkeszthető része)</h4><pre class="prev">' + usr.join('\n') + '</pre>' : '<p class="xs muted">A felhasználói üzenetet (adatok) a kód állítja össze.</p>');
+}
+/* Egyszer kötött, delegált figyelők: a szerkesztő újrarajzolásakor nem halmozódnak. */
+$('p-edit').addEventListener('input', function(ev){ if (P.info && ev.target.matches('textarea.pt:not(#pp-text)')) pState(); });
+$('p-edit').addEventListener('change', function(ev){
+  if (!P.info) return;
+  if (ev.target.matches('.unlock')) { $('pt-' + ev.target.getAttribute('data-pid')).readOnly = !ev.target.checked; pState(); }
+  if (ev.target.id === 'pl-on') pState();
+});
+function pBind(){
+  var ed = $('p-edit');
+  $('p-prev').addEventListener('toggle', function(){ if ($('p-prev').open) pPreview(); });
+  Array.prototype.forEach.call(ed.querySelectorAll('[data-dflt]'), function(b){
+    b.addEventListener('click', function(){
+      var id = b.getAttribute('data-dflt'), x = curP().parts.filter(function(q){ return q.id === id; })[0], ta = $('pt-' + id);
+      if (ta.readOnly) { $('p-msg').innerHTML = '<span class="err">A zárolt részhez előbb kapcsold be a feloldást.</span>'; return; }
+      ta.value = x.dflt; pState();
+    });
+  });
+  $('p-undo').addEventListener('click', function(){ if (window.confirm('Elveted a nem mentett módosításokat?')) { P.dirty = false; P.msg = ''; renderPEdit(); } });
+  $('p-save').addEventListener('click', function(){
+    var v = pVals(), b = $('p-save');
+    v.key = P.key; v.note = $('p-note').value.trim();
+    b.disabled = true; b.innerHTML = '<span class="spin"></span>Mentés...'; $('p-msg').textContent = '';
+    call('savePrompt', v).then(function(r){ P.info = r.info; P.dirty = false; P.msg = '<span class="ok">Mentve: v' + r.saved + ', élesben.</span>'; renderPList(); renderPEdit(); })
+      .catch(function(e){ $('p-msg').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; b.disabled = false; b.textContent = 'Mentés új verzióként'; });
+  });
+  Array.prototype.forEach.call(ed.querySelectorAll('[data-restore]'), function(b){
+    b.addEventListener('click', function(){
+      var ver = b.getAttribute('data-restore');
+      if (!window.confirm((ver === '0' ? 'Visszaállítod a gyári alapértéket (tanult irányelvek nélkül)?' : 'Visszaállítod a v' + ver + ' verziót?') + ' Ez új verzióként kerül élesbe.' + (P.dirty ? ' A nem mentett módosítások elvesznek.' : ''))) return;
+      b.disabled = true;
+      call('restorePrompt', { key: P.key, version: Number(ver) }).then(function(r){ P.info = r.info; P.dirty = false; P.msg = '<span class="ok">Visszaállítva, új verzió: v' + r.saved + '.</span>'; renderPList(); renderPEdit(); })
+        .catch(function(e){ $('p-msg').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; b.disabled = false; });
+    });
+  });
+  var prop = $('pl-prop');
+  prop.addEventListener('click', function(){
+    if (P.dirty && !window.confirm('A javaslat a mentett (aktív) verzióból indul, a nem mentett módosításaid nem számítanak bele. Folytatod?')) return;
+    prop.disabled = true; $('pl-e').textContent = '';
+    var t0 = Date.now(), tm = setInterval(function(){ prop.innerHTML = '<span class="spin"></span>Készül... ' + Math.round((Date.now() - t0) / 1000) + ' mp'; }, 1000);
+    prop.innerHTML = '<span class="spin"></span>Készül...';
+    call('proposeLearned', { key: P.key, model: $('pl-model').value }).then(function(r){ P.info = r.info; P.dirty = false; P.msg = '<span class="ok">Elkészült a javaslat ($' + num(r.cost_usd, 4) + '). Nézd át, és döntsd el, élesíted-e.</span>'; renderPList(); renderPEdit(); var bx = $('pl-prop-box'); if (bx) bx.scrollIntoView({ block: 'start' }); })
+      .catch(function(e){ $('pl-e').textContent = e.message; prop.disabled = false; prop.textContent = 'Javaslat készítése'; })
+      .then(function(){ clearInterval(tm); });
+  });
+  var ok = $('pp-ok'), no = $('pp-no');
+  if (ok) ok.addEventListener('click', function(){
+    if (P.dirty && !window.confirm('A jóváhagyás az aktív verzióból készít új verziót, a nem mentett módosításaid elvesznek. Folytatod?')) return;
+    ok.disabled = true; no.disabled = true;
+    call('decideProposal', { proposal_id: ok.getAttribute('data-id'), accept: true, learned: $('pp-text').value }).then(function(r){ P.info = r.info; P.dirty = false; P.msg = '<span class="ok">Jóváhagyva, élesben: v' + r.saved + '.</span>'; renderPList(); renderPEdit(); })
+      .catch(function(e){ $('pp-e').textContent = e.message; ok.disabled = false; no.disabled = false; });
+  });
+  if (no) no.addEventListener('click', function(){
+    if (!window.confirm('Elveted a javaslatot? A prompt nem változik.')) return;
+    ok.disabled = true; no.disabled = true;
+    call('decideProposal', { proposal_id: no.getAttribute('data-id'), accept: false }).then(function(r){ P.info = r.info; P.msg = '<span class="ok">A javaslat elvetve.</span>'; renderPList(); renderPEdit(); })
+      .catch(function(e){ $('pp-e').textContent = e.message; ok.disabled = false; no.disabled = false; });
+  });
+}
+function renderUsers(us){
+  var rl = { admin: 'admin', felhasznalo: 'felhasználó' };
+  $('users').innerHTML = '<tr><th>Felhasználó</th><th>Név</th><th>Szerepkör</th><th>Létrehozva</th></tr>' + us.map(function(u){ return '<tr><td>' + esc(u.username) + '</td><td>' + esc(u.display_name) + '</td><td>' + esc(rl[u.role] || u.role) + '</td><td>' + esc(u.created_at) + '</td></tr>'; }).join('');
+}
+$('f-user').addEventListener('submit', function(ev){
+  ev.preventDefault(); $('e-user').textContent = '';
+  call('addUser', { username: $('u-user').value.trim(), display_name: $('u-name').value.trim(), role: $('u-role').value, password: $('u-pass').value })
+    .then(function(us){ renderUsers(us); $('f-user').reset(); $('e-user').innerHTML = '<span class="ok">Felvéve.</span>'; }).catch(function(e){ $('e-user').textContent = e.message; });
+});
+$('b-test').addEventListener('click', function(){
+  var b = $('b-test'); b.disabled = true; $('o-test').textContent = 'Hívás...';
+  call('testApi').then(function(r){ $('o-test').textContent = 'Válasz: "' + r.text + '" · ' + r.ms + ' ms · $' + r.cost_usd; })
+    .catch(function(e){ $('o-test').innerHTML = '<span class="err">' + esc(e.message) + '</span>'; }).then(function(){ b.disabled = false; });
+});
+$('f-oakey').addEventListener('submit', function(ev){
+  ev.preventDefault(); $('e-oakey').textContent = '';
+  call('setOaKey', { key: $('k-oakey').value.trim() }).then(function(){ $('f-oakey').reset(); $('e-oakey').innerHTML = '<span class="ok">Mentve.</span>'; $('o-oa').innerHTML = '<b class="ok">Beállítva.</b>'; S.home.openalexReady = true; $('g-oa-h').textContent = ''; })
+    .catch(function(e){ $('e-oakey').textContent = e.message; });
+});
+$('f-key').addEventListener('submit', function(ev){
+  ev.preventDefault(); $('e-key').textContent = '';
+  call('setKey', { key: $('k-key').value.trim() }).then(function(){ $('f-key').reset(); $('e-key').innerHTML = '<span class="ok">Mentve.</span>'; }).catch(function(e){ $('e-key').textContent = e.message; });
+});
+
+boot();
+</script>
+</body>
+</html>
