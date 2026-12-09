@@ -18,7 +18,7 @@ function makeEnv(files, serverFetch) {
         };
       },
       appendRow(row) { data.push(row.map(v => (typeof v === 'string' && v[0] === "'") ? v.slice(1) : v)); },
-      setFrozenRows() {}, setName(n) { delete sheets[sh.name]; sh.name = n; sheets[n] = sh; return sh; }
+      setFrozenRows() {}, clear() { data.length = 0; return sh; }, setName(n) { delete sheets[sh.name]; sh.name = n; sheets[n] = sh; return sh; }
     };
     return sh;
   }
