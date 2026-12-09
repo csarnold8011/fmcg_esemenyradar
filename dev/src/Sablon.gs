@@ -142,7 +142,8 @@ PROMPTS.tpl_plan = {
       text: [
         'Arra, amit a hallgató a nem érdekli mezőben megadott, ne javasolj témakört, és a keresőkifejezésekben se szerepeljen.',
         'Ne legyen általános, minden ágazatra igaz témakör (például önmagában digitalizáció vagy fenntarthatóság); ha egy ilyen terület fontos, a hallgató területére és témájára szűkítve fogalmazd meg.',
-        'Ne javasolj olyan témakört, amelyhez a megadott földrajzi körben és nyelveken várhatóan alig van forrás.'
+        'Ne javasolj olyan témakört, amelyhez a megadott földrajzi körben és nyelveken várhatóan alig van forrás.',
+        'A keresőkifejezésekben ne szerepeljen évszám, konkrét dátum vagy időre utaló szó (például 2025, idei, legújabb), mert a terv hosszabb ideig használatban marad és a gyűjtés időablakát a rendszer külön adja meg. Kivétel, ha a hallgató a sablonban kifejezetten kéri.'
       ].join('\n') },
     { id: 'ujra', label: '6. Újragenerálási kérés', role: 'user', cond: 'elozo_terv',
       help: 'Csak újragenerálásnál kerül a promptba.',
@@ -185,7 +186,7 @@ PROMPTS.tpl_topic = {
         'Ne használj gondolatjelet (em dash) és gondolatjeles közbeékelést; vesszőt, zárójelet vagy külön mondatot használj.'
       ].join('\n') },
     { id: 'kizarasok', label: '5. Kizárások', role: 'system',
-      text: 'Arra, amit a hallgató a nem érdekli mezőben megadott, ne térj ki, és a keresőkifejezésekben se szerepeljen. Ne fogalmazz általános, minden ágazatra igaz témakört.' },
+      text: 'Arra, amit a hallgató a nem érdekli mezőben megadott, ne térj ki, és a keresőkifejezésekben se szerepeljen. Ne fogalmazz általános, minden ágazatra igaz témakört. A keresőkifejezésekben ne szerepeljen évszám, konkrét dátum vagy időre utaló szó (például 2025, idei, legújabb), mert a terv hosszabb ideig használatban marad és a gyűjtés időablakát a rendszer külön adja meg. Kivétel, ha a hallgató a sablonban kifejezetten kéri.' },
     { id: 'ujra', label: '6. Újragenerálási kérés', role: 'user', cond: 'indoklas',
       help: 'Csak akkor kerül a promptba, ha a hallgató indoklást írt.',
       text: 'A hallgató kérése ehhez a témakörhöz: {{indoklas}}. Ezt vedd figyelembe; ami a jelenlegi változatban jó, azt tartsd meg.' },
