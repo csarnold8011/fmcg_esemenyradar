@@ -1,6 +1,6 @@
 # Eseményradar 2.0 fejlesztői anyagok
 
-Állapot: 2026. december 9. Az `index-dev.html` a 2.0 TESZT felület (1.5 + Kiinduló sablon fül). Az API_URL még helyőrző.
+Állapot: 2026. december 9. Az `index-dev.html` a 2.0 TESZT felület (1.5 + Kiinduló sablon fül), az „ÜDP 2.0 teszt” Apps Script-projekthez kötve (Kód, Kutatoi, Sablon).
 
 ## Háttér (Apps Script), fájlsorrend: Kód, Kutatoi, Jovokep, Sablon
 - `src/Kod.gs`, `src/Kutatoi.gs`: az éles 1.3/1.4 kód az 1.5 átalakítással (saját kulcs, saját tér). A `build/patch_kod.py` és `build/patch_kut.py` az éles forrásból állítja elő (a 2026-12-09-i éles kódra hibátlanul ráfut).
