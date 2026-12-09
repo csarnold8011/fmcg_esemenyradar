@@ -1,0 +1,82 @@
+import json, urllib.request, sys
+from playwright.sync_api import sync_playwright
+LEAK = []
+def fwd(route, path):
+    body = route.request.post_data or ''
+    if 'sk-ant-STUDENT' in body and path == '/api': LEAK.append(body[:200])
+    req = urllib.request.Request('http://127.0.0.1:8787' + path, data=body.encode(), headers={'content-type': 'application/json', 'x-api-key': route.request.headers.get('x-api-key', '')}, method='POST')
+    route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=urllib.request.urlopen(req).read())
+def stats(): return json.loads(urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8787/stats', data=b'{}', method='POST')).read())
+errs = []
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    pg = b.new_page(viewport={'width': 1400, 'height': 1000})
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.on('dialog', lambda d: d.accept())
+    pg.route('https://script.google.com/**', lambda r: fwd(r, '/api'))
+    pg.route('https://api.anthropic.com/**', lambda r: fwd(r, '/claude'))
+    pg.goto('file:///home/claude/test/page.html')
+    pg.fill('#l-user', 'hal1'); pg.fill('#l-pass', 'jelszo123456'); pg.click('#b-login')
+    pg.wait_for_selector('#v-app:not(.hidden)')
+    pg.click('#nav-keys'); pg.fill('#k-anth', 'sk-ant-STUDENT-123'); pg.click('#f-keys button[type=submit]')
+    pg.click('#nav button[data-tab=tpl]')
+    pg.wait_for_selector('#tp-list')
+    pg.wait_for_timeout(400)
+    pg.click('#tp-new')
+    pg.fill('#tpf-nev', 'Doktori téma')
+    pg.fill('#tpf-terulet', 'élelmiszer-kiskereskedelem')
+    pg.fill('#tpf-szerep', 'kategóriamenedzser egy hazai kereskedelmi hálózatnál')
+    pg.fill('#tpf-tema', 'A saját márkás termékek árazása és a fogyasztói árérzékenység infláció idején')
+    pg.fill('#tpf-kulcsfogalmak', 'saját márka\nárérzékenység\ninfláció\npromóció')
+    pg.fill('#tpf-nem_erdekli', 'e-kereskedelmi logisztika')
+    pg.click('#tpf-nyelvek label:has-text("német")')
+    pg.screenshot(path='s1_form.png', full_page=True)
+    pg.click('#tp-save')
+    pg.wait_for_selector('[data-tpact=run]')
+    assert 'Aktív sablon' in pg.inner_text('#tp-active'), pg.inner_text('#tp-active')
+    pg.click('[data-tpact=preview]'); pg.wait_for_selector('#tp-pv textarea')
+    pv = pg.input_value('#tp-pv textarea >> nth=1')
+    assert 'Kulcsfogalmak: saját márka; árérzékenység; infláció; promóció' in pv and 'magyar, angol, német' in pv, pv
+    pg.screenshot(path='s2_preview.png'); pg.click('#tp-pv-close')
+    pg.click('[data-tpact=run]'); pg.wait_for_selector('.tp-topic')
+    assert pg.locator('.tp-topic').count() == 6
+    pg.screenshot(path='s3_plan.png', full_page=True)
+    # kézi szerkesztés + mentés
+    pg.fill('#tpt-0-nev', 'Árszabályozás és árrésstop')
+    pg.fill('#tpt-0-n', '15')
+    assert 'El nem mentett' in pg.inner_text('#tp-dirty')
+    pg.click('[data-tpi="1"] [data-tpact=up]')
+    pg.click('#tp-plan-save'); pg.wait_for_timeout(500)
+    assert pg.input_value('#tpt-1-nev') == 'Árszabályozás és árrésstop', pg.input_value('#tpt-1-nev')
+    assert pg.input_value('#tpt-1-n') == '15'
+    # egy témakör újragenerálása indoklással
+    pg.click('[data-tpi="1"] [data-tpact=regen1]'); pg.fill('#tpt-1-why', 'legyen benne az uniós szabályozás is')
+    pg.click('[data-tpi="1"] [data-tpact=preview1]'); pg.wait_for_selector('#tp-pv textarea')
+    assert 'uniós szabályozás is' in pg.input_value('#tp-pv textarea >> nth=1'); pg.click('#tp-pv-close')
+    pg.click('[data-tpi="1"] [data-tpact=regen1go]'); pg.wait_for_function("document.querySelector('#tpt-1-nev') && document.querySelector('#tpt-1-nev').value === 'Uniós árszabályozás'")
+    assert pg.input_value('#tpt-1-n') == '15', 'a forrásszám megmarad'
+    # teljes újragenerálás indoklással
+    pg.click('.tp-regen summary'); pg.fill('#tp-why', 'kevésbé hírszerű')
+    pg.click('.tp-regen [data-tpact=run]'); pg.wait_for_function("document.querySelector('#tp-msg').textContent.indexOf('Kész') >= 0")
+    assert '2 korábbi változat' in pg.inner_text('#tp-plan') or 'korábbi változat' in pg.inner_text('#tp-plan')
+    # második sablon, aktiválás
+    pg.click('[data-tpact=copy]'); pg.wait_for_timeout(400)
+    assert pg.locator('.tp-item').count() == 2
+    pg.click('[data-tpact=activate]'); pg.wait_for_timeout(400)
+    assert '(másolat)' in pg.inner_text('#tp-active')
+    pg.screenshot(path='s4_two.png', full_page=True)
+    st = stats()
+    # admin nézet: a hallgató sablonjai csak olvasásra
+    pg.click('#b-logout'); pg.fill('#l-user', 'admin'); pg.fill('#l-pass', 'jelszo123456'); pg.click('#b-login')
+    pg.wait_for_selector('#v-app:not(.hidden)'); pg.wait_for_timeout(500)
+    pg.click('#nav button[data-tab=tpl]'); pg.wait_for_timeout(400)
+    assert 'Még nincs sablonod' in pg.inner_text('#tp-list')
+    pg.select_option('#viewSel', 'u:hal1'); pg.wait_for_timeout(800)
+    assert pg.locator('.tp-item').count() == 2 and pg.is_visible('#tp-ro') and not pg.is_visible('#tp-new')
+    assert pg.locator('#tp-save').count() == 0 and pg.locator('#tpt-0-nev').is_disabled()
+    pg.click('[data-tpact=preview]'); pg.wait_for_selector('#tp-pv textarea'); pg.click('#tp-pv-close')
+    pg.screenshot(path='s5_admin.png', full_page=True)
+    b.close()
+print('stats', st, 'leak', LEAK, 'errors', errs)
+assert st['serverCalls'] == 0 and st['browserClaude'] == 3 and set(st['keysSeen']) == {'sk-ant-STUDENT-123'} and not LEAK and not errs
+print('E2E OK')

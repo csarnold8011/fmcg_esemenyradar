@@ -1,0 +1,14 @@
+/* 2.0: kiinduló sablonok */
+.tp-wrap{display:grid;grid-template-columns:280px 1fr;gap:16px;align-items:start}
+@media(max-width:900px){.tp-wrap{grid-template-columns:1fr}}
+.tp-side{position:sticky;top:86px}
+.tp-item{border:1px solid var(--line);border-radius:4px;padding:8px 10px;margin:6px 0;cursor:pointer;background:#fff}
+.tp-item:hover{border-color:var(--accent-2)} .tp-item.on{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+.tp-name{font-weight:600;font-size:14.5px}
+.tp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px 14px;margin-top:8px}
+.tp-f.wide{grid-column:1/-1}
+.tp-topic{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:4px;padding:12px;margin:12px 0;background:#fff}
+.tp-topic.off{opacity:.6;border-left-color:#999}
+.tp-one{margin-top:10px;padding:10px;background:var(--paper);border-radius:4px}
+.tp-regen summary{cursor:pointer}
+label.chip input{display:none}
