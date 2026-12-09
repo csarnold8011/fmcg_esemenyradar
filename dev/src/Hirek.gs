@@ -17,6 +17,9 @@
 
 if (typeof TPL_VARS === 'undefined') throw new Error('A Hirek fájlnak a Sablon fájl után kell következnie (a szerkesztőben húzd lejjebb).');
 
+// Verziószám-emelés: ettől futnak le újra a sémaellenőrzés (új lapok: news, newsruns) és az új config-kulcsok felvétele.
+APP_VERSION = '2.0-dev-2';
+
 SCHEMA.news = ['news_id', 'tpl_id', 'owner', 'topic_id', 'topic_name', 'url', 'source_name', 'source_type', 'lang', 'published', 'date_uncertain',
   'title', 'summary', 'why', 'relevance', 'relevance_reason', 'extra_sources_json', 'fulltext_ok', 'status', 'run_id', 'collected_at'];
 SCHEMA.newsruns = ['run_id', 'tpl_id', 'owner', 'topic_id', 'topic_name', 'started_at', 'days', 'part', 'target', 'candidates', 'added', 'hidden',

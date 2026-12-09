@@ -204,5 +204,12 @@ assert.ok(pi.prompts.some(p => p.key === 'news_gather'));
 
 // --- hallgató gyűjtései közben a szerver nem hívott a hallgató nevében
 const logs = env.table('apilog');
+// --- frissítés: az eddig 2.0-dev sémával dolgozó adatbázis a Hirek.gs után is létrehozza a news és newsruns lapot
+{
+  delete env.sheets.news; delete env.sheets.newsruns; env.props.SCHEMA_VER = '2.0-dev';
+  assert.equal(ok(P('newsList', H1, {})).items.length, 0);
+  assert.ok(env.sheets.news && env.sheets.newsruns, 'a lapok újra létrejöttek');
+  assert.equal(env.props.SCHEMA_VER, '2.0-dev-2');
+}
 console.log('news tests OK; szerverhívások:', serverCalls, '; naplósorok:', logs ? logs.length : 'n/a', delegatedInfo());
 function delegatedInfo() { return typeof env.delegated_ === 'function' ? '(1.5 delegált mód)' : '(1.4 szerver mód)'; }
