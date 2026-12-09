@@ -1,4 +1,4 @@
-import json, urllib.request, sys
+import json, urllib.request, sys, os, re
 from playwright.sync_api import sync_playwright
 LEAK = []
 def fwd(route, path):
@@ -7,6 +7,11 @@ def fwd(route, path):
     req = urllib.request.Request('http://127.0.0.1:8787' + path, data=body.encode(), headers={'content-type': 'application/json', 'x-api-key': route.request.headers.get('x-api-key', '')}, method='POST')
     route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=urllib.request.urlopen(req).read())
 def stats(): return json.loads(urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8787/stats', data=b'{}', method='POST')).read())
+# Az index-dev.html másolata teszt /exec címmel (a képek és a lap a /tmp mappába kerülnek)
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+PAGE = '/tmp/udp_e2e_page.html'
+open(PAGE, 'w', encoding='utf-8').write(re.sub(r"var API_URL = '[^']*';", "var API_URL = 'https://script.google.com/macros/s/TEST/exec';", open(os.path.join(ROOT, 'index-dev.html'), encoding='utf-8').read()))
+os.chdir('/tmp')
 errs = []
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -15,7 +20,7 @@ with sync_playwright() as p:
     pg.on('dialog', lambda d: d.accept())
     pg.route('https://script.google.com/**', lambda r: fwd(r, '/api'))
     pg.route('https://api.anthropic.com/**', lambda r: fwd(r, '/claude'))
-    pg.goto('file:///home/claude/test/page.html')
+    pg.goto('file://' + PAGE)
     pg.fill('#l-user', 'hal1'); pg.fill('#l-pass', 'jelszo123456'); pg.click('#b-login')
     pg.wait_for_selector('#v-app:not(.hidden)')
     pg.click('#nav-keys'); pg.fill('#k-anth', 'sk-ant-STUDENT-123'); pg.click('#f-keys button[type=submit]')
@@ -65,6 +70,29 @@ with sync_playwright() as p:
     pg.click('[data-tpact=activate]'); pg.wait_for_timeout(400)
     assert '(másolat)' in pg.inner_text('#tp-active')
     pg.screenshot(path='s4_two.png', full_page=True)
+    # --- Hírek és szakmai források (a másolat sablon aktív, a terv a másolatban is megvan)
+    pg.click('#nav button[data-tab=news]'); pg.wait_for_selector('#nw-topics .nw-topic'); pg.wait_for_timeout(300)
+    assert '(másolat)' in pg.inner_text('#nw-active')
+    assert pg.locator('.nw-topic').count() == 6
+    pg.click('.nw-topic >> nth=0 >> [data-nwact=preview]'); pg.wait_for_selector('#tp-pv textarea')
+    npv = pg.input_value('#tp-pv textarea >> nth=1')
+    assert 'Időablak: csak a' in npv and 'Kiinduló keresőkifejezések' in npv, npv
+    assert not re.search(r'Kiinduló keresőkifejezések[^\n]*20\d\d', npv)
+    pg.click('#tp-pv-close')
+    pg.click('.nw-topic >> nth=0 >> [data-nwact=runone]')
+    pg.wait_for_function("document.querySelector('#nw-run-o').textContent.indexOf('Kész') >= 0", timeout=20000)
+    assert pg.locator('.nw-item').count() == 3 and pg.locator('.nw-item:visible').count() == 2, pg.locator('.nw-item').count()   # kettő látszik; a dátum nélküli összecsukott blokkban van, az 1-es rejtett
+    txt = pg.inner_text('#nw-res')
+    assert 'Dátum bizonytalan (1)' in txt and 'rejtett az 1-es relevancia miatt' in pg.inner_text('#nw-count')
+    assert 'a forrás nem szerepelt a keresési eredményekben' in pg.inner_text('#nw-log') or pg.locator('#nw-log details').count() == 1
+    pg.click('#nw-log summary'); assert 'a forrás nem szerepelt' in pg.inner_text('#nw-log')
+    pg.check('#nw-f-rel1'); assert 'Hír 4' in pg.inner_text('#nw-res')
+    pg.click('.nw-item >> nth=0 >> [data-nwact=discard]'); pg.wait_for_timeout(400)
+    assert '1 elvetett' in pg.inner_text('#nw-count')
+    pg.screenshot(path='s6_news.png', full_page=True)
+    with pg.expect_download() as dl: pg.click('[data-nwact=csv]')
+    csv = open(dl.value.path(), encoding='utf-8-sig').read(); assert csv.startswith('"Témakör";"Cím"') and 'Hír 2' in csv
+    pg.click('#nw-runs-d summary'); assert 'Megnézem' in pg.inner_text('#nw-runs')
     st = stats()
     # admin nézet: a hallgató sablonjai csak olvasásra
     pg.click('#b-logout'); pg.fill('#l-user', 'admin'); pg.fill('#l-pass', 'jelszo123456'); pg.click('#b-login')
@@ -75,8 +103,11 @@ with sync_playwright() as p:
     assert pg.locator('.tp-item').count() == 2 and pg.is_visible('#tp-ro') and not pg.is_visible('#tp-new')
     assert pg.locator('#tp-save').count() == 0 and pg.locator('#tpt-0-nev').is_disabled()
     pg.click('[data-tpact=preview]'); pg.wait_for_selector('#tp-pv textarea'); pg.click('#tp-pv-close')
+    pg.click('#nav button[data-tab=news]'); pg.wait_for_selector('.nw-item'); pg.wait_for_timeout(300)
+    assert 'csak olvasásra' in pg.inner_text('#nw-topics') and pg.locator('[data-nwact=runone]').count() == 0 and pg.locator('[data-nwact=discard]').count() == 0
+    assert pg.is_disabled('#nw-runall')
     pg.screenshot(path='s5_admin.png', full_page=True)
     b.close()
 print('stats', st, 'leak', LEAK, 'errors', errs)
-assert st['serverCalls'] == 0 and st['browserClaude'] == 3 and set(st['keysSeen']) == {'sk-ant-STUDENT-123'} and not LEAK and not errs
+assert st['serverCalls'] == 0 and st['browserClaude'] == 4 and set(st['keysSeen']) == {'sk-ant-STUDENT-123'} and not LEAK and not errs
 print('E2E OK')

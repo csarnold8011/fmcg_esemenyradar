@@ -1,0 +1,35 @@
+
+    <!-- ============ HÍREK ÉS SZAKMAI FORRÁSOK (2.0) ============ -->
+    <section id="t-news" class="hidden">
+      <h1>Hírek és szakmai források</h1>
+      <p class="muted" style="margin-top:0">Az aktív sablon témakörterve alapján az AI webes forrásokat keres témakörönként: híreket, szakmai elemzéseket, hatósági és statisztikai közléseket. Minden találatnál látod, honnan származik, mikor jelent meg, és mennyire releváns a doktori témád szempontjából.</p>
+      <div class="small" id="nw-active" style="margin-bottom:10px"></div>
+      <div class="err" id="nw-err" role="alert"></div>
+      <div class="small" id="nw-msg" role="status" style="color:var(--accent);min-height:1em"></div>
+      <div id="nw-empty" class="notice hidden"></div>
+      <div id="nw-main" class="hidden">
+        <div class="card">
+          <h2 style="margin-top:0">Gyűjtés</h2>
+          <div class="grid2">
+            <div><label class="f" for="nw-days">Időablak (napok)</label><input type="number" id="nw-days" min="1" value="14">
+              <div class="mhelp" id="nw-days-h"></div></div>
+            <div><label class="f" for="nw-model">Modell</label><select id="nw-model"></select>
+              <div class="mhelp" id="nw-model-h"></div><div class="mhelp">A földrajzot és a nyelvet a sablon adja, itt nem kell megadnod.</div></div>
+          </div>
+          <div id="nw-topics" style="margin-top:12px"></div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn" type="button" data-nwact="runall" id="nw-runall">Gyűjtés a kijelölt témakörökkel</button>
+            <button class="btn sec hidden" type="button" data-nwact="stop" id="nw-stop">Leállítás a jelenlegi hívás után</button>
+            <span class="small muted" id="nw-run-o"></span>
+          </div>
+          <div id="nw-log" style="margin-top:12px"></div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <h2 style="margin-top:0">Találatok</h2>
+          <div class="row" id="nw-filters"></div>
+          <div class="small muted" id="nw-count" style="margin:8px 0"></div>
+          <div id="nw-res"></div>
+        </div>
+        <details class="card" style="margin-top:14px" id="nw-runs-d"><summary><b>Korábbi futások jelentése</b></summary><div id="nw-runs"></div></details>
+      </div>
+    </section>

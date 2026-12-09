@@ -11,7 +11,7 @@ function makeEnv(files, serverFetch) {
       getRange(r, c, nr, nc) {
         nr = nr || 1; nc = nc || 1;
         return {
-          setValues(vals) { for (let i = 0; i < nr; i++) { data[r - 1 + i] = data[r - 1 + i] || []; for (let j = 0; j < nc; j++) data[r - 1 + i][c - 1 + j] = vals[i][j]; } return this; },
+          setValues(vals) { for (let i = 0; i < nr; i++) { data[r - 1 + i] = data[r - 1 + i] || []; for (let j = 0; j < nc; j++) { const v = vals[i][j]; data[r - 1 + i][c - 1 + j] = (typeof v === 'string' && v[0] === "'") ? v.slice(1) : v; } } return this; },
           setValue(v) { data[r - 1] = data[r - 1] || []; data[r - 1][c - 1] = v; return this; },
           getValues() { const o = []; for (let i = 0; i < nr; i++) { const row = []; for (let j = 0; j < nc; j++) row.push(((data[r - 1 + i] || [])[c - 1 + j]) ?? ''); o.push(row); } return o; },
           setFontWeight() { return this; }

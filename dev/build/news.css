@@ -1,0 +1,16 @@
+/* 2.0: hírek és szakmai források */
+.nw-topic{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:4px;padding:8px 10px;margin:6px 0;background:#fff}
+.nw-topic.off{opacity:.55}
+.nw-topic .nm{font-weight:600}
+.nw-item{border:1px solid var(--line);border-left:4px solid var(--accent-2);border-radius:4px;padding:10px 12px;margin:8px 0;background:#fff}
+.nw-item.r5,.nw-item.r4{border-left-color:var(--accent)}
+.nw-item.r1{border-left-color:#aaa;background:var(--paper)}
+.nw-item.dis{opacity:.55}
+.nw-item .ttl{font-weight:600;font-size:15.5px}
+.nw-item .meta{margin:3px 0 6px}
+.nw-gh{margin:16px 0 4px;padding-bottom:3px;border-bottom:2px solid var(--line);font-weight:700}
+.nw-rep{width:100%;border-collapse:collapse;font-size:13.5px}
+.nw-rep th,.nw-rep td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+.nw-rep td.n{text-align:right;white-space:nowrap}
+.nw-drop{margin:4px 0 0;padding-left:18px}
+@media(max-width:700px){.nw-topic{grid-template-columns:auto 1fr}.nw-topic .acts{grid-column:1/-1}}

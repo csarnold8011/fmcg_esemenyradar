@@ -1,7 +1,7 @@
 // Tesztszerver: a szimulált Apps Script háttér és egy hamis Anthropic-végpont.
 const http = require('http');
 const { makeEnv } = require('./gas.js');
-const SRC = '/home/claude/src15';
+const SRC = process.env.SRC || require('path').resolve(__dirname, '../src');
 let serverCalls = 0, browserClaude = 0, keysSeen = [];
 function topic(n, extra) {
   return Object.assign({ nev: 'Témakör ' + n, leiras: 'Ide tartozik a(z) ' + n + '. terület.', kapcsolat_a_temahoz: 'Közvetlenül érinti az árazási kérdést.', tempo: n % 2 ? 'gyors' : 'lassu',
@@ -12,10 +12,19 @@ function claudeBody(p) {
   let obj;
   if (/Gyakorló vezetőket segítesz/.test(sys)) obj = { temakorok: [1, 2, 3, 4, 5, 6].map(n => topic(n)), megjegyzes: 'A terv a gyorsan és lassan változó témákat egyensúlyozza.' };
   else if (/egyik témakörét dolgozod át/.test(sys)) obj = { temakor: topic(9, { nev: 'Uniós árszabályozás' }) };
+  else if (/Kutatási forráskereső és hírszerkesztő vagy/.test(sys)) {
+    const day = n => new Date(Date.now() + 3600e3 - n * 86400e3).toISOString().slice(0, 10);
+    const hit = (i, o) => Object.assign({ cim: 'Hír ' + i, url: 'https://pelda.hu/hir' + i, forras_nev: 'Példa Hírek', datum: day(i), tipus: 'hirek', nyelv: 'hu',
+      osszefoglalo: 'Összefoglaló ' + i, miert_fontos: 'Fontos a doktori témához ' + i, relevancia: 4, relevancia_indok: 'indok', tovabbi_forrasok: [] }, o || {});
+    const urls = []; for (let i = 1; i <= 12; i++) urls.push({ type: 'web_search_result', url: 'https://pelda.hu/hir' + i, title: 't' });
+    obj = { talalatok: [hit(1, { relevancia: 5 }), hit(2), hit(3, { datum: '', relevancia: 3 }), hit(4, { relevancia: 1 }), hit(5, { url: 'https://nincs.hu/x' })], megjegyzes: 'Teszt.' };
+    return { content: [{ type: 'web_search_tool_result', tool_use_id: 'x', content: urls }, { type: 'text', text: JSON.stringify(obj) }], stop_reason: 'end_turn',
+      usage: { input_tokens: 3000, output_tokens: 1500, server_tool_use: { web_search_requests: 4 } } };
+  }
   else obj = 'rendben';
   return { content: [{ type: 'text', text: typeof obj === 'string' ? obj : JSON.stringify(obj) }], stop_reason: 'end_turn', usage: { input_tokens: 1200, output_tokens: 800 } };
 }
-const env = makeEnv(['Kod.gs', 'Kutatoi.gs', 'Jovokep.gs', 'Sablon.gs'].map(f => SRC + '/' + f), (kind, url, opt) => {
+const env = makeEnv(['Kod.gs', 'Kutatoi.gs', 'Sablon.gs', 'Hirek.gs'].map(f => SRC + '/' + f), (kind, url, opt) => {
   serverCalls++; const b = claudeBody(JSON.parse(opt.payload)); return { getResponseCode: () => 200, getContentText: () => JSON.stringify(b) };
 });
 const P = env.post, ok = r => { if (!r.ok) throw new Error(r.error); return r.data; };
