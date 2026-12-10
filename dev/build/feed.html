@@ -38,14 +38,23 @@
               <span class="small muted" id="fd-ai-o"></span>
             </div>
             <div class="row" style="margin:6px 0 10px;align-items:flex-end">
-              <div><label class="f" for="fd-dmodel">Mélyolvasás modellje</label><select id="fd-dmodel"></select><div class="mhelp" id="fd-dmodel-h"></div></div>
-              <div><label class="f" for="fd-dmin">Mélyolvasás: legalább ennyi AI-relevancia</label><select id="fd-dmin"><option value="3" selected>3 vagy több</option><option value="4">4 vagy több</option><option value="5">csak 5</option></select></div>
+              <div><label class="f" for="fd-dmodel">Elolvasás modellje</label><select id="fd-dmodel"></select><div class="mhelp" id="fd-dmodel-h"></div></div>
+              <div><label class="f" for="fd-dmin">Elolvasás: legalább ennyi AI-relevancia</label><select id="fd-dmin"><option value="3" selected>3 vagy több</option><option value="4">4 vagy több</option><option value="5">csak 5</option></select></div>
               <span class="small muted" id="fd-deep-o"></span>
             </div>
-            <div class="mhelp">A mélyolvasás találatonként megkeresi és elolvassa az eredeti cikket, magyar összefoglalót és pontosabb relevanciát ad. Webkeresést használ, ezért drágább (becsléssel néhány cent találatonként, éles költség a futás után látszik). Egy témakörben a kiválasztott küszöb feletti, még nem olvasott, nem elvetett találatokat olvassa (a legmagasabb relevanciájúakkal kezdve), legfeljebb 10-et.</div>
+            <div class="mhelp">Az <b>elolvasás</b> a Bing-eredetű találatoknál (közvetlen linkkel) először ingyen letölti a cikk szövegét, majd az AI a szövegből ad magyar címet, összefoglalót és pontosabb relevanciát. Webkeresés nélkül fut, ezért olcsó. A Google-eredetű találatoknál nincs közvetlen link, ott csak a drágább, webkeresésen alapuló mélyolvasás érhető el, külön gombbal. A témakörnél az „A legjobbak elolvasása” a küszöb feletti, még nem elolvasott, nem elvetett Bing-találatokat dolgozza fel (legfeljebb 10-et, a legmagasabb relevanciával kezdve).</div>
             <div class="mhelp">Az AI-válogatás csak a címet, a kiadót és a dátumot látja, nem keres a weben, ezért olcsó (néhány cent témakörönként). A saját kulcsodat használja.</div>
             <div id="fd-res"></div>
           </div>
           <details class="card" style="margin-top:14px"><summary><b>Korábbi gyűjtések jelentése</b></summary><div id="fd-runs"></div></details>
+        </div>
+      </div>
+      <div id="rd-root" class="hidden">
+        <div class="card">
+          <h2 style="margin-top:0">Elolvasott cikkek</h2>
+          <p class="small muted" style="margin-top:0">Azok a találatok, amelyeknél az AI elolvasta a cikket, vagy a cikkszöveg alapján, vagy webkereséssel. Minden cikknél magyar cím, összefoglaló, indok és az eredeti cikk linkje.</p>
+          <div class="row" id="rd-filters"></div>
+          <div class="small muted" id="rd-count" style="margin:8px 0"></div>
+          <div id="rd-res"></div>
         </div>
       </div>

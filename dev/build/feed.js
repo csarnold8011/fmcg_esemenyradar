@@ -6,9 +6,8 @@ function fdTopics(){ return (FD.meta && FD.meta.tpl && FD.meta.tpl.topics) || []
 
 function nwMode(m){
   NW.mode = m;
-  show('fd-root', m === 'feed'); show('nw-deep', m === 'deep');
-  $('nw-mode-feed').className = 'btn sm' + (m === 'feed' ? '' : ' sec'); $('nw-mode-deep').className = 'btn sm' + (m === 'deep' ? '' : ' sec');
-  $('nw-mode-feed').setAttribute('aria-selected', m === 'feed'); $('nw-mode-deep').setAttribute('aria-selected', m === 'deep');
+  show('fd-root', m === 'feed'); show('nw-deep', m === 'deep'); show('rd-root', m === 'read');
+  ['feed', 'read', 'deep'].forEach(function(k){ $('nw-mode-' + k).className = 'btn sm' + (m === k ? '' : ' sec'); $('nw-mode-' + k).setAttribute('aria-selected', m === k); });
 }
 
 function fdEnter(){
@@ -42,8 +41,8 @@ function fdRender(){
   $('fd-s-on').checked = !!m.sched.enabled; $('fd-s-freq').value = m.sched.freq;
   show('fd-s-wd-w', m.sched.freq === 'hetente');
   ['fd-s-on','fd-s-freq','fd-s-wd','fd-s-hour','fd-s-days','fd-s-save','fd-days','fd-collect','fd-rankall','fd-model','fd-dmodel','fd-dmin'].forEach(function(id){ $(id).disabled = FD.readonly; });
-  modelSelect('fd-model', m.defaultModel); modelSelect('fd-dmodel', m.defaultDeepModel);
-  fdSchedInfo(); fdTopicsRender(); fdFilters(); fdResults(); fdRuns(); fdLog();
+  modelSelect('fd-model', m.defaultModel); modelSelect('fd-dmodel', m.defaultReadModel);
+  fdSchedInfo(); fdTopicsRender(); fdFilters(); fdResults(); fdRuns(); fdLog(); rdRender();
 }
 
 function fdSchedInfo(){
@@ -65,14 +64,14 @@ function fdTopicsRender(){
       '<div><span class="nm">' + esc(t.nev) + '</span>' + (t.ki ? ' <span class="tag t-lo">kikapcsolva</span>' : '') +
       '<div class="xs muted">' + all.length + ' találat, ebből ' + wait + ' még nincs AI-értékelve</div></div>' +
       '<div class="row acts"><button class="btn sm sec" type="button" data-fdact="preview">Mit kap a modell?</button>' +
-      (FD.readonly || t.ki ? '' : '<button class="btn sm sec" type="button" data-fdact="rankone">AI-válogatás</button><button class="btn sm sec" type="button" data-fdact="deeptop">A legjobbak mélyolvasása (' + fdDeepTodo(t.id).length + ')</button>') + '</div></div>';
+      (FD.readonly || t.ki ? '' : '<button class="btn sm sec" type="button" data-fdact="rankone">AI-válogatás</button><button class="btn sm sec" type="button" data-fdact="deeptop">A legjobbak elolvasása (' + fdDeepTodo(t.id).length + ')</button>') + '</div></div>';
   }).join('');
 }
 
 function fdDeepMin(){ var e = $('fd-dmin'); return e ? Number(e.value) || 3 : 3; }
 
 function fdDeepTodo(tid){
-  return FD.items.filter(function(x){ return x.topic_id === tid && x.status !== 'elvetett' && x.ai_rel >= fdDeepMin() && !x.deep_ok; }).sort(function(a, b){ return b.ai_rel - a.ai_rel || b.score - a.score; }).slice(0, 10);
+  return FD.items.filter(function(x){ return x.topic_id === tid && x.status !== 'elvetett' && x.src === 'bing' && x.text_ok !== 'nem' && x.ai_rel >= fdDeepMin() && !x.deep_ok; }).sort(function(a, b){ return b.ai_rel - a.ai_rel || b.score - a.score; }).slice(0, 10);
 }
 
 function fdSetBusy(on, msg){
@@ -160,14 +159,24 @@ function fdItemHtml(x){
   return '<div class="fd-item r' + (x.ai_rel || 0) + (x.status === 'elvetett' ? ' dis' : '') + '" data-fdnid="' + esc(x.feed_id) + '">' +
     '<div class="ttl">' + link + '</div>' +
     (x.ai_title_hu ? '<div class="small" style="font-style:italic">' + esc(x.ai_title_hu) + '</div>' : '') +
-    '<div class="xs muted meta">' + esc(x.source_name || x.domain || 'ismeretlen kiadó') + ' · ' + esc(huDate(x.published)) + ' · ' + esc(x.topic_name) + ' · ' + esc(x.lang) + ' · kulcsszó-pont ' + x.score +
+    '<div class="xs muted meta">' + esc(x.source_name || x.domain || 'ismeretlen kiadó') + ' · ' + esc(huDate(x.published)) + ' · ' + esc(x.topic_name) + ' · ' + esc(x.lang) + ' · ' + (x.src === 'bing' ? 'Bing' : 'Google') + ' · kulcsszó-pont ' + x.score +
     (x.ai_rel ? ' · ' + sigDots(x.ai_rel) + ' AI-relevancia ' + x.ai_rel + '/5' : ' · <span class="tag t-mid">még nincs AI-értékelve</span>') + (x.status === 'elvetett' ? ' · <span class="tag t-lo">elvetve</span>' : '') + '</div>' +
     (x.deep_ok === 'igen' ? '<div class="small" style="margin-top:4px"><b>Összefoglaló</b> (az eredeti cikk alapján' + (x.deep_fulltext ? '' : ', a teljes szöveg nem volt letölthető') + '): ' + esc(x.deep_summary) +
       (/^https?:\/\//i.test(x.deep_url) ? ' <a href="' + esc(x.deep_url) + '" target="_blank" rel="noopener noreferrer">Eredeti cikk</a>' : '') + '</div>' : '') +
-    (x.deep_ok === 'nem' ? '<div class="xs muted">Mélyolvasás: az eredeti cikket nem sikerült megtalálni vagy elolvasni.</div>' : '') +
+    (x.deep_ok === 'nem' ? '<div class="xs muted">Elolvasás: a modell nem tudott összefoglalót adni a cikkről.</div>' : '') +
+    (x.text_ok === 'nem' && x.deep_ok !== 'igen' ? '<div class="xs muted">A cikk szövege nem olvasható be (' + esc(x.text_note || 'ismeretlen ok') + ').</div>' : '') +
+    (x.snippet && x.deep_ok !== 'igen' ? '<div class="xs muted">Kivonat: ' + esc(x.snippet) + '</div>' : '') +
     (x.ai_why ? '<div class="small"><b>Miért fontos:</b> ' + esc(x.ai_why) + '</div>' : '') +
     (x.ai_reason ? '<div class="xs muted">' + (x.deep_ok === 'igen' ? 'Relevancia indoka (elolvasott cikk): ' : 'AI indoka (csak a cím alapján): ') + esc(x.ai_reason) + '</div>' : '') +
-    (FD.readonly ? '' : '<div style="margin-top:4px">' + (x.deep_ok === 'igen' ? '' : '<button class="btn sm sec" type="button" data-fdact="deep">' + (x.deep_ok === 'nem' ? 'Mélyolvasás újra' : 'Mélyolvasás') + '</button> <button class="btn sm sec" type="button" data-fdact="deeppv">Mit kap a modell?</button> ') + '<button class="btn sm sec" type="button" data-fdact="' + (x.status === 'elvetett' ? 'restore' : 'discard') + '">' + (x.status === 'elvetett' ? 'Visszavétel' : 'Elvetés') + '</button></div>') + '</div>';
+    (FD.readonly ? '' : '<div style="margin-top:4px">' + fdItemButtons(x) + '<button class="btn sm sec" type="button" data-fdact="' + (x.status === 'elvetett' ? 'restore' : 'discard') + '">' + (x.status === 'elvetett' ? 'Visszavétel' : 'Elvetés') + '</button></div>') + '</div>';
+}
+
+function fdItemButtons(x){
+  if (x.deep_ok === 'igen') return '';
+  var b = '';
+  if (x.src === 'bing') b += '<button class="btn sm sec" type="button" data-fdact="deep">' + (x.deep_ok === 'nem' || x.text_ok === 'nem' ? 'Elolvasás újra' : 'Elolvasás és összefoglalás') + '</button> <button class="btn sm sec" type="button" data-fdact="deeppv" data-mode="text">Mit kap a modell?</button> ';
+  if (x.src !== 'bing' || x.text_ok === 'nem') b += '<button class="btn sm sec" type="button" data-fdact="deepweb">Mélyolvasás webkereséssel (drágább)</button> <button class="btn sm sec" type="button" data-fdact="deeppv" data-mode="web">Mit kap a modell?</button> ';
+  return b;
 }
 
 function fdResults(){
@@ -231,40 +240,102 @@ function fdRank(ids){
   });
 }
 
-/** Mélyolvasás: a megadott találatok egymás után (találatonként egy hívás, a hallgató kulcsával). */
-function fdDeep(ids){
+/** Elolvasás: a megadott találatok egymás után. Bing-találatnál előbb ingyen beolvassa a cikkszöveget (szerver), majd az AI összefoglalja (a hallgató kulcsával). mode 'web': drágább, webkeresésen alapuló mélyolvasás. */
+function fdDeep(ids, mode){
   if (FD.busy || FD.readonly || !ids.length) return;
   $('nw-err').textContent = ''; $('fd-deep-o').textContent = '';
-  var model = $('fd-dmodel').value, cost = 0, ok = 0, miss = 0, errs = [], seq = Promise.resolve(), n = 0;
+  var web = mode === 'web', model = web ? FD.meta.defaultDeepModel : $('fd-dmodel').value, cost = 0, ok = 0, miss = 0, unread = 0, errs = [], seq = Promise.resolve(), n = 0;
   fdSetBusy(true, '');
+  var upd = function(it){ FD.items = FD.items.map(function(x){ return x.feed_id === it.feed_id ? it : x; }); fdResults(); fdTopicsRender(); rdRender(); };
   ids.forEach(function(id){
     seq = seq.then(function(){
-      n++; $('fd-deep-o').innerHTML = '<span class="spin"></span>' + n + '/' + ids.length + '. cikk olvasása (találatonként akár 1-2 perc, ne zárd be az oldalt)...';
-      return call('feedDeep', { feed_id: id, model: model }).then(function(d){
-        cost += Number(d.cost_usd || 0); if (d.found) ok++; else miss++;
-        FD.items = FD.items.map(function(x){ return x.feed_id === id ? d.item : x; });
-        fdResults(); fdTopicsRender();
+      n++; $('fd-deep-o').innerHTML = '<span class="spin"></span>' + n + '/' + ids.length + '. cikk' + (web ? ' (webkereséssel, akár 1-2 perc)' : '') + '...';
+      var item = FD.items.filter(function(x){ return x.feed_id === id; })[0];
+      var pre = Promise.resolve(true);
+      if (!web && item && item.text_ok !== 'igen') {
+        pre = call('feedRead', { feed_ids: [id] }).then(function(r){ r.items.forEach(upd); return r.results[0] && r.results[0].ok; });
+      }
+      return pre.then(function(readable){
+        if (!readable) { unread++; return; }
+        return call('feedDeep', { feed_id: id, model: model, mode: web ? 'web' : 'text' }).then(function(d){
+          cost += Number(d.cost_usd || 0); if (d.found) ok++; else miss++;
+          upd(d.item);
+        });
       }).catch(function(e){ errs.push(e.message); });
     });
   });
   seq.then(function(){
     fdSetBusy(false, '');
-    $('fd-deep-o').textContent = ok + ' cikk elolvasva' + (miss ? ', ' + miss + ' nem található' : '') + ', ' + cost.toFixed(3) + ' USD' + (ids.length ? ' (átlag ' + (cost / ids.length).toFixed(3) + ' USD cikkenként)' : '') + '.';
+    $('fd-deep-o').textContent = ok + ' cikk elolvasva' + (miss ? ', ' + miss + ' nem összegezhető' : '') + (unread ? ', ' + unread + ' nem olvasható be' : '') + ', ' + cost.toFixed(3) + ' USD' + (ok + miss ? ' (átlag ' + (cost / (ok + miss)).toFixed(3) + ' USD cikkenként)' : '') + '.';
     if (errs.length) $('nw-err').textContent = errs.slice(0, 3).join(' | ');
-    fdTopicsRender(); fdResults();
+    fdTopicsRender(); fdResults(); rdRender();
   });
 }
 
-function fdDeepPreview(fid){
+function fdDeepPreview(fid, mode){
   $('tp-pv-body').innerHTML = '<span class="spin"></span>Előnézet...';
   show('tp-pv', true);
-  call('feedDeepPreview', { feed_id: fid }).then(function(d){
-    $('tp-pv-title').textContent = 'Mit kap a modell? (mélyolvasás) · ' + d.title;
-    $('tp-pv-body').innerHTML = '<p class="small muted" style="margin-top:0">Pontosan ez a szöveg megy a modellnek egy találatnál. A modell webkereséssel (legfeljebb 3) és oldalletöltéssel (legfeljebb 2) keresi meg és olvassa el az eredeti cikket. A prompt részei: ' +
-      d.parts.map(function(x){ return esc(x.label) + (x.locked ? ' (zárolt)' : ''); }).join(', ') + '. ' + (isAdmin() ? 'A részeket a Promptok fülön szerkesztheted.' : '') + '</p>' +
-      '<label class="f">Rendszerüzenet</label><textarea class="pt" readonly rows="12">' + esc(d.system) + '</textarea>' +
-      '<label class="f" style="margin-top:10px">Felhasználói üzenet</label><textarea class="pt" readonly rows="14">' + esc(d.user) + '</textarea>';
+  call('feedDeepPreview', { feed_id: fid, mode: mode === 'web' ? 'web' : 'text' }).then(function(d){
+    $('tp-pv-title').textContent = 'Mit kap a modell? (' + (d.mode === 'web' ? 'mélyolvasás webkereséssel' : 'elolvasás') + ') · ' + d.title;
+    $('tp-pv-body').innerHTML = '<p class="small muted" style="margin-top:0">' + (d.mode === 'web' ?
+      'Pontosan ez a szöveg megy a modellnek. A modell webkereséssel (legfeljebb 3) és oldalletöltéssel (legfeljebb 2) keresi meg és olvassa el az eredeti cikket, ezért ez a drágább változat.' :
+      'Pontosan ez a szöveg megy a modellnek. A cikk szövegét a rendszer előbb ingyen letölti, a modell csak ezt a szöveget kapja, webeszköz nélkül.' + (d.text_ready ? '' : ' A cikk szövege még nincs beolvasva, ezért a szöveg helyén most egy jelzés áll.')) +
+      ' A prompt részei: ' + d.parts.map(function(x){ return esc(x.label) + (x.locked ? ' (zárolt)' : ''); }).join(', ') + '. ' + (isAdmin() ? 'A részeket a Promptok fülön szerkesztheted.' : '') + '</p>' +
+      '<label class="f">Rendszerüzenet</label><textarea class="pt" readonly rows="10">' + esc(d.system) + '</textarea>' +
+      '<label class="f" style="margin-top:10px">Felhasználói üzenet</label><textarea class="pt" readonly rows="16">' + esc(d.user) + '</textarea>';
   }).catch(function(e){ $('tp-pv-body').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
+}
+
+/* ---- Elolvasott cikkek nézet ---- */
+var RD = { f: { topic: '', q: '', sort: 'rel' } };
+
+function rdList(){
+  var f = RD.f, q = f.q.trim().toLowerCase();
+  var list = FD.items.filter(function(x){
+    if (x.deep_ok !== 'igen') return false;
+    if (f.topic && x.topic_id !== f.topic) return false;
+    if (q && (x.title + ' ' + x.ai_title_hu + ' ' + x.deep_summary + ' ' + x.ai_why + ' ' + x.source_name).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+  list.sort(function(a, b){
+    var byDate = a.published < b.published ? 1 : (a.published > b.published ? -1 : 0);
+    return f.sort === 'date' ? byDate : (b.ai_rel - a.ai_rel || byDate);
+  });
+  return list;
+}
+
+function rdRender(){
+  if (!FD.meta) return;
+  var f = RD.f, all = FD.items.filter(function(x){ return x.deep_ok === 'igen'; }).length;
+  $('rd-filters').innerHTML =
+    '<div><label class="f" for="rd-f-topic">Témakör</label><select id="rd-f-topic"><option value="">Mind</option>' + fdTopics().map(function(t){ return '<option value="' + esc(t.id) + '"' + (f.topic === t.id ? ' selected' : '') + '>' + esc(t.nev) + '</option>'; }).join('') + '</select></div>' +
+    '<div><label class="f" for="rd-f-sort">Rendezés</label><select id="rd-f-sort"><option value="rel"' + (f.sort === 'rel' ? ' selected' : '') + '>Relevancia, majd dátum</option><option value="date"' + (f.sort === 'date' ? ' selected' : '') + '>Dátum</option></select></div>' +
+    '<div style="flex:1;min-width:180px"><label class="f" for="rd-f-q">Keresés a cikkekben</label><input type="text" id="rd-f-q" value="' + esc(f.q) + '"></div>' +
+    '<button class="btn sm sec" type="button" data-fdact="rdcsv">Letöltés CSV-ben</button>';
+  var list = rdList();
+  $('rd-count').textContent = all ? list.length + ' elolvasott cikk látszik (összesen ' + all + ').' : '';
+  $('rd-res').innerHTML = !all ? '<p class="small muted">Még nincs elolvasott cikk. A Napi hírfolyam nézetben használd az „Elolvasás és összefoglalás” gombot egy találatnál, vagy a témakör „A legjobbak elolvasása” gombját.</p>' :
+    (list.map(function(x){
+      return '<div class="fd-item r' + x.ai_rel + '" data-fdnid="' + esc(x.feed_id) + '"><div class="ttl">' + esc(x.ai_title_hu || x.title) + '</div>' +
+        (x.ai_title_hu ? '<div class="xs muted">Eredeti cím: ' + esc(x.title) + '</div>' : '') +
+        '<div class="xs muted meta">' + esc(x.source_name || x.domain) + ' · ' + esc(huDate(x.published)) + ' · ' + esc(x.topic_name) + ' · ' + sigDots(x.ai_rel) + ' relevancia ' + x.ai_rel + '/5' + (x.deep_fulltext ? '' : ' · a teljes szöveg nem volt elérhető') + '</div>' +
+        '<div class="small">' + esc(x.deep_summary) + '</div>' +
+        (x.ai_why ? '<div class="small" style="margin-top:4px"><b>Miért fontos:</b> ' + esc(x.ai_why) + '</div>' : '') +
+        (x.ai_reason ? '<div class="xs muted" style="margin-top:3px">Relevancia indoka: ' + esc(x.ai_reason) + '</div>' : '') +
+        (/^https?:\/\//i.test(x.deep_url) ? '<div style="margin-top:4px"><a href="' + esc(x.deep_url) + '" target="_blank" rel="noopener noreferrer">Eredeti cikk megnyitása</a></div>' : '') + '</div>';
+    }).join('') || '<p class="small muted">A szűrés szerint nincs találat.</p>');
+}
+
+function rdCsv(){
+  var list = rdList();
+  var cols = [['Témakör', 'topic_name'], ['Magyar cím', 'ai_title_hu'], ['Eredeti cím', 'title'], ['Kiadó', 'source_name'], ['Megjelenés', 'published'], ['Relevancia', 'ai_rel'], ['Összefoglaló', 'deep_summary'], ['Miért fontos', 'ai_why'], ['Relevancia indoka', 'ai_reason'], ['Eredeti cikk linkje', 'deep_url']];
+  var q = function(v){ v = String(v == null ? '' : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  var csv = '﻿' + cols.map(function(c){ return q(c[0]); }).join(';') + '\r\n' + list.map(function(x){ return cols.map(function(c){ return q(x[c[1]]); }).join(';'); }).join('\r\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'elolvasott_cikkek.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
 }
 
 function fdSet(id, status){
@@ -297,14 +368,17 @@ $('t-news').addEventListener('click', function(ev){
   if (act === 'sched') return fdSaveSched();
   if (act === 'rankall') return fdRank(fdTopics().filter(function(t){ return FD.sel[t.id] && !t.ki; }).map(function(t){ return t.id; }));
   if (act === 'deeptop' && top) return fdDeep(fdDeepTodo(top.getAttribute('data-fdtid')).map(function(x){ return x.feed_id; }));
-  if (act === 'deeppv' && it) return fdDeepPreview(it.getAttribute('data-fdnid'));
-  if (act === 'deep' && it) return fdDeep([it.getAttribute('data-fdnid')]);
+  if (act === 'rdcsv') return rdCsv();
+  if (act === 'deeppv' && it) return fdDeepPreview(it.getAttribute('data-fdnid'), b.getAttribute('data-mode'));
+  if (act === 'deep' && it) return fdDeep([it.getAttribute('data-fdnid')], 'text');
+  if (act === 'deepweb' && it) { if (window.confirm('A webkeresésen alapuló mélyolvasás drágább (becsléssel néhány cent találatonként, a pontos költség a futás után látszik). Folytatod?')) fdDeep([it.getAttribute('data-fdnid')], 'web'); return; }
   if (act === 'rankone' && top) return fdRank([top.getAttribute('data-fdtid')]);
   if (act === 'discard' && it) return fdSet(it.getAttribute('data-fdnid'), 'elvetett');
   if (act === 'restore' && it) return fdSet(it.getAttribute('data-fdnid'), 'aktiv');
 });
 $('t-news').addEventListener('input', function(ev){
   if (ev.target.id === 'fd-f-q') { FD.f.q = ev.target.value; fdResults(); }
+  if (ev.target.id === 'rd-f-q') { RD.f.q = ev.target.value; var pos = ev.target.selectionStart; rdRender(); var np = $('rd-f-q'); np.focus(); try { np.setSelectionRange(pos, pos); } catch (e) {} }
 });
 $('t-news').addEventListener('change', function(ev){
   var id = ev.target.id;
@@ -314,6 +388,8 @@ $('t-news').addEventListener('change', function(ev){
   else if (id === 'fd-f-rel1') { FD.f.rel1 = ev.target.checked; fdResults(); }
   else if (id === 'fd-f-dis') { FD.f.dis = ev.target.checked; fdResults(); }
   else if (id === 'fd-dmin') { fdTopicsRender(); }
+  else if (id === 'rd-f-topic') { RD.f.topic = ev.target.value; rdRender(); }
+  else if (id === 'rd-f-sort') { RD.f.sort = ev.target.value; rdRender(); }
   else if (id === 'fd-days') { FD.days = Number(ev.target.value) || FD.days; }
   else if (id === 'fd-s-freq') { show('fd-s-wd-w', ev.target.value === 'hetente'); }
 });

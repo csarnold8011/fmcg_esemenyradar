@@ -94,12 +94,20 @@ with sync_playwright() as p:
     pg.wait_for_function("document.querySelector('#fd-ai-o').textContent.indexOf('értékelve') >= 0", timeout=20000)
     assert 'AI-relevancia 5/5' in pg.inner_text('#fd-res') and 'Fontos a témához' in pg.inner_text('#fd-res')
     assert 'Magyar cím a találathoz' in pg.inner_text('#fd-res'), 'magyar címfordítás az eredeti alatt'
-    # mélyolvasás: előnézet, majd egy találat elolvasása
-    pg.click('.fd-item >> nth=0 >> [data-fdact=deeppv]'); pg.wait_for_selector('#tp-pv textarea')
-    assert 'Lépések: 1. keresd meg az eredeti cikket' in pg.input_value('#tp-pv textarea >> nth=1'); pg.click('#tp-pv-close')
-    pg.click('.fd-item >> nth=0 >> [data-fdact=deep]')
+    # elolvasás: Bing-eredetű találat (közvetlen link): előnézet, szöveg letöltése AI nélkül, összefoglalás a böngészőből
+    B = '.fd-item:has([data-fdact=deep])'
+    assert pg.locator(B).count() >= 1 and 'Bing' in pg.inner_text('#fd-res') and 'Google' in pg.inner_text('#fd-res')
+    pg.click(B + ' >> nth=0 >> [data-fdact=deeppv]'); pg.wait_for_selector('#tp-pv textarea')
+    assert 'A hírgyűjtő kivonata:' in pg.input_value('#tp-pv textarea >> nth=1'); pg.click('#tp-pv-close')
+    pg.click(B + ' >> nth=0 >> [data-fdact=deep]')
     pg.wait_for_function("document.querySelector('#fd-deep-o').textContent.indexOf('elolvasva') >= 0", timeout=20000)
-    assert 'Magyar összefoglaló a cikkről.' in pg.inner_text('#fd-res') and pg.locator('a:has-text("Eredeti cikk")').count() == 1
+    assert 'Magyar összefoglaló a szövegből.' in pg.inner_text('#fd-res') and pg.locator('#fd-res a:has-text("Eredeti cikk")').count() == 1
+    # külön nézet az elolvasott cikkeknek
+    pg.click('#nw-mode-read'); assert pg.is_visible('#rd-root') and not pg.is_visible('#fd-root')
+    assert 'Magyar összefoglaló a szövegből.' in pg.inner_text('#rd-res') and 'Eredeti cikk megnyitása' in pg.inner_text('#rd-res')
+    with pg.expect_download() as dl1: pg.click('[data-fdact=rdcsv]')
+    assert dl1.value.suggested_filename == 'elolvasott_cikkek.csv'
+    pg.click('#nw-mode-feed')
     pg.click('.fd-item >> nth=1 >> [data-fdact=discard]'); pg.wait_for_timeout(400)
     assert '1 elvetett' in pg.inner_text('#fd-count')
     with pg.expect_download() as dl0: pg.click('[data-fdact=csv]')

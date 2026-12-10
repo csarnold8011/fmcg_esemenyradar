@@ -21,6 +21,9 @@ function claudeBody(p) {
     return { content: [{ type: 'web_search_tool_result', tool_use_id: 'x', content: urls }, { type: 'text', text: JSON.stringify(obj) }], stop_reason: 'end_turn',
       usage: { input_tokens: 3000, output_tokens: 1500, server_tool_use: { web_search_requests: 4 } } };
   }
+  else if (/Kizárólag a megadott cikkszövegből dolgozol/.test(sys)) {
+    obj = { megtalalt: true, cim_hu: 'Fordított cím', osszefoglalo: 'Magyar összefoglaló a szövegből.', miert_fontos: 'Mély indok', relevancia: 5, relevancia_indok: 'Közvetlen', datum: '', megjegyzes: '' };
+  }
   else if (/Kutatási hírszerkesztő vagy/.test(sys)) {
     return { content: [{ type: 'web_search_tool_result', tool_use_id: 'x', content: [{ type: 'web_search_result', url: 'https://eredeti.example/cikk', title: 't' }] },
       { type: 'text', text: JSON.stringify({ megtalalt: true, url: 'https://eredeti.example/cikk', cim_hu: 'Fordított cím', osszefoglalo: 'Magyar összefoglaló a cikkről.', miert_fontos: 'Mély indok', relevancia: 5, relevancia_indok: 'Közvetlen', datum: '', megjegyzes: '' }) }],
@@ -39,7 +42,14 @@ function rss() {
   return '<rss><channel>' + it('Saját márka árak emelkednek', 'Portfolio', 'portfolio.hu', 3, 'x1') + it('Private label prices rise in Europe', 'Retail Wire', 'retailwire.com', 6, 'x2') +
     it('Webáruház akció saját márka', 'Shop', 'shop.hu', 7, 'x3') + '</channel></rss>';
 }
+function bing() {
+  const it = (t, s, url, h, d) => '<item><title>' + t + '</title><link>http://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;aid=&amp;tid=T&amp;url=' + encodeURIComponent(url) + '&amp;c=1</link><description>' + d + '</description><pubDate>' + new Date(Date.now() - h * 3600e3).toUTCString() + '</pubDate><News:Source>' + s + '</News:Source></item>';
+  return '<rss xmlns:News="https://www.bing.com/news/search"><channel>' + it('Saját márka árak a boltokban', 'Bing Hírek Kft', 'https://news.example/a1', 2, 'Kivonat az első cikkhez.') + it('Private label prices rise in Europe', 'Retail Wire', 'https://www.retailwire.com/x', 6, 'Duplikátum.') + '</channel></rss>';
+}
+const ARTICLE = '<html><article>' + Array.from({ length: 8 }, (_, i) => '<p>Ez a(z) ' + i + '. bekezdés a cikkből, elég hosszú ahhoz, hogy a szövegkinyerő megtartsa a tartalmat.</p>').join('') + '</article></html>';
 const env = makeEnv(['Kod.gs', 'Kutatoi.gs', 'Sablon.gs', 'Hirek.gs', 'Feed.gs'].map(f => SRC + '/' + f), (kind, url, opt) => {
+  if (/bing\.com\/news\/search/.test(url)) return { getResponseCode: () => 200, getContentText: () => bing() };
+  if (/news\.example|retailwire\.com/.test(url)) return { getResponseCode: () => 200, getContentText: () => ARTICLE, getHeaders: () => ({ 'Content-Type': 'text/html' }) };
   if (/news\.google\.com\/rss/.test(url)) return { getResponseCode: () => 200, getContentText: () => rss() };
   serverCalls++; const b = claudeBody(JSON.parse(opt.payload)); return { getResponseCode: () => 200, getContentText: () => JSON.stringify(b) };
 });

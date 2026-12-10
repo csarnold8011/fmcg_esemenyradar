@@ -8,7 +8,19 @@ const esc = s => s.replace(/&/g, '&amp;');
 function item(title, src, dom, h, n) {
   return '<item><title>' + esc(title) + ' - ' + src + '</title><link>https://news.google.com/rss/articles/' + n + '</link><pubDate>' + hoursAgo(h) + '</pubDate><source url="https://www.' + dom + '">' + src + '</source></item>';
 }
-let rssLog = [], mode = 'normal';
+let rssLog = [], bingLog = [], mode = 'normal';
+const bingItem = (title, src, url, h, desc) => '<item><title>' + esc(title) + '</title><link>http://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;aid=&amp;tid=T&amp;url=' + encodeURIComponent(url).replace(/%/g, '%') + '&amp;c=1&amp;mkt=en-us</link><description>' + esc(desc) + '</description><pubDate>' + hoursAgo(h) + '</pubDate><News:Source>' + src + '</News:Source></item>';
+function bingFor(q) {
+  bingLog.push(q);
+  const items = [];
+  if (/demand forecasting/.test(q)) {
+    items.push(bingItem('Eagle Foods pilots AI demand forecasting model', 'LetsData', 'https://news.example/article1', 3, 'Eagle Foods &quot;pilots&quot; a model. Rövid kivonat.'));
+    items.push(bingItem('AI demand forecasting at retailer cuts waste', 'Retail Wire', 'https://www.retailwire.com/a-1', 5, 'Ugyanaz a cikk, mint a Google-találat.'));
+    items.push(bingItem('Paywalled piece on demand forecasting', 'Paywall Daily', 'https://paywall.example/x', 6, 'Fizetőfalas.'));
+  }
+  return '<?xml version="1.0"?><rss xmlns:News="https://www.bing.com/news/search"><channel>' + items.join('') + '</channel></rss>';
+}
+const longHtml = '<html><nav>menü menü menü menü menü menü menü menü</nav><article>' + Array.from({ length: 8 }, (_, i) => '<p>Ez a ' + i + '. bekezdés a cikkből, elég hosszú ahhoz, hogy a szövegkinyerő megtartsa, mert több mint negyven karakter.</p>').join('') + '<script>x()</script></article></html>';
 function rssFor(q) {
   rssLog.push(q);
   if (mode === 'down') return null;
@@ -26,7 +38,7 @@ function rssFor(q) {
   }
   return '<?xml version="1.0"?><rss><channel>' + items.join('') + '</channel></rss>';
 }
-let serverCalls = 0, last = [], deepTitles = [], deepUrl = 'https://eredeti.example/cikk1';
+let serverCalls = 0, last = [], textCalls = [], deepTitles = [], deepUrl = 'https://eredeti.example/cikk1';
 function claudeBody(p) {
   const sys = String(p.system || ''), u = String((p.messages[0] || {}).content || '');
   last.push({ sys, u, tools: p.tools, model: p.model });
@@ -39,6 +51,9 @@ function claudeBody(p) {
   } else if (/Kutatási hírszűrő vagy/.test(sys)) {
     const ids = [...u.matchAll(/^(F\d+_\d+) \|/gm)].map(m => m[1]);
     obj = { ertekelesek: ids.map((id, i) => ({ id, cim_hu: i % 2 ? '' : 'Magyar cím ' + i, relevancia: (i % 5) + 1, indok: 'csak a cím alapján', miert_fontos: i % 5 > 1 ? 'fontos' : '' })).concat([{ id: 'NEMLÉTEZŐ', relevancia: 5, indok: 'x', miert_fontos: 'x' }]), megjegyzes: 'ok' };
+  } else if (/Kizárólag a megadott cikkszövegből dolgozol/.test(sys)) {
+    textCalls.push({ sys, u, tools: p.tools, model: p.model });
+    obj = /NINCS/.test(u) ? { megtalalt: false, osszefoglalo: '', relevancia: 1 } : { megtalalt: true, cim_hu: 'Fordított cím szövegből', osszefoglalo: 'Magyar összefoglaló a szövegből.', miert_fontos: 'Fontos szöveg.', relevancia: 4, relevancia_indok: 'A szöveg alapján releváns.', datum: '' };
   } else if (/Kutatási hírszerkesztő vagy/.test(sys)) {
     const m = u.match(/Cím: (.*)/); deepTitles.push(m[1]);
     const good = !/NINCS/.test(m[1]);
@@ -51,6 +66,13 @@ function claudeBody(p) {
   return { content: [{ type: 'text', text: JSON.stringify(obj) }], stop_reason: 'end_turn', usage: { input_tokens: 900, output_tokens: 500 } };
 }
 const env = makeEnv(files, (kind, url, opt) => {
+  if (/bing\.com\/news\/search/.test(url)) {
+    const q = decodeURIComponent(url.split('q=')[1].split('&')[0]);
+    if (mode === 'down') return { getResponseCode: () => 503, getContentText: () => 'down' };
+    const b = bingFor(q); return { getResponseCode: () => 200, getContentText: () => b };
+  }
+  if (/news\.example|retailwire\.com/.test(url)) return { getResponseCode: () => 200, getContentText: () => longHtml, getHeaders: () => ({ 'Content-Type': 'text/html; charset=utf-8' }) };
+  if (/paywall\.example/.test(url)) return { getResponseCode: () => 403, getContentText: () => 'tiltva', getHeaders: () => ({}) };
   if (/news\.google\.com\/rss/.test(url)) {
     const q = decodeURIComponent(url.split('q=')[1].split('&')[0]);
     const body = rssFor(q);
@@ -162,31 +184,60 @@ assert.equal(serverCalls, before, 'a hallgató kulcsa nem a szerveren fut (csak 
 const tr = ok(P('feedList', H1, {})).items.filter(x => x.ai_rel > 0);
 assert.ok(tr.some(x => x.ai_title_hu.startsWith('Magyar cím')) && tr.some(x => x.ai_title_hu === ''));
 
-// --- mélyolvasás
-const target = ok(P('feedList', H1, {})).items.find(x => x.topic_id === T[0].id && x.status === 'aktiv');
-const dp = ok(P('feedDeepPreview', H1, { feed_id: target.feed_id }));
-assert.equal(dp.parts.map(p => p.id).join(','), 'szerep,kontextus,feladat,szabalyok,kizarasok,kimenet'); assert.match(dp.user, /Cím: /); assert.ok(!/\{\{/.test(dp.system + dp.user));
-assert.match(P('feedDeepPreview', H2, { feed_id: target.feed_id }).error, /nem található/);
-const dr = run('feedDeep', H1, { feed_id: target.feed_id, model: 'claude-sonnet-5-5' });
-assert.equal(dr.found, true); assert.equal(dr.item.deep_ok, 'igen'); assert.equal(dr.item.deep_url, 'https://eredeti.example/cikk1');
-assert.equal(dr.item.deep_summary, 'Magyar összefoglaló.'); assert.equal(dr.item.ai_title_hu, 'Fordított cím'); assert.equal(dr.item.ai_rel, 5); assert.equal(dr.item.deep_fulltext, true);
+// --- Bing forrás, ismétlődés, közvetlen link
+const allI = ok(P('feedList', H1, {})).items;
+const bingI = allI.filter(x => x.src === 'bing'), googleI = allI.filter(x => x.src === 'google');
+assert.ok(bingI.length >= 2 && googleI.length > 0, 'mindkét forrás jelen van');
+const dupT = allI.filter(x => x.title === 'AI demand forecasting at retailer cuts waste');
+assert.equal(dupT.length, 1, 'a Google-Bing ismétlődés egyszer szerepel'); assert.equal(dupT[0].src, 'bing', 'az olvasható (közvetlen linkű) változat marad');
+const eagle = allI.find(x => x.title.startsWith('Eagle Foods'));
+assert.equal(eagle.url, 'https://news.example/article1'); assert.equal(eagle.domain, 'news.example'); assert.match(eagle.snippet, /"pilots" a model/); assert.equal(eagle.source_name, 'LetsData');
+assert.ok(bingLog.some(q => q === 'AI demand forecasting'));
+assert.ok(googleI.every(x => /news\.google\.com/.test(x.url)));
+
+// --- cikk beolvasása (AI nélkül)
+const pw = allI.find(x => x.title.startsWith('Paywalled'));
+const callsBefore = last.length + textCalls.length;
+const rd = ok(P('feedRead', H1, { feed_ids: [eagle.feed_id, pw.feed_id, googleI[0].feed_id] }));
+assert.equal(last.length + textCalls.length, callsBefore, 'a beolvasás nem hív AI-t');
+const rr = Object.fromEntries(rd.results.map(x => [x.feed_id, x]));
+assert.equal(rr[eagle.feed_id].ok, true); assert.ok(rr[eagle.feed_id].chars > 400);
+assert.equal(rr[pw.feed_id].ok, false); assert.match(rr[pw.feed_id].why, /HTTP 403/);
+assert.equal(rr[googleI[0].feed_id].ok, false); assert.match(rr[googleI[0].feed_id].why, /Google/);
+const rd2 = rd.items.find(x => x.feed_id === eagle.feed_id); assert.equal(rd2.text_ok, 'igen');
+assert.equal(ok(P('feedList', H1, {})).items.find(x => x.feed_id === pw.feed_id).text_note, 'HTTP 403');
+assert.equal(ok(P('feedRead', H2, { feed_ids: [eagle.feed_id] })).results.length, 0, 'más hallgató találatához nem fér hozzá');
+
+// --- elolvasás: a beolvasott szövegből, webeszköz nélkül
+assert.match(P('feedDeep', H1, { feed_id: pw.feed_id }).error, /nincs beolvasva/);
+const dp = ok(P('feedDeepPreview', H1, { feed_id: eagle.feed_id }));
+assert.equal(dp.mode, 'text'); assert.equal(dp.text_ready, true); assert.equal(dp.parts.map(p => p.id).join(','), 'szerep,kontextus,feladat,szabalyok,kizarasok,kimenet');
+assert.match(dp.user, /A hírgyűjtő kivonata: Eagle Foods "pilots"/); assert.match(dp.user, /1\. bekezdés a cikkből/); assert.ok(!/\{\{/.test(dp.system + dp.user));
+assert.equal(ok(P('feedDeepPreview', H1, { feed_id: pw.feed_id })).text_ready, false);
+assert.match(ok(P('feedDeepPreview', H1, { feed_id: pw.feed_id })).user, /még nincs beolvasva/);
+assert.match(P('feedDeepPreview', H2, { feed_id: eagle.feed_id }).error, /nem található/);
+const dr = run('feedDeep', H1, { feed_id: eagle.feed_id });
+assert.equal(dr.mode, 'text'); assert.equal(dr.found, true); assert.equal(textCalls.length, 1);
+assert.equal(textCalls[0].tools, undefined, 'szöveges mód: nincs webeszköz'); assert.equal(textCalls[0].model, 'claude-haiku-5-5');
+assert.equal(dr.item.deep_ok, 'igen'); assert.equal(dr.item.deep_url, 'https://news.example/article1'); assert.equal(dr.item.ai_title_hu, 'Fordított cím szövegből'); assert.equal(dr.item.ai_rel, 4); assert.equal(dr.item.deep_fulltext, true);
+assert.equal(ok(P('feedList', H1, {})).items.find(x => x.feed_id === eagle.feed_id).deep_summary, 'Magyar összefoglaló a szövegből.');
+assert.match(P('feedDeep', H2, { feed_id: eagle.feed_id }).error, /nem található/);
+
+// --- mélyolvasás webkereséssel (Google-eredetű találat, drágább tartalék)
+const g1 = googleI.find(x => x.topic_id === T[0].id);
+const wd = run('feedDeep', H1, { feed_id: g1.feed_id, mode: 'web', model: 'claude-sonnet-5-5' });
+assert.equal(wd.mode, 'web'); assert.equal(wd.found, true); assert.equal(wd.item.deep_url, 'https://eredeti.example/cikk1'); assert.equal(wd.item.deep_summary, 'Magyar összefoglaló.');
 assert.deepEqual(last[last.length - 1].tools.map(t => t.name), ['web_search', 'web_fetch']);
-const again = ok(P('feedList', H1, {})).items.find(x => x.feed_id === target.feed_id);
-assert.equal(again.deep_ok, 'igen'); assert.equal(again.ai_why, 'Fontos.');
-// nem található cikk
-const bad = ok(P('feedList', H1, {})).items.filter(x => x.topic_id === T[0].id && x.deep_ok === '' && x.status === 'aktiv')[0];
-const sh = env.sheets.feed; // a címet NINCS-re írjuk, hogy a mock "nem találta" választ adjon
-const rowsF = sh.getDataRange().getValues(); const hi = rowsF[0].indexOf('title'), ii = rowsF[0].indexOf('feed_id');
-for (let i = 1; i < rowsF.length; i++) if (rowsF[i][ii] === bad.feed_id) sh.getRange(i + 1, hi + 1).setValue('NINCS ilyen cikk');
-const nf = run('feedDeep', H1, { feed_id: bad.feed_id });
-assert.equal(nf.found, false); assert.equal(nf.item.deep_ok, 'nem'); assert.equal(nf.item.deep_summary, ''); assert.match(nf.why, /nem sikerült/);
-// a modell nem szereplő URL-t ad: elutasítva
+assert.equal(ok(P('feedDeepPreview', H1, { feed_id: g1.feed_id, mode: 'web' })).mode, 'web');
+const g2 = googleI.filter(x => x.topic_id === T[0].id && x.feed_id !== g1.feed_id)[0];
+env.sheets.feed.getDataRange().getValues().forEach((row, i) => { if (i && row[0] === g2.feed_id) env.sheets.feed.getRange(i + 1, 6).setValue('NINCS ilyen cikk'); });
+const nf = run('feedDeep', H1, { feed_id: g2.feed_id, mode: 'web' });
+assert.equal(nf.found, false); assert.equal(nf.item.deep_ok, 'nem'); assert.match(nf.why, /nem sikerült/);
 deepUrl = 'https://kitalalt.example/x';
-const bad2 = ok(P('feedList', H1, {})).items.filter(x => x.topic_id === T[0].id && x.deep_ok === '' && x.status === 'aktiv')[0];
-const fk = run('feedDeep', H1, { feed_id: bad2.feed_id });
+const g3 = googleI.filter(x => x.topic_id === T[0].id && x.feed_id !== g1.feed_id && x.feed_id !== g2.feed_id)[0];
+const fk = run('feedDeep', H1, { feed_id: g3.feed_id, mode: 'web' });
 assert.equal(fk.found, false); assert.match(fk.why, /nem szerepelt/); deepUrl = 'https://eredeti.example/cikk1';
-assert.match(P('feedDeep', H2, { feed_id: target.feed_id }).error, /nem található/);
-assert.ok(ok(P('prompts', A)).prompts.some(p => p.key === 'feed_deep'));
+assert.ok(ok(P('prompts', A)).prompts.some(p => p.key === 'feed_deep') && ok(P('prompts', A)).prompts.some(p => p.key === 'feed_read'));
 
 // --- időzítés
 assert.equal(ok(P('feedSchedSet', H1, { enabled: true, freq: 'naponta', hour: 7, days: 2 })).sched.enabled, true);
@@ -220,7 +271,7 @@ assert.deepEqual(created, [['feedTick_', 1]]); assert.equal(deleted, 1);
 // --- prompt a Promptok fülön
 assert.ok(ok(P('prompts', A)).prompts.some(p => p.key === 'feed_rank'));
 // --- frissítés: ha a lapok hiányoznak, a verzióemelés újra létrehozza őket
-delete env.sheets.feed; delete env.sheets.feedruns; delete env.sheets.feedsched; env.props.SCHEMA_VER = '2.0-dev-3';
+delete env.sheets.feed; delete env.sheets.feedruns; delete env.sheets.feedsched; env.props.SCHEMA_VER = '2.0-dev-4';
 assert.equal(ok(P('feedList', H1, {})).total, 0);
-assert.ok(env.sheets.feed && env.sheets.feedruns && env.sheets.feedsched); assert.equal(env.props.SCHEMA_VER, '2.0-dev-4');
+assert.ok(env.sheets.feed && env.sheets.feedruns && env.sheets.feedsched); assert.equal(env.props.SCHEMA_VER, '2.0-dev-5');
 console.log('feed tests OK; szerverhívások:', serverCalls);
