@@ -35,3 +35,7 @@
 .kt-dir{font-size:13.5px;border-left:3px dashed var(--line);padding:2px 0 2px 10px;margin:4px 0}
 @media(max-width:700px){.kt-m{grid-template-columns:1fr}.flt-items .it{grid-template-columns:30px 1fr}}
 @media print{.kt-opt{break-inside:avoid}.flt-items{max-height:none}.an-th{break-inside:avoid}}
+
+/* Régi fülek: csak adminnak, halványan */
+#nav button.legacy{opacity:.5}
+#nav button.legacy:hover,#nav button.legacy.on{opacity:1}

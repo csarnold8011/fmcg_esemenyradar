@@ -24,6 +24,8 @@ with sync_playwright() as p:
     pg.goto('file://' + PAGE)
     pg.fill('#l-user', 'hal1'); pg.fill('#l-pass', 'jelszo123456'); pg.click('#b-login')
     pg.wait_for_selector('#v-app:not(.hidden)')
+    assert not any(pg.is_visible('#nav-' + x) for x in ('radar', 'brief', 'research')), 'a régi fülek a hallgatónak rejtettek'
+    assert pg.is_visible('#t-tpl')
     pg.click('#nav-keys'); pg.fill('#k-anth', 'sk-ant-STUDENT-123'); pg.click('#f-keys button[type=submit]')
     # ---- Elemzés
     pg.click('#nav button[data-tab=an]'); pg.wait_for_selector('#an-main:not(.hidden)')
@@ -90,6 +92,7 @@ with sync_playwright() as p:
     # ---- admin: olvasásra
     pg.click('#b-logout'); pg.fill('#l-user', 'admin'); pg.fill('#l-pass', 'jelszo123456'); pg.click('#b-login')
     pg.wait_for_selector('#v-app:not(.hidden)'); pg.wait_for_timeout(400)
+    assert all(pg.is_visible('#nav-' + x) for x in ('radar', 'brief', 'research')) and pg.evaluate("getComputedStyle(document.getElementById('nav-radar')).opacity") == '0.5'
     pg.select_option('#viewSel', 'u:hal1'); pg.wait_for_timeout(600)
     pg.click('#nav button[data-tab=an]'); pg.wait_for_selector('.an-doc')
     assert not pg.is_visible('#an-setup') and 'csak olvasásra' in pg.inner_text('#an-active') and pg.locator('[data-anact=mkplan]').count() == 0

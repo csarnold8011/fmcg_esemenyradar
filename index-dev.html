@@ -318,6 +318,10 @@ label.chip input{display:none}
 @media(max-width:700px){.kt-m{grid-template-columns:1fr}.flt-items .it{grid-template-columns:30px 1fr}}
 @media print{.kt-opt{break-inside:avoid}.flt-items{max-height:none}.an-th{break-inside:avoid}}
 
+/* Régi fülek: csak adminnak, halványan */
+#nav button.legacy{opacity:.5}
+#nav button.legacy:hover,#nav button.legacy.on{opacity:1}
+
 /* END AN-CSS */
 </style>
 </head>
@@ -361,9 +365,9 @@ label.chip input{display:none}
       <button data-tab="news">Hírek és szakmai források</button>
       <button data-tab="an">Elemzés</button>
       <button data-tab="kt">Kutatási terv</button>
-      <button data-tab="radar" class="on">Eseményradar</button>
-      <button data-tab="brief">Vezetői briefing</button>
-      <button data-tab="research">Kutatói briefing</button>
+      <button data-tab="radar" class="legacy hidden" id="nav-radar" title="Régi felület, a Hírek és szakmai források váltja ki">Eseményradar</button>
+      <button data-tab="brief" class="legacy hidden" id="nav-brief" title="Régi felület, az Elemzés váltja ki">Vezetői briefing</button>
+      <button data-tab="research" class="legacy hidden" id="nav-research" title="Régi felület, a Kutatási terv váltja ki">Kutatói briefing</button>
       <button data-tab="admin" class="hidden" id="nav-admin">Admin</button>
       <button data-tab="prompts" class="hidden" id="nav-prompts">Promptok</button>
       <button data-tab="keys" class="hidden" id="nav-keys">Kulcsaim</button>
@@ -600,7 +604,7 @@ label.chip input{display:none}
 
 <!-- END AN-HTML -->
     <!-- ============ ESEMÉNYRADAR ============ -->
-    <section id="t-radar">
+    <section id="t-radar" class="hidden">
       <div class="muted small" id="r-date"></div>
       <h1>Eseményradar</h1>
       <p class="muted" style="margin-top:0">Az FMCG-szektort érintő fejlemények strukturált, forrással ellátott nyilvántartása: szabályozás, piac, ellátási lánc, technológia, fogyasztók, fenntarthatóság és kutatás.</p>
@@ -949,6 +953,7 @@ function tab(t){
 function enter(){
   show('v-login', false); show('v-setup', false); show('v-app', true);
   $('who').textContent = S.user.d + ' · AI-támogatott eseményfigyelés és vezetői döntéstámogatás';
+  ['radar','brief','research'].forEach(function(x){ show('nav-' + x, isAdmin()); });
   show('nav-admin', isAdmin()); show('nav-prompts', isAdmin()); show('nav-keys', !isAdmin()); show('g-card', true);
   $('g-hint').textContent = isAdmin() ? 'Témakörönként általában 1 és 3 perc között, egyszerre három fut. A szerveren tárolt admin kulccsal.' :
     'Témakörönként általában 1 és 3 perc között, egyszerre három fut. A saját API-kulcsoddal, a te költségedre.';
@@ -956,6 +961,7 @@ function enter(){
   $('b-role').innerHTML = ROLES.map(function(r){ return '<option>' + esc(r) + '</option>'; }).join('');
   $('b-company').innerHTML = COMPANIES.map(function(r){ return '<option>' + esc(r) + '</option>'; }).join('');
   loadHome();
+  tab('tpl');
 }
 
 function loadHome(){
