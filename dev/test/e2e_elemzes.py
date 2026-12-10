@@ -1,10 +1,11 @@
 # Elemzés és Kutatási terv fül: böngészős végponttól végpontig. Előtte: node dev/test/server_an.js (friss indítással, port 8788).
-import json, urllib.request, os, re
+import json, urllib.request, os, re, time
 from playwright.sync_api import sync_playwright
 LEAK = []
 def fwd(route, path):
     body = route.request.post_data or ''
     if path == '/api' and 'sk-ant-STUDENT' in body: LEAK.append(body[:200])
+    if path == '/api' and '"action":"home"' in body.replace(' ', ''): time.sleep(1.5)  # lassú háttér: a kezdőadatok később érkeznek, mint a sablon fül adatai
     req = urllib.request.Request('http://127.0.0.1:8788' + path, data=body.encode(), headers={'content-type': 'application/json', 'x-api-key': route.request.headers.get('x-api-key', '')}, method='POST')
     route.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*'}, body=urllib.request.urlopen(req).read())
 def stats(): return json.loads(urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8788/stats', data=b'{}', method='POST')).read())
@@ -25,7 +26,7 @@ with sync_playwright() as p:
     pg.fill('#l-user', 'hal1'); pg.fill('#l-pass', 'jelszo123456'); pg.click('#b-login')
     pg.wait_for_selector('#v-app:not(.hidden)')
     assert not any(pg.is_visible('#nav-' + x) for x in ('radar', 'brief', 'research')), 'a régi fülek a hallgatónak rejtettek'
-    pg.wait_for_selector('#t-tpl:not(.hidden)'); pg.wait_for_timeout(800); assert not pg.is_visible('#e-app') or pg.inner_text('#e-app') == ''; assert pg.inner_text('#tp-err') == '' if pg.locator('#tp-err').count() else True
+    pg.wait_for_selector('#t-tpl:not(.hidden)'); pg.wait_for_timeout(2500); assert not pg.is_visible('#e-app') or pg.inner_text('#e-app') == ''; assert pg.inner_text('#tp-err') == '' if pg.locator('#tp-err').count() else True
     pg.click('#nav-keys'); pg.fill('#k-anth', 'sk-ant-STUDENT-123'); pg.click('#f-keys button[type=submit]')
     # ---- Mélyfúrás
     pg.click('#nav button[data-tab=dv]'); pg.wait_for_selector('#dv-main:not(.hidden)')
