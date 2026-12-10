@@ -92,3 +92,45 @@ function probaSzoveg_(html) {
   }
   return paras.join('\n');
 }
+
+/**
+ * Bing Hírek RSS próba: az aktív sablon első 3 témakörének első keresőkifejezésére lekéri a Bing Híreket, kiolvassa az eredeti linket
+ * (a Bing átirányító link url= paraméteréből, feloldás nélkül), és megpróbálja letölteni a cikket. Eredmény: `proba3` lap az első fülön.
+ */
+function probaBing() {
+  var ss = db_();
+  var row = readTable_(ss, 'templates').filter(function (r) { return tplBool_(r.active); })[0];
+  if (!row) throw new Error('Nincs aktív sablon.');
+  var plan = safeJson_(row.plan_json, { temakorok: [] });
+  var out = [['témakör', 'kifejezés', 'bing_http', 'cím', 'kiadó', 'dátum', 'eredeti_url', 'kivonat_karakter', 'kivonat', 'letöltés_http', 'szöveg_karakter', 'szöveg_eleje', 'megjegyzés']];
+  (plan.temakorok || []).slice(0, 3).forEach(function (t) {
+    var q = (t.kereses_en || [])[0] || (t.kereses_hu || [])[0];
+    if (!q) return;
+    var resp = UrlFetchApp.fetch('https://www.bing.com/news/search?q=' + encodeURIComponent(q) + '&format=rss&setmkt=en-US&qft=interval%3d%228%22', { muteHttpExceptions: true, headers: { 'User-Agent': PROBA2_UA } });
+    var code = resp.getResponseCode();
+    if (code !== 200) { out.push([t.nev, q, code, '', '', '', '', '', '', '', '', '', 'a Bing nem 200-as választ adott']); return; }
+    var xml = resp.getContentText(), items = [], re = /<item>([\s\S]*?)<\/item>/g, m;
+    var tag = function (b, n) { var x = b.match(new RegExp('<' + n + '[^>]*>([\\s\\S]*?)</' + n + '>')); return x ? x[1].replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/, '$1').trim() : ''; };
+    while ((m = re.exec(xml)) && items.length < 4) items.push(m[1]);
+    if (!items.length) out.push([t.nev, q, code, '', '', '', '', '', '', '', '', '', '0 találat']);
+    items.forEach(function (b) {
+      var link = tag(b, 'link').replace(/&amp;/g, '&'), um = link.match(/[?&]url=([^&]+)/), orig = '';
+      try { orig = um ? decodeURIComponent(um[1]) : ''; } catch (e) { orig = ''; }
+      var desc = tag(b, 'description').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+      var rec = [t.nev, q, code, tag(b, 'title').replace(/&amp;/g, '&'), tag(b, 'News:Source'), tag(b, 'pubDate'), orig, desc.length, desc.slice(0, 250), '', 0, '', ''];
+      if (!orig) rec[12] = 'az eredeti link nem olvasható ki a Bing linkjéből: ' + link.slice(0, 120);
+      else {
+        try {
+          var pg = probaLetoltes_(orig); rec[9] = pg.code; rec[12] = pg.note;
+          if (pg.html) { var txt = probaSzoveg_(pg.html); rec[10] = txt.length; rec[11] = txt.slice(0, 250); if (txt.length < 800) rec[12] = (rec[12] ? rec[12] + '; ' : '') + 'rövid szöveg (fizetőfal vagy tiltás lehet)'; }
+        } catch (e) { rec[12] = 'Hiba: ' + String(e.message || e).slice(0, 150); }
+      }
+      out.push(rec);
+    });
+  });
+  var sh = ss.getSheetByName('proba3');
+  if (sh) sh.clear(); else sh = ss.insertSheet('proba3');
+  sh.getRange(1, 1, out.length, out[0].length).setValues(out);
+  ss.setActiveSheet(sh); ss.moveActiveSheet(1);
+  Logger.log('Kész: ' + (out.length - 1) + ' sor. Nézd meg a proba3 lapot.');
+}
