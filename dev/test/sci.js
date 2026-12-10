@@ -239,6 +239,14 @@ assert.equal(ok(P('sciList', A, { view: 'u:hal1' })).total > 8, true);
 const keyErr = P('sciSearch', A, { tpl_id: tplA.tpl_id, topic_id: TA[0].id, terms: ['bad term'] });
 assert.ok(!/oa-admin-key-123/.test(JSON.stringify(keyErr)), 'nincs kulcs a hibában'); assert.match(keyErr.error, /nem adott választ/);
 
+// --- szerverkulcs mellett a hallgató keresését is a szerver futtatja, a kulcs nem jut el a böngészőhöz
+assert.equal(ok(P('sciMeta', H1, {})).serverKey, true);
+oaLog = []; oaServer = 0;
+const sv = ok(P('sciSearch', H1, { tpl_id: tpl.tpl_id, topic_id: T[0].id, terms: ['third term'], per_topic: 20, years: 4 }));
+assert.ok(!sv.__need, 'nincs böngészős lépés'); assert.ok(oaServer >= 1 && oaLog[0].key === 'oa-admin-key-123');
+assert.ok(!/oa-admin-key-123/.test(JSON.stringify(sv)), 'a kulcs nem szivárog a válaszba');
+const svErr = P('sciSearch', H1, { tpl_id: tpl.tpl_id, topic_id: T[0].id, terms: ['bad term'] });
+assert.ok(!/oa-admin-key-123/.test(JSON.stringify(svErr))); assert.match(svErr.error, /Admin fül/);
 // --- a hallgató saját OpenAlex-kulcsa: a böngésző teszi az URL-hez (nem a szerver)
 assert.ok(needs.filter(n => n.kind === 'openalex').every(n => n.urls.every(u => !/api_key/.test(u))));
 

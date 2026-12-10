@@ -121,6 +121,17 @@ ACTIONS.sciRank = function (t, a) { return sciRank_(t, a); };
  * Beállítások és kimenet
  * ========================================================================= */
 
+/** Az admin OpenAlex-kulcsa (Script property). A keresés nem kerül pénzbe, ezért ezzel a hallgatók keresését is a szerver futtatja; a kulcs a böngészőbe nem jut el. */
+function sciServerKey_() { return PropertiesService.getScriptProperties().getProperty('OPENALEX_API_KEY') || ''; }
+
+function sciServerFetch_(reqs) {
+  try {
+    return UrlFetchApp.fetchAll(reqs);
+  } catch (e) {
+    throw new Error('Az OpenAlex-lekérdezés nem indult el: ' + maskKeys_(String((e && e.message) || e)).slice(0, 300));
+  }
+}
+
 function sciInt_(v, lo, hi, dflt) {
   var n = Math.round(Number(v));
   if (!isFinite(n)) n = dflt;
@@ -185,7 +196,7 @@ function sciMeta_(token, a) {
   var o = newsTplOf_(ss, s, a);
   var out = { user: s.u, owner: o.who, readonly: o.who !== s.u, models: MODELS, defaultModel: cfgVal_(ss, 'MODEL_SCI', 'claude-haiku-5-5'),
     perMin: SCI_PER_MIN, perMax: SCI_PER_MAX, perDefault: SCI_PER_DEFAULT, yearsMax: SCI_YEARS_MAX, types: SCI_TYPES, typesDefault: SCI_TYPES_DEFAULT, langs: SCI_LANGS,
-    rankBatch: SCI_RANK_BATCH, serverKey: !delegated_() && !!oaKeyFor_(), tpl: null };
+    rankBatch: SCI_RANK_BATCH, serverKey: !!sciServerKey_(), tpl: null };
   if (o.row) {
     var plan = safeJson_(o.row.plan_json, null);
     out.tpl = { tpl_id: String(o.row.tpl_id), name: String(o.row.name || ''), has_plan: !!(plan && plan.temakorok && plan.temakorok.length),
@@ -260,7 +271,7 @@ function sciSearch_(token, a) {
   var o = sciOpts_(a);
   var terms = sciTerms_(a.terms, c.topic);
   if (!terms.length) throw new Error('Adj meg legalább egy keresőkifejezést a(z) "' + c.topic.nev + '" témakörhöz.');
-  var t0 = Date.now(), max = Number(cfgVal_(ss, 'SCI_ABSTRACT_MAX', 1800)) || 1800, oaKey = oaKeyFor_();
+  var t0 = Date.now(), max = Number(cfgVal_(ss, 'SCI_ABSTRACT_MAX', 1800)) || 1800, oaKey = sciServerKey_();
   var filter = sciFilter_(o);
   var sel = 'id,doi,display_name,publication_year,publication_date,type,cited_by_count,open_access,best_oa_location,primary_location,authorships,language,abstract_inverted_index';
   var perPage = Math.min(100, Math.ceil(o.per * 1.4));
@@ -270,7 +281,8 @@ function sciSearch_(token, a) {
       '&sort=' + encodeURIComponent('relevance_score:desc') + '&per_page=' + perPage + '&select=' + encodeURIComponent(sel) + (oaKey ? '&api_key=' + encodeURIComponent(oaKey) : ''),
       muteHttpExceptions: true };
   });
-  var resps = oaFetchAll_(reqs);
+  // Van szerverkulcs: a szerver kérdez (hallgatónak is). Nincs: admin esetén szerver kulcs nélkül, hallgatónál a böngésző (delegált lépés).
+  var resps = oaKey ? sciServerFetch_(reqs) : oaFetchAll_(reqs);
   var errors = [], detail = [], lists = [], fetched = 0, limited = false;
   resps.forEach(function (r, i) {
     var code = r.getResponseCode();
@@ -284,7 +296,7 @@ function sciSearch_(token, a) {
     fetched += list.length; detail.push({ term: terms[i], n: list.length, err: '' }); lists.push(list);
   });
   if (errors.length === resps.length) {
-    throw new Error('Az OpenAlex nem adott választ (' + errors[0] + '). ' + (limited ? 'A kulcs nélküli napi keret kimerülhetett; saját ingyenes OpenAlex-kulccsal (Kulcsaim oldal) a keret tízszeres. ' : '') + oaKeyHint_());
+    throw new Error('Az OpenAlex nem adott választ (' + errors[0] + '). ' + (limited ? 'Az OpenAlex napi kerete kimerülhetett' + (oaKey ? '. ' : '; saját ingyenes OpenAlex-kulccsal (Kulcsaim oldal) a keret tízszeres. ') : '') + (oaKey ? 'Ellenőrizd az OpenAlex API-kulcsot (Admin fül).' : oaKeyHint_()));
   }
   // Összefésülés: kifejezésenként váltogatva, a rangsor sorrendjében, legfeljebb a kért darabszámig.
   var merged = [], seen = {}, doiSeen = {}, hits = {}, pos = 0, more = true;

@@ -33,7 +33,7 @@ function scRender(){
   }).join('');
   $('sci-oa').checked = SC.o.oa; $('sci-hasabs').checked = SC.o.hasabs;
   var ownMode = typeof ownKeyMode === 'function' && ownKeyMode();
-  $('sci-key-h').textContent = ownMode ? (KEYS.get('openalex') ? 'A lekérdezést a böngésződ futtatja, a saját OpenAlex-kulcsoddal.' :
+  $('sci-key-h').textContent = m.serverKey ? 'A lekérdezést a szerver futtatja az admin OpenAlex-kulcsával, neked nem kell kulcs.' : ownMode ? (KEYS.get('openalex') ? 'A lekérdezést a böngésződ futtatja, a saját OpenAlex-kulcsoddal.' :
     'A lekérdezést a böngésződ futtatja, kulcs nélkül. Az OpenAlex a kulcs nélküli használatot napi keretre korlátozza; ha elfogy, a Kulcsaim oldalon megadott ingyenes saját kulccsal a keret tízszeres.') :
     (m.serverKey ? 'A lekérdezést a szerver futtatja az admin OpenAlex-kulcsával.' : 'A lekérdezést a szerver futtatja, OpenAlex-kulcs nélkül (az Admin fülön adható meg).');
   ['sci-per', 'sci-years', 'sci-minc', 'sci-lang', 'sci-oa', 'sci-hasabs', 'sci-searchall', 'sci-model', 'sci-aimax', 'sci-rankall'].forEach(function(id){ $(id).disabled = SC.readonly; });
