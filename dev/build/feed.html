@@ -39,9 +39,10 @@
             </div>
             <div class="row" style="margin:6px 0 10px;align-items:flex-end">
               <div><label class="f" for="fd-dmodel">Mélyolvasás modellje</label><select id="fd-dmodel"></select><div class="mhelp" id="fd-dmodel-h"></div></div>
+              <div><label class="f" for="fd-dmin">Mélyolvasás: legalább ennyi AI-relevancia</label><select id="fd-dmin"><option value="3" selected>3 vagy több</option><option value="4">4 vagy több</option><option value="5">csak 5</option></select></div>
               <span class="small muted" id="fd-deep-o"></span>
             </div>
-            <div class="mhelp">A mélyolvasás találatonként megkeresi és elolvassa az eredeti cikket, magyar összefoglalót és pontosabb relevanciát ad. Webkeresést használ, ezért drágább (becsléssel néhány cent találatonként, éles költség a futás után látszik). Egy témakörben a 4-5 relevanciájú, még nem olvasott találatokat olvassa, legfeljebb 10-et.</div>
+            <div class="mhelp">A mélyolvasás találatonként megkeresi és elolvassa az eredeti cikket, magyar összefoglalót és pontosabb relevanciát ad. Webkeresést használ, ezért drágább (becsléssel néhány cent találatonként, éles költség a futás után látszik). Egy témakörben a kiválasztott küszöb feletti, még nem olvasott, nem elvetett találatokat olvassa (a legmagasabb relevanciájúakkal kezdve), legfeljebb 10-et.</div>
             <div class="mhelp">Az AI-válogatás csak a címet, a kiadót és a dátumot látja, nem keres a weben, ezért olcsó (néhány cent témakörönként). A saját kulcsodat használja.</div>
             <div id="fd-res"></div>
           </div>

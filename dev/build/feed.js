@@ -41,7 +41,7 @@ function fdRender(){
   fdOpts('fd-s-wd', [1,2,3,4,5,6,7], m.sched.weekday, function(d){ return wn[d]; });
   $('fd-s-on').checked = !!m.sched.enabled; $('fd-s-freq').value = m.sched.freq;
   show('fd-s-wd-w', m.sched.freq === 'hetente');
-  ['fd-s-on','fd-s-freq','fd-s-wd','fd-s-hour','fd-s-days','fd-s-save','fd-days','fd-collect','fd-rankall','fd-model','fd-dmodel'].forEach(function(id){ $(id).disabled = FD.readonly; });
+  ['fd-s-on','fd-s-freq','fd-s-wd','fd-s-hour','fd-s-days','fd-s-save','fd-days','fd-collect','fd-rankall','fd-model','fd-dmodel','fd-dmin'].forEach(function(id){ $(id).disabled = FD.readonly; });
   modelSelect('fd-model', m.defaultModel); modelSelect('fd-dmodel', m.defaultDeepModel);
   fdSchedInfo(); fdTopicsRender(); fdFilters(); fdResults(); fdRuns(); fdLog();
 }
@@ -69,13 +69,15 @@ function fdTopicsRender(){
   }).join('');
 }
 
+function fdDeepMin(){ var e = $('fd-dmin'); return e ? Number(e.value) || 3 : 3; }
+
 function fdDeepTodo(tid){
-  return FD.items.filter(function(x){ return x.topic_id === tid && x.status !== 'elvetett' && x.ai_rel >= 4 && !x.deep_ok; }).sort(function(a, b){ return b.ai_rel - a.ai_rel || b.score - a.score; }).slice(0, 10);
+  return FD.items.filter(function(x){ return x.topic_id === tid && x.status !== 'elvetett' && x.ai_rel >= fdDeepMin() && !x.deep_ok; }).sort(function(a, b){ return b.ai_rel - a.ai_rel || b.score - a.score; }).slice(0, 10);
 }
 
 function fdSetBusy(on, msg){
   FD.busy = on;
-  $('fd-collect').disabled = on || FD.readonly; $('fd-dmodel').disabled = on || FD.readonly; $('fd-rankall').disabled = on || FD.readonly; $('fd-days').disabled = on || FD.readonly;
+  $('fd-collect').disabled = on || FD.readonly; $('fd-dmodel').disabled = on || FD.readonly; $('fd-dmin').disabled = on || FD.readonly; $('fd-rankall').disabled = on || FD.readonly; $('fd-days').disabled = on || FD.readonly;
   $('fd-run-o').innerHTML = on && msg ? '<span class="spin"></span>' + msg : (msg || '');
 }
 
@@ -311,6 +313,7 @@ $('t-news').addEventListener('change', function(ev){
   else if (id === 'fd-f-sort') { FD.f.sort = ev.target.value; fdResults(); }
   else if (id === 'fd-f-rel1') { FD.f.rel1 = ev.target.checked; fdResults(); }
   else if (id === 'fd-f-dis') { FD.f.dis = ev.target.checked; fdResults(); }
+  else if (id === 'fd-dmin') { fdTopicsRender(); }
   else if (id === 'fd-days') { FD.days = Number(ev.target.value) || FD.days; }
   else if (id === 'fd-s-freq') { show('fd-s-wd-w', ev.target.value === 'hetente'); }
 });

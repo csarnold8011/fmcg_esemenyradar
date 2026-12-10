@@ -68,7 +68,7 @@ PROMPTS.feed_rank = {
     { id: 'szabalyok', label: '4. Minőségi szabályok', role: 'system',
       text: [
         'Relevancia: 5 = közvetlenül a doktori témához és a témakörhöz szól, és új tudást ad; 3 = kapcsolódik, de általánosabb vagy bizonytalan; 1 = nem ehhez a témához tartozik.',
-        'Csak a cím, a kiadó és a dátum áll rendelkezésedre. Ha a cím nem elég az ítélethez, adj óvatos 2-3 értéket, és az indokban írd le, hogy csak a cím alapján értékelsz.',
+        'Csak a cím, a kiadó és a dátum áll rendelkezésedre. Ha a cím témába vág, de a tartalom nem derül ki belőle, adj 3-4 értéket (ne büntesd a bizonytalanságot), és az indokban jelezd, hogy mélyolvasásra érdemes. Alacsony (1-2) értéket csak akkor adj, ha a cím nyilvánvalóan nem ehhez a témához tartozik. Az indokban mindig írd le, hogy csak a cím alapján értékelsz.',
         'A forrástípus is számít: elsődleges forrás (hatóság, vállalat, kutatóintézet) értékesebb, mint egy átvett hír; a reklám jellegű vagy szponzorált tartalom legfeljebb 2.',
         'Az indok 1 mondat. A "miért fontos" 1 mondat a hallgató szerepe és doktori témája szempontjából; ha 1-2 a relevancia, hagyd üresen.',
         'Minden megadott azonosítóra adj értékelést, az azonosítókat változtatás nélkül másold.',
