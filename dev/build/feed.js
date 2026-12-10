@@ -6,8 +6,9 @@ function fdTopics(){ return (FD.meta && FD.meta.tpl && FD.meta.tpl.topics) || []
 
 function nwMode(m){
   NW.mode = m;
-  show('fd-root', m === 'feed'); show('nw-deep', m === 'deep'); show('rd-root', m === 'read');
-  ['feed', 'read', 'deep'].forEach(function(k){ $('nw-mode-' + k).className = 'btn sm' + (m === k ? '' : ' sec'); $('nw-mode-' + k).setAttribute('aria-selected', m === k); });
+  show('fd-root', m === 'feed'); show('nw-deep', m === 'deep'); show('rd-root', m === 'read'); show('sci-root', m === 'sci');
+  ['feed', 'read', 'deep', 'sci'].forEach(function(k){ $('nw-mode-' + k).className = 'btn sm' + (m === k ? '' : ' sec'); $('nw-mode-' + k).setAttribute('aria-selected', m === k); });
+  if (m === 'sci') scEnter();
 }
 
 function fdEnter(){

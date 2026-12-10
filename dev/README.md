@@ -1,6 +1,6 @@
 # Eseményradar 2.0 fejlesztői anyagok
 
-Állapot: 2026. december 9. Az `index-dev.html` a 2.0 TESZT felület (1.5 + Kiinduló sablon fül), az „ÜDP 2.0 teszt” Apps Script-projekthez kötve (Kód, Kutatoi, Sablon, Hirek, Feed).
+Állapot: 2026. december 10. Az `index-dev.html` a 2.0 TESZT felület (1.5 + Kiinduló sablon fül), az „ÜDP 2.0 teszt” Apps Script-projekthez kötve (Kód, Kutatoi, Sablon, Hirek, Feed, Sci).
 
 ## Háttér (Apps Script), fájlsorrend: Kód, Kutatoi, [Jovokep], Sablon, Hirek
 - `src/Kod.gs`, `src/Kutatoi.gs`: az éles 1.3/1.4 kód az 1.5 átalakítással (saját kulcs, saját tér). A `build/patch_kod.py` és `build/patch_kut.py` az éles forrásból állítja elő (a 2026-12-09-i éles kódra hibátlanul ráfut).
@@ -28,3 +28,12 @@
 - A `Proba.gs` már nem szükséges (törölhető a telepítésből, a repóban megmarad).
 - 2.0-dev-4: az AI-válogatás magyar címfordítást is ad (`ai_title_hu`); mélyolvasás (`feedDeep`, `feedDeepPreview`, prompt `feed_deep`, config `MODEL_FEED_DEEP`): találatonként megkeresi és elolvassa az eredeti cikket (web_search + web_fetch, a hallgató kulcsával), magyar összefoglaló és pontosabb relevancia; a modell által megadott URL-nek szerepelnie kell a keresési eredményekben.
 - 2.0-dev-5: **Bing Hírek RSS** a Google mellett második forrás (az eredeti link a Bing átirányító url= paraméteréből, kivonat az RSS-ből); a Google Hírek linkjeit az Apps Scriptből nem lehet feloldani (429), ezért azok csak címalapúak. `feedRead`: a Bing-találatok cikkszövegének AI nélküli letöltése (szövegkinyerés, legfeljebb FEED_TEXT_MAX karakter). `feedDeep` alapból a beolvasott szövegből dolgozik webeszköz nélkül (prompt `feed_read`, MODEL_FEED_READ, Haiku); `mode:'web'` a régi, drágább webkeresés a Google-találatokhoz (prompt `feed_deep`). Új nézet: Elolvasott cikkek. A Proba2.gs (probaCikk, probaBing) ideiglenes próba.
+
+## Tudományos források (Sci.gs, 2.0-dev-6)
+
+- `src/Sci.gs` (a Feed.gs után töltődik): OpenAlex-keresés témakörönként. Lapok: `sci`, `sciruns`. Műveletek: sciMeta, sciList, sciSearch, sciSet, sciPreview, sciRank. Prompt: `sci_rank` (hét részes váz, zárolt JSON-kimenet). Config: `MODEL_SCI` (Haiku), `SCI_ABSTRACT_MAX`.
+- **Keresés:** a témakör `openalex` kifejezéseiből (szerkeszthetők, legfeljebb 6), kifejezésenként egy kérés, a találatokat rangsor szerint váltogatva fésüli össze (azonosító és DOI szerinti ismétlés nélkül). Tételszám 20-50 (alap 25), időtáv 1-5 év, típus, szabad hozzáférés, minimum hivatkozás, nyelv, csak absztraktos. Hallgatói munkamenetben a böngésző kérdezi az OpenAlexet (`{__need:{kind:'openalex'}}`, a hallgató saját kulcsával, ha van; kulcs nélkül is megy), adminnál a szerver. Nincs AI-költség.
+- **AI-válogatás** (hallgató kulcsa, modell választható): csak az absztraktból; relevancia, magyar összefoglaló, miért fontos, kutatási cél, kérdések/hipotézisek, minta, földrajzi kör, adat és módszertan, főbb megállapítások, `nem_derul_ki`. Absztrakt nélküli cikknél a szerver kényszerűen kiüríti a mezőket és legfeljebb 3-as relevanciát enged. Egy hívásban legfeljebb 8 cikk.
+- **Felület:** `build/sci.html|css|js`, a Hírek fülön a „Tudományos források” nézet. Az index-dev.html frissítése: `python3 build/refresh_index.py ../index-dev.html <régi revízió>` (a régi blokkot a git revízióból keresi meg, mert az alap-index nincs a repóban).
+- **Tesztek:** `node dev/test/sci.js`; böngészős: `node dev/test/server.js` (friss indítással) + `python3 dev/test/e2e_sci.py`.
+- A szerkesztett keresőkifejezések csak a munkamenetben maradnak meg (nem írják át a sablont); a futások a `sciruns` lapon naplózódnak.

@@ -2,7 +2,7 @@
 const http = require('http');
 const { makeEnv } = require('./gas.js');
 const SRC = process.env.SRC || require('path').resolve(__dirname, '../src');
-let serverCalls = 0, browserClaude = 0, keysSeen = [];
+let serverCalls = 0, browserClaude = 0, keysSeen = [], oaServer = 0, oaBrowser = [];
 function topic(n, extra) {
   return Object.assign({ nev: 'Témakör ' + n, leiras: 'Ide tartozik a(z) ' + n + '. terület.', kapcsolat_a_temahoz: 'Közvetlenül érinti az árazási kérdést.', tempo: n % 2 ? 'gyors' : 'lassu',
     kereses_hu: ['saját márka árak ' + n, 'árrés szabályozás ' + n], kereses_en: ['private label prices ' + n], openalex: ['private label pricing'], kizarasok: ['webáruház'] }, extra || {});
@@ -34,6 +34,16 @@ function claudeBody(p) {
     const ids = [...u.matchAll(/^(F\d+_\d+) \|/gm)].map(m => m[1]);
     obj = { ertekelesek: ids.map((id, i) => ({ id, cim_hu: i === 0 ? 'Magyar cím a találathoz' : '', relevancia: i === 0 ? 5 : 3, indok: 'Cím alapján releváns', miert_fontos: i === 0 ? 'Fontos a témához' : '' })), megjegyzes: '' };
   }
+  else if (/Kutatási szakirodalom-szűrő vagy/.test(sys)) {
+    const u = String((p.messages[0] || {}).content || '');
+    const ids = [...u.matchAll(/^\[(S\d+)\] Cím:/gm)].map(m => m[1]);
+    obj = { ertekelesek: ids.map((id, i) => {
+      const noAbs = new RegExp('\\[' + id + '\\] Cím:[^\\n]*\\n[^\\n]*\\nAbsztrakt: NINCS ABSZTRAKT').test(u);
+      return { id, cim_hu: 'Magyar cím ' + i, relevancia: noAbs ? 4 : (i % 5) + 1, indok: 'az absztrakt alapján', osszefoglalo: 'Összefoglaló a cikkről ' + i, miert_fontos: 'Fontos a témához ' + i,
+        kutatasi_cel: 'A cikk célja ' + i, kutatasi_kerdesek: i % 2 ? [] : ['Mennyire árérzékeny a vásárló?', 'Hat-e a promóció?'], minta: i % 2 ? '' : '1200 termék', foldrajzi_scope: 'Magyarország',
+        adat_modszertan: 'Heti eladási adatok, gradiens boosting', fobb_megallapitasok: '8 százalékos javulás', nem_derul_ki: [] };
+    }), megjegyzes: '' };
+  }
   else obj = 'rendben';
   return { content: [{ type: 'text', text: typeof obj === 'string' ? obj : JSON.stringify(obj) }], stop_reason: 'end_turn', usage: { input_tokens: 1200, output_tokens: 800 } };
 }
@@ -46,8 +56,24 @@ function bing() {
   const it = (t, s, url, h, d) => '<item><title>' + t + '</title><link>http://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;aid=&amp;tid=T&amp;url=' + encodeURIComponent(url) + '&amp;c=1</link><description>' + d + '</description><pubDate>' + new Date(Date.now() - h * 3600e3).toUTCString() + '</pubDate><News:Source>' + s + '</News:Source></item>';
   return '<rss xmlns:News="https://www.bing.com/news/search"><channel>' + it('Saját márka árak a boltokban', 'Bing Hírek Kft', 'https://news.example/a1', 2, 'Kivonat az első cikkhez.') + it('Private label prices rise in Europe', 'Retail Wire', 'https://www.retailwire.com/x', 6, 'Duplikátum.') + '</channel></rss>';
 }
+const inv = t => { const o = {}; t.split(' ').forEach((w, i) => { (o[w] = o[w] || []).push(i); }); return o; };
+function oaMock(url) {
+  const u = new URL(url), q = u.searchParams.get('search') || '', per = Number(u.searchParams.get('per_page')) || 25;
+  oaBrowser.push({ q, key: u.searchParams.get('api_key'), filter: u.searchParams.get('filter'), per });
+  const base = q === 'private label pricing' ? 1 : (q === 'consumer price sensitivity' ? 20 : 40);
+  const res = Array.from({ length: 12 }, (_, i) => {
+    const n = base + i, noAbs = i === 3;
+    return { id: 'https://openalex.org/W' + n, doi: 'https://doi.org/10.5555/p' + n, display_name: 'Private label price study ' + n + ' (' + q + ')', publication_year: 2025 - (i % 3), publication_date: '2025-0' + (i % 9 + 1) + '-10',
+      type: 'article', cited_by_count: 40 - i, language: 'en', open_access: { is_oa: i % 2 === 0, oa_url: i % 2 === 0 ? 'https://oa.example/' + n : null }, best_oa_location: null,
+      primary_location: { source: { display_name: 'Journal of Retailing' }, landing_page_url: 'https://j.example/' + n },
+      authorships: [{ author: { display_name: 'Kovács Anna' } }, { author: { display_name: 'John Smith' } }],
+      abstract_inverted_index: noAbs ? null : inv('We study private label pricing and consumer price sensitivity using weekly scanner data from three Hungarian retail chains during the inflation period.') };
+  });
+  return { status: 200, text: JSON.stringify({ results: res.slice(0, per) }) };
+}
 const ARTICLE = '<html><article>' + Array.from({ length: 8 }, (_, i) => '<p>Ez a(z) ' + i + '. bekezdés a cikkből, elég hosszú ahhoz, hogy a szövegkinyerő megtartsa a tartalmat.</p>').join('') + '</article></html>';
-const env = makeEnv(['Kod.gs', 'Kutatoi.gs', 'Sablon.gs', 'Hirek.gs', 'Feed.gs'].map(f => SRC + '/' + f), (kind, url, opt) => {
+const env = makeEnv(['Kod.gs', 'Kutatoi.gs', 'Sablon.gs', 'Hirek.gs', 'Feed.gs', 'Sci.gs'].map(f => SRC + '/' + f), (kind, url, opt) => {
+  if (/api\.openalex\.org/.test(url)) { oaServer++; const r = oaMock(url); return { getResponseCode: () => r.status, getContentText: () => r.text }; }
   if (/bing\.com\/news\/search/.test(url)) return { getResponseCode: () => 200, getContentText: () => bing() };
   if (/news\.example|retailwire\.com/.test(url)) return { getResponseCode: () => 200, getContentText: () => ARTICLE, getHeaders: () => ({ 'Content-Type': 'text/html' }) };
   if (/news\.google\.com\/rss/.test(url)) return { getResponseCode: () => 200, getContentText: () => rss() };
@@ -62,7 +88,8 @@ http.createServer((req, res) => {
     res.setHeader('content-type', 'application/json');
     if (req.url === '/api') { const j = JSON.parse(body || '{}'); return res.end(JSON.stringify(P(j.action, j.token, j.args))); }
     if (req.url === '/claude') { browserClaude++; keysSeen.push(req.headers['x-api-key']); return res.end(JSON.stringify(claudeBody(JSON.parse(body)))); }
-    if (req.url === '/stats') return res.end(JSON.stringify({ serverCalls, browserClaude, keysSeen, apiBodiesHaveKey: false }));
+    if (req.url.indexOf('/openalex') === 0) { const r = oaMock(decodeURIComponent(req.url.split('u=')[1])); res.statusCode = r.status; return res.end(r.text); }
+    if (req.url === '/stats') return res.end(JSON.stringify({ serverCalls, browserClaude, keysSeen, oaServer, oaBrowser, apiBodiesHaveKey: false }));
     res.statusCode = 404; res.end('{}');
   });
 }).listen(8787, () => console.log('ready'));

@@ -1,0 +1,15 @@
+/* 2.0: tudományos források (OpenAlex) */
+.sci-item{border:1px solid var(--line);border-left:4px solid var(--accent-2);border-radius:4px;padding:8px 12px;margin:6px 0;background:#fff}
+.sci-item.r5,.sci-item.r4{border-left-color:var(--accent)}
+.sci-item.r1{border-left-color:#aaa;background:var(--paper)}
+.sci-item.dis{opacity:.55}
+.sci-item .ttl{font-weight:600}
+.sci-item .xs.meta{margin:2px 0}
+.sci-ai{margin-top:6px;padding:6px 10px;background:var(--paper);border-radius:4px}
+.sci-ai dl{margin:6px 0 0;display:grid;grid-template-columns:max-content 1fr;gap:3px 12px;font-size:13.5px}
+.sci-ai dt{font-weight:600}
+.sci-ai dd{margin:0}
+.sci-ai ul{margin:0;padding-left:18px}
+.sci-ai .miss{color:#777;font-style:italic}
+.sci-terms{width:100%;box-sizing:border-box;font:inherit;font-size:13.5px;min-height:3.4em;margin-top:4px}
+@media(max-width:700px){.sci-ai dl{grid-template-columns:1fr}}

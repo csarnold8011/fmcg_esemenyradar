@@ -1,0 +1,44 @@
+      <div id="sci-root" class="hidden">
+        <div id="sci-empty" class="notice hidden"></div>
+        <div id="sci-main" class="hidden">
+          <div class="card">
+            <h2 style="margin-top:0">Keresés az OpenAlexben (ingyenes, AI nélkül)</h2>
+            <p class="small muted" style="margin-top:0">A sablon témaköreinek tudományos kifejezéseivel kérdezi az OpenAlex-et, témakörönként külön listába. A kifejezéseket szerkesztheted. A keresésnek nincs költsége, az AI-válogatás igény szerint, külön indul.</p>
+            <div class="grid2">
+              <div><label class="f" for="sci-per">Cikkek száma témakörönként</label><input type="number" id="sci-per" min="20" max="50" step="1" value="25">
+                <div class="mhelp">20 és 50 között. A kifejezések találatait rangsor szerint váltogatva fésüli össze.</div></div>
+              <div><label class="f" for="sci-years">Megjelenés: utolsó ennyi év</label><select id="sci-years"></select>
+                <div class="mhelp">1 és 5 év között.</div></div>
+              <div><label class="f" for="sci-minc">Legalább ennyi hivatkozás</label><input type="number" id="sci-minc" min="0" max="100000" step="1" value="0">
+                <div class="mhelp">0: nincs hivatkozási küszöb. A friss cikkeknél kevés hivatkozás természetes.</div></div>
+              <div><label class="f" for="sci-lang">Nyelv</label><select id="sci-lang"></select></div>
+            </div>
+            <div class="row" id="sci-types" style="margin:8px 0;gap:14px;flex-wrap:wrap"></div>
+            <div class="row" style="gap:14px;flex-wrap:wrap">
+              <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="sci-oa"> Csak szabadon hozzáférhető</label>
+              <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="sci-hasabs"> Csak absztraktos</label>
+            </div>
+            <div class="mhelp" id="sci-key-h"></div>
+            <div id="sci-topics" style="margin-top:10px"></div>
+            <div class="row" style="margin-top:12px">
+              <button class="btn" type="button" data-sciact="searchall" id="sci-searchall">Keresés a kijelölt témakörökkel</button>
+              <span class="small muted" id="sci-run-o"></span>
+            </div>
+            <div id="sci-log" style="margin-top:12px"></div>
+          </div>
+          <div class="card" style="margin-top:14px">
+            <h2 style="margin-top:0">Tudományos források</h2>
+            <div class="row" id="sci-filters"></div>
+            <div class="small muted" id="sci-count" style="margin:8px 0"></div>
+            <div class="row" style="margin:6px 0 10px;align-items:flex-end;flex-wrap:wrap">
+              <div><label class="f" for="sci-model">AI-válogatás modellje</label><select id="sci-model"></select><div class="mhelp" id="sci-model-h"></div></div>
+              <div><label class="f" for="sci-aimax">Legfeljebb ennyi cikk témakörönként</label><select id="sci-aimax"><option value="8">8</option><option value="16" selected>16</option><option value="24">24</option><option value="40">40</option><option value="50">50</option></select></div>
+              <button class="btn sec" type="button" data-sciact="rankall" id="sci-rankall">AI-válogatás a kijelölt témakörökre</button>
+              <span class="small muted" id="sci-ai-o"></span>
+            </div>
+            <div class="mhelp">Az <b>AI-válogatás</b> kizárólag az absztraktból dolgozik (a saját kulcsodat használja, nem keres a weben): relevanciát, magyar összefoglalót és „miért fontos” indoklást ad, továbbá kivonatolja a kutatási célt, a kutatási kérdéseket vagy hipotéziseket, a mintát, a földrajzi kört, az adatot és módszertant, a főbb megállapításokat. Amit az absztrakt nem mond ki, azt „nem derül ki az absztraktból” jelzéssel hagyja üresen, nem találja ki. Egy hívásban legfeljebb 8 cikket értékel. Az eredmény az absztrakt alapján tájékoztató jellegű, a döntéshez olvasd el a cikket.</div>
+            <div id="sci-res"></div>
+          </div>
+          <details class="card" style="margin-top:14px"><summary><b>Korábbi keresések jelentése</b></summary><div id="sci-runs"></div></details>
+        </div>
+      </div>
