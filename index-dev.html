@@ -4216,23 +4216,51 @@ function pBind(){
 }
 function renderUsers(us){
   var rl = { admin: 'admin', felhasznalo: 'felhasználó' };
-  $('users').innerHTML = '<tr><th>Felhasználó</th><th>Név</th><th>Szerepkör</th><th>Létrehozva</th><th title="Használhatja-e a szerveren tárolt Anthropic-kulcsot, saját kulcs nélkül">Szerver kulcs</th><th title="Üresen hagyva az alapértelmezett keret érvényes">Napi keret (USD)</th><th>Ma elhasznált</th><th></th></tr>' + us.map(function(u){
+  $('users').innerHTML = '<tr><th>Felhasználó</th><th>Név</th><th>Szerepkör</th><th>Létrehozva</th><th>Állapot</th><th title="Használhatja-e a szerveren tárolt Anthropic-kulcsot, saját kulcs nélkül">Szerver kulcs</th><th title="Üresen hagyva az alapértelmezett keret érvényes">Napi keret (USD)</th><th>Ma elhasznált</th><th>Műveletek</th></tr>' + us.map(function(u){
+    var un = esc(u.username);
+    var st = '<td>' + (u.active ? 'aktív' : '<b class="warn">letiltott</b>') + '</td>';
     var ctl = u.role === 'admin' ? '<td colspan="4" class="muted small">a szerver kulcsát használja</td>' :
-      '<td><input type="checkbox" data-uk="on" data-un="' + esc(u.username) + '"' + (u.server_key ? ' checked' : '') + ' aria-label="Szerver kulcs engedélyezése: ' + esc(u.username) + '"></td>' +
-      '<td><input type="number" min="0" max="1000" step="0.1" style="width:90px" data-uk="usd" data-un="' + esc(u.username) + '" value="' + (u.daily_usd === null || u.daily_usd === undefined ? '' : esc(String(u.daily_usd))) + '" placeholder="' + esc(String(u.limit_usd)) + '" aria-label="Napi keret: ' + esc(u.username) + '"></td>' +
+      '<td><input type="checkbox" data-uk="on" data-un="' + un + '"' + (u.server_key ? ' checked' : '') + ' aria-label="Szerver kulcs engedélyezése: ' + un + '"></td>' +
+      '<td><input type="number" min="0" max="1000" step="0.1" style="width:90px" data-uk="usd" data-un="' + un + '" value="' + (u.daily_usd === null || u.daily_usd === undefined ? '' : esc(String(u.daily_usd))) + '" placeholder="' + esc(String(u.limit_usd)) + '" aria-label="Napi keret: ' + un + '"></td>' +
       '<td>' + esc(String(u.used_usd)) + ' USD</td>' +
-      '<td><button class="btn sm" type="button" data-uk="save" data-un="' + esc(u.username) + '">Mentés</button></td>';
-    return '<tr><td>' + esc(u.username) + '</td><td>' + esc(u.display_name) + '</td><td>' + esc(rl[u.role] || u.role) + '</td><td>' + esc(u.created_at) + '</td>' + ctl + '</tr>'; }).join('');
+      '<td style="white-space:nowrap"><button class="btn sm" type="button" data-uk="save" data-un="' + un + '">Mentés</button> ' +
+      '<button class="btn sm sec" type="button" data-uk="active" data-act="' + (u.active ? '0' : '1') + '" data-un="' + un + '">' + (u.active ? 'Letiltás' : 'Visszakapcsolás') + '</button> ' +
+      '<button class="btn sm sec" type="button" data-uk="pw" data-un="' + un + '">Új jelszó</button> ' +
+      '<button class="btn sm sec" type="button" data-uk="del" data-un="' + un + '">Törlés</button></td>';
+    return '<tr' + (u.active ? '' : ' style="opacity:.6"') + '><td>' + un + '</td><td>' + esc(u.display_name) + '</td><td>' + esc(rl[u.role] || u.role) + '</td><td>' + esc(u.created_at) + '</td>' + st + ctl + '</tr>'; }).join('');
 }
 $('users').addEventListener('click', function(ev){
-  var b = ev.target.closest && ev.target.closest('[data-uk="save"]'); if (!b) return;
-  var un = b.getAttribute('data-un');
-  var on = $('users').querySelector('[data-uk="on"][data-un="' + un + '"]').checked;
-  var usd = $('users').querySelector('[data-uk="usd"][data-un="' + un + '"]').value.trim();
-  b.disabled = true; $('e-user').textContent = '';
-  call('setUserKey', { username: un, on: on, daily_usd: usd })
-    .then(function(us){ renderUsers(us); $('e-user').innerHTML = '<span class="ok">Mentve: ' + esc(un) + (on ? ', a szerver kulcsa engedélyezve.' : ', a szerver kulcsa letiltva.') + ' A hallgatónak újra kell töltenie az oldalt.</span>'; })
-    .catch(function(e){ $('e-user').textContent = e.message; b.disabled = false; });
+  var b = ev.target.closest && ev.target.closest('[data-uk]'); if (!b || b.tagName !== 'BUTTON') return;
+  var kind = b.getAttribute('data-uk'), un = b.getAttribute('data-un');
+  var q = function(k){ return $('users').querySelector('[data-uk="' + k + '"][data-un="' + un + '"]'); };
+  var fail = function(e){ $('e-user').textContent = e.message; b.disabled = false; };
+  var done = function(us, msg){ renderUsers(us); $('e-user').innerHTML = '<span class="ok">' + esc(msg) + '</span>'; };
+  $('e-user').textContent = '';
+  if (kind === 'save') {
+    b.disabled = true;
+    var onNow = q('on').checked;
+    call('setUserKey', { username: un, on: onNow, daily_usd: q('usd').value.trim() })
+      .then(function(us){ done(us, 'Mentve: ' + un + (onNow ? ', a szerver kulcsa engedélyezve.' : ', a szerver kulcsa letiltva.') + ' A hallgatónak újra kell töltenie az oldalt.'); }).catch(fail);
+  } else if (kind === 'active') {
+    var on = b.getAttribute('data-act') === '1';
+    if (!on && !window.confirm('Letiltod a(z) ' + un + ' fiókot? Nem tud belépni, a futó munkamenete is megszűnik. Az anyagai megmaradnak, és bármikor visszakapcsolhatod.')) return;
+    b.disabled = true;
+    call('setUserActive', { username: un, active: on }).then(function(us){ done(us, un + (on ? ': visszakapcsolva.' : ': letiltva.')); }).catch(fail);
+  } else if (kind === 'pw') {
+    var pw = window.prompt('Új kezdő jelszó a(z) ' + un + ' fiókhoz (legalább 10 karakter). Add át a hallgatónak, a régi jelszava megszűnik.');
+    if (pw === null) return;
+    b.disabled = true;
+    call('resetUserPassword', { username: un, password: pw }).then(function(r){ done(r.users, un + ': az új jelszó beállítva.'); }).catch(fail);
+  } else if (kind === 'del') {
+    var typed = window.prompt('VÉGLEGES TÖRLÉS: a(z) ' + un + ' fiókja és minden anyaga (sablonok, gyűjtések, hírek, mélyfúrások, elemzések, tervek, megosztások, visszajelzések) törlődik. Ez nem visszavonható, a költségnapló megmarad.\n\nA megerősítéshez írd be a felhasználónevet:');
+    if (typed === null) return;
+    if (typed.trim().toLowerCase() !== un.toLowerCase()) { $('e-user').textContent = 'A beírt név nem egyezik, a törlés elmaradt.'; return; }
+    b.disabled = true;
+    call('deleteUser', { username: un, confirm: typed.trim() }).then(function(r){
+      var n = Object.keys(r.removed || {}).reduce(function(x, k){ return x + r.removed[k]; }, 0);
+      done(r.users, un + ' törölve (' + n + ' adatsorral együtt).');
+    }).catch(fail);
+  }
 });
 $('f-user').addEventListener('submit', function(ev){
   ev.preventDefault(); $('e-user').textContent = '';

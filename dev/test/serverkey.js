@@ -88,4 +88,57 @@ assert.equal(ok(P('home', H1, {})).serverKey, null);
 // az admin saját működése változatlan
 const ta = ok(P('tplSave', A, { fields: F })).items[0].tpl_id;
 assert.ok(!ok(P('tplPlan', A, { tpl_id: ta })).__need); assert.equal(serverClaude, 4);
+
+// ---- felhasználókezelés: letiltás, jelszó, végleges törlés
+ok(P('addUser', A, { username: 'hal3', display_name: 'H3', role: 'felhasznalo', password: 'jelszo123456' }));
+const H3 = ok(P('login', null, { username: 'hal3', password: 'jelszo123456' })).token;
+const t3 = ok(P('tplSave', H3, { fields: F })).items[0].tpl_id;
+const db = env.db_();
+env.appendRow_(db, 'feed', { feed_id: 'FX1', tpl_id: t3, owner: 'hal3', title: 'x' });
+env.appendRow_(db, 'feed', { feed_id: 'FX2', tpl_id: t1, owner: 'hal1', title: 'y' });
+env.appendRow_(db, 'feed', { feed_id: 'FX3', tpl_id: t3, owner: 'hal3', title: 'z' });
+env.appendRow_(db, 'shares', { share_id: 'SH1', by: 'admin', item_type: 'event', item_id: 'E1', to_user: 'hal3', active: true });
+env.appendRow_(db, 'shares', { share_id: 'SH2', by: 'admin', item_type: 'event', item_id: 'E1', to_user: 'hal1', active: true });
+env.appendRow_(db, 'api_calls', { ts: '2026-01-01 00:00:00', user: 'hal3', purpose: 'x', model: 'm', cost_usd: 0.5, ok: true, key: 'sajat' });
+assert.match(P('setUserActive', H3, { username: 'hal3', active: false }).error, /admin/);
+assert.match(P('resetUserPassword', H3, { username: 'hal3', password: 'ujjelszo12345' }).error, /admin/);
+assert.match(P('deleteUser', H3, { username: 'hal3', confirm: 'hal3' }).error, /admin/);
+assert.match(P('setUserActive', A, { username: 'admin', active: false }).error, /Admin fiókon/);
+assert.match(P('deleteUser', A, { username: 'admin', confirm: 'admin' }).error, /Admin fiókon/);
+assert.match(P('setUserActive', A, { username: 'nincs', active: false }).error, /nem található/);
+
+// letiltás: a futó munkamenet azonnal megszűnik, belépni sem lehet, az anyag megmarad
+us = ok(P('setUserActive', A, { username: 'hal3', active: false }));
+assert.equal(us.filter(u => u.username === 'hal3')[0].active, false);
+assert.match(P('home', H3, {}).error, /SESSION_EXPIRED/);
+assert.match(P('login', null, { username: 'hal3', password: 'jelszo123456' }).error, /Hibás/);
+assert.equal(env.table('feed').filter(r => r.owner === 'hal3').length, 2);
+us = ok(P('setUserActive', A, { username: 'hal3', active: true }));
+assert.equal(us.filter(u => u.username === 'hal3')[0].active, true);
+const H3b = ok(P('login', null, { username: 'hal3', password: 'jelszo123456' })).token;
+assert.ok(ok(P('home', H3b, {})));
+
+// jelszó újraállítása
+assert.match(P('resetUserPassword', A, { username: 'hal3', password: 'rovid' }).error, /legalább 10/);
+assert.equal(ok(P('resetUserPassword', A, { username: 'hal3', password: 'ujjelszo12345' })).ok, true);
+assert.match(P('login', null, { username: 'hal3', password: 'jelszo123456' }).error, /Hibás/);
+const H3c = ok(P('login', null, { username: 'hal3', password: 'ujjelszo12345' })).token;
+
+// végleges törlés: megerősítés nélkül nem megy
+assert.match(P('deleteUser', A, { username: 'hal3' }).error, /erősíteni/);
+assert.match(P('deleteUser', A, { username: 'hal3', confirm: 'hal1' }).error, /erősíteni/);
+assert.equal(env.table("users").length, 4);
+const del = ok(P('deleteUser', A, { username: 'hal3', confirm: 'HAL3' }));
+assert.equal(del.removed.feed, 2); assert.equal(del.removed.templates, 1); assert.equal(del.removed.shares, 1);
+assert.equal(del.users.filter(u => u.username === 'hal3').length, 0);
+assert.equal(env.table('feed').filter(r => r.owner === 'hal3').length, 0);
+assert.equal(env.table('feed').filter(r => r.owner === 'hal1').length, 1);          // más anyagához nem nyúl
+assert.equal(env.table('templates').filter(r => r.owner === 'hal1').length >= 1, true);
+assert.equal(env.table('shares').filter(r => r.to_user === 'hal1').length, 1);
+assert.equal(env.table('api_calls').filter(r => r.user === 'hal3').length >= 1, true);  // a költségnapló megmarad
+assert.match(P('home', H3c, {}).error, /SESSION_EXPIRED/);
+assert.match(P('login', null, { username: 'hal3', password: 'ujjelszo12345' }).error, /Hibás/);
+// ugyanazzal a névvel újra felvehető
+ok(P('addUser', A, { username: 'hal3', display_name: 'H3', role: 'felhasznalo', password: 'jelszo123456' }));
+assert.ok(ok(P('login', null, { username: 'hal3', password: 'jelszo123456' })).token);
 console.log('Szerver kulcs engedély: minden teszt rendben (szerveroldali hívás: ' + serverClaude + ')');

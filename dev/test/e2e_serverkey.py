@@ -11,6 +11,7 @@ PAGE = '/tmp/udp_e2e_sk_page.html'
 open(PAGE, 'w', encoding='utf-8').write(re.sub(r"var API_URL = '[^']*';", "var API_URL = 'https://script.google.com/macros/s/TEST/exec';", open(os.path.join(ROOT, 'index-dev.html'), encoding='utf-8').read()))
 os.chdir('/tmp')
 errs = []
+REPLY = {'t': ''}
 FIELDS = "{nev:'Dok',terulet:'kiskereskedelem',szerep:'kutató',tema:'AI keresletelőrejelzés',kulcsfogalmak:'gépi tanulás; keresletelőrejelzés; demand forecasting',nem_erdekli:'e-sport',foldrajz:'EU',nyelvek:['hu','en'],forrasszam:10}"
 def login(pg, u):
     pg.fill('#l-user', u); pg.fill('#l-pass', 'jelszo123456'); pg.click('#b-login'); pg.wait_for_selector('#v-app:not(.hidden)'); pg.wait_for_timeout(1800)
@@ -19,7 +20,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 1400, 'height': 1000})
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: errs.append('console: ' + m.text) if m.type == 'error' and 'ERR_TUNNEL' not in m.text else None)
-    pg.on('dialog', lambda d: d.accept())
+    pg.on('dialog', lambda d: d.accept(REPLY['t']))
     pg.route('https://script.google.com/**', lambda r: fwd(r, '/api'))
     pg.route('https://api.anthropic.com/**', lambda r: fwd(r, '/claude'))
     pg.goto('file://' + PAGE)
@@ -59,6 +60,23 @@ with sync_playwright() as p:
     pg.click('#b-logout'); login(pg, 'admin'); pg.click('#nav-admin'); pg.wait_for_selector('#users input[data-uk=on]')
     row = pg.locator('#users tr', has_text='hal1'); row.locator('input[data-uk=on]').uncheck(); row.locator('[data-uk=save]').click()
     pg.wait_for_function("document.getElementById('e-user').textContent.indexOf('letiltva') >= 0", timeout=10000)
+    # felhasználókezelés: letiltás, jelszó, törlés megerősítéssel
+    pg.fill('#u-user', 'hal9'); pg.fill('#u-name', 'H9'); pg.fill('#u-pass', 'jelszo123456'); pg.click('#f-user button[type=submit]')
+    pg.wait_for_selector('#users tr:has-text("hal9")')
+    r9 = lambda: pg.locator('#users tr', has_text='hal9')
+    r9().locator('[data-uk=active]').click(); pg.wait_for_function("document.getElementById('e-user').textContent.indexOf('letiltva') >= 0 && document.querySelector('#users').textContent.indexOf('letiltott') >= 0", timeout=10000)
+    assert r9().locator('[data-uk=active]').inner_text() == 'Visszakapcsolás'
+    r9().locator('[data-uk=active]').click(); pg.wait_for_function("document.getElementById('e-user').textContent.indexOf('visszakapcsolva') >= 0", timeout=10000)
+    assert 'letiltott' not in pg.inner_text('#users')
+    REPLY['t'] = 'ujjelszo12345'; r9().locator('[data-uk=pw]').click()
+    pg.wait_for_function("document.getElementById('e-user').textContent.indexOf('új jelszó beállítva') >= 0", timeout=10000)
+    REPLY['t'] = 'rossz'; r9().locator('[data-uk=del]').click()
+    pg.wait_for_function("document.getElementById('e-user').textContent.indexOf('nem egyezik') >= 0", timeout=10000)
+    assert r9().count() == 1
+    REPLY['t'] = 'hal9'; r9().locator('[data-uk=del]').click()
+    pg.wait_for_function("document.getElementById('e-user').textContent.indexOf('hal9 törölve') >= 0", timeout=10000)
+    assert r9().count() == 0
+    pg.screenshot(path='sk3_kezeles.png', full_page=True)
     pg.click('#b-logout'); login(pg, 'hal2')
     assert pg.is_visible('#keynote') and not pg.is_visible('#keyinfo')
     b.close()

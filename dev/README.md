@@ -62,3 +62,10 @@ Alapból a hallgató a saját Anthropic-kulcsával dolgozik (a böngésző hív,
 - Opus csak admin vagy saját kulcs mellett választható. Ha a hallgató saját kulcsot is megad, a böngésző a `_own` jelzést küldi, és a hívás a saját kulcsával fut (a jelzés csak szűkíthet, jogot nem ad).
 - Szerveroldali hívásra az Apps Script 6 perces korlátja vonatkozik.
 - Tesztek: `node dev/test/serverkey.js`, `python3 dev/test/e2e_serverkey.py` (server_an.js mellett).
+
+## Felhasználókezelés (Admin fül)
+
+- **Letiltás / visszakapcsolás** (`users.active`): a letiltott nem léphet be, a futó munkamenete azonnal érvénytelen (`off_<név>` gyorsítótár-jelző, a belépés törli). Az anyagai megmaradnak.
+- **Új jelszó**: az admin új kezdő jelszót ad (min. 10 karakter), a hibás belépések számlálója nullázódik.
+- **Végleges törlés**: kétlépcsős megerősítés (a felhasználónév beírása a böngészőben, és a szerver is megköveteli a `confirm` mezőt). Törli a felhasználó összes sorát a `USER_DATA_COLS` táblákból és a megosztásait, a költségnapló (`api_calls`) megmarad. Admin és saját fiók nem kezelhető.
+- Tesztek: `node dev/test/serverkey.js`, `python3 dev/test/e2e_serverkey.py`.

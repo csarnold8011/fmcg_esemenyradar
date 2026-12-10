@@ -387,6 +387,9 @@ var ACTIONS = {
   users: function (t) { return listUsers_(t); },
   addUser: function (t, a) { return addUser_(t, a); },
   setUserKey: function (t, a) { return setUserKey_(t, a); },
+  setUserActive: function (t, a) { return setUserActive_(t, a); },
+  resetUserPassword: function (t, a) { return resetUserPassword_(t, a); },
+  deleteUser: function (t, a) { return deleteUser_(t, a); },
   testApi: function (t) { return testApi_(t); },
   setKey: function (t, a) { return setApiKey_(t, a.key); },
   feedback: function (t, a) { return saveFeedback_(t, a); },
@@ -490,6 +493,7 @@ function login_(username, password) {
     throw new Error('Hibás felhasználónév vagy jelszó.');
   }
   cache.remove(failKey);
+  cache.remove('off_' + String(username).toLowerCase());
   var token = Utilities.getUuid() + Utilities.getUuid().replace(/-/g, '');
   var sess = { u: u.username, d: u.display_name, r: u.role };
   cache.put('sess_' + token, JSON.stringify(sess), SESSION_TTL_SEC);
@@ -503,6 +507,8 @@ function requireSession_(token) {
   if (!raw) throw new Error('SESSION_EXPIRED');
   cache.put('sess_' + token, raw, SESSION_TTL_SEC);
   var sess = JSON.parse(raw);
+  // Letiltott vagy törölt felhasználó futó munkamenete azonnal érvénytelen.
+  if (cache.get('off_' + String(sess.u).toLowerCase())) { cache.remove('sess_' + token); throw new Error('SESSION_EXPIRED'); }
   REQ.sess = sess;
   return sess;
 }
@@ -1515,7 +1521,7 @@ function listUsers_(token) {
   return readTable_(db_(), 'users').map(function (u) {
     var isUser = u.role !== 'admin';
     var lim = isUser ? serverKeyLimit_(db_(), u.username) : null;
-    return { username: u.username, display_name: u.display_name, role: u.role, active: u.active, created_at: u.created_at,
+    return { username: u.username, display_name: u.display_name, role: u.role, active: u.active === true || String(u.active).toUpperCase() === 'TRUE', created_at: u.created_at,
              server_key: isUser && (u.server_key === true || String(u.server_key).toUpperCase() === 'TRUE'),
              daily_usd: isUser && u.daily_usd !== '' && u.daily_usd !== undefined ? Number(u.daily_usd) : null,
              limit_usd: lim ? lim.limit : null, used_usd: lim ? lim.used : null };
@@ -1547,6 +1553,100 @@ function setUserKey_(token, a) {
     }
   }
   throw new Error('A felhasználó nem található.');
+}
+
+/** A users lap egy felhasználójának sora: {sh, row (1-alapú), head}. */
+function userRow_(ss, username) {
+  var sh = ss.getSheetByName('users');
+  var values = sh.getDataRange().getValues();
+  var head = values[0], ci = head.indexOf('username');
+  for (var i = 1; i < values.length; i++) {
+    if (String(values[i][ci]).toLowerCase() === String(username || '').toLowerCase().trim()) return { sh: sh, row: i + 1, head: head };
+  }
+  return null;
+}
+
+/** Admin által kezelhető (nem admin) felhasználó, különben hiba. */
+function managedUser_(token, username) {
+  var s = requireAdmin_(token);
+  var u = findUser_(username);
+  if (!u) throw new Error('A felhasználó nem található.');
+  if (u.role === 'admin') throw new Error('Admin fiókon ez a művelet nem végezhető.');
+  if (String(u.username).toLowerCase() === String(s.u).toLowerCase()) throw new Error('Saját fiókon ez a művelet nem végezhető.');
+  return u;
+}
+
+/** Admin: felhasználó letiltása vagy visszakapcsolása. Az anyagai megmaradnak. args: {username, active}. */
+function setUserActive_(token, a) {
+  var u = managedUser_(token, a.username);
+  var ur = userRow_(db_(), u.username);
+  var ai = ur.head.indexOf('active');
+  if (ai < 0) throw new Error('A users tábla fejléce nem megfelelő.');
+  var on = a.active === true;
+  ur.sh.getRange(ur.row, ai + 1).setValue(on);
+  var cache = CacheService.getScriptCache(), key = 'off_' + String(u.username).toLowerCase();
+  if (on) cache.remove(key); else cache.put(key, '1', SESSION_TTL_SEC);
+  return listUsers_(token);
+}
+
+/** Admin: új kezdő jelszó beállítása. args: {username, password}. A hibás belépések számlálója is nullázódik. */
+function resetUserPassword_(token, a) {
+  var u = managedUser_(token, a.username);
+  validatePassword_(a.password);
+  var ur = userRow_(db_(), u.username);
+  var si = ur.head.indexOf('salt'), hi = ur.head.indexOf('pw_hash');
+  var salt = Utilities.getUuid();
+  ur.sh.getRange(ur.row, si + 1).setValue(salt);
+  ur.sh.getRange(ur.row, hi + 1).setValue(hashPassword_(a.password, salt));
+  CacheService.getScriptCache().remove('fail_' + String(u.username).toLowerCase());
+  return { ok: true, users: listUsers_(token) };
+}
+
+/** Táblasorok törlése feltétel szerint, összefüggő szakaszonként (gyors a valódi táblázatban is). Visszaadja a törölt sorok számát. */
+function deleteRowsWhere_(ss, name, pred) {
+  var sh = ss.getSheetByName(name);
+  if (!sh) return 0;
+  var values = sh.getDataRange().getValues();
+  if (values.length < 2) return 0;
+  var head = values[0], ranges = [], total = 0;
+  for (var i = values.length - 1; i >= 1; i--) {
+    var o = {};
+    head.forEach(function (h, j) { o[h] = values[i][j]; });
+    if (!pred(o)) continue;
+    total++;
+    var last = ranges[ranges.length - 1];
+    if (last && last.start === i + 2) { last.start = i + 1; last.count++; } else ranges.push({ start: i + 1, count: 1 });
+  }
+  ranges.forEach(function (r) { sh.deleteRows(r.start, r.count); });
+  return total;
+}
+
+/** Felhasználó tulajdonában lévő adatok: tábla -> a felhasználót azonosító oszlop(ok). Az api_calls (költségnapló) megmarad. */
+var USER_DATA_COLS = {
+  events: ['owner'], runs: ['user'], briefs: ['created_by'], feedback: ['user'], deepdives: ['created_by'],
+  scenarios: ['created_by'], sc_parts: ['created_by'], rbriefs: ['created_by'], rb_parts: ['created_by'],
+  templates: ['owner'], news: ['owner'], newsruns: ['owner'], feed: ['owner'], feedruns: ['owner'], feedsched: ['owner'],
+  sci: ['owner'], sciruns: ['owner'], analyses: ['owner'], plans: ['owner'], plan_parts: ['owner'], dives: ['owner'],
+  shares: ['by', 'to_user']
+};
+
+/**
+ * Admin: felhasználó VÉGLEGES törlése az összes anyagával. args: {username, confirm} (confirm = a felhasználónév).
+ * Nem visszavonható. A költségnapló (api_calls) a költségkövetés miatt megmarad.
+ */
+function deleteUser_(token, a) {
+  var u = managedUser_(token, a.username);
+  if (String(a.confirm || '').toLowerCase().trim() !== String(u.username).toLowerCase()) throw new Error('A törléshez meg kell erősíteni a felhasználónevet.');
+  var ss = db_(), name = String(u.username).toLowerCase(), removed = {};
+  Object.keys(USER_DATA_COLS).forEach(function (t) {
+    var cols = USER_DATA_COLS[t];
+    var n = deleteRowsWhere_(ss, t, function (r) { return cols.some(function (c) { return String(r[c] || '').toLowerCase() === name; }); });
+    if (n) removed[t] = n;
+  });
+  var ur = userRow_(ss, u.username);
+  ur.sh.deleteRows(ur.row, 1);
+  CacheService.getScriptCache().put('off_' + name, '1', SESSION_TTL_SEC);
+  return { removed: removed, users: listUsers_(token) };
 }
 
 function addUser_(token, form) {
