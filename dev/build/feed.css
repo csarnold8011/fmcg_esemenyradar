@@ -1,0 +1,7 @@
+/* 2.0: napi hírfolyam */
+.fd-item{border:1px solid var(--line);border-left:4px solid var(--accent-2);border-radius:4px;padding:8px 12px;margin:6px 0;background:#fff}
+.fd-item.r5,.fd-item.r4{border-left-color:var(--accent)}
+.fd-item.r1{border-left-color:#aaa;background:var(--paper)}
+.fd-item.dis{opacity:.55}
+.fd-item .ttl{font-weight:600}
+.fd-item .xs.meta{margin:2px 0}

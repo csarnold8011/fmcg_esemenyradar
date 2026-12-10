@@ -1,0 +1,45 @@
+      <div id="fd-root">
+        <div id="fd-empty" class="notice hidden"></div>
+        <div id="fd-main" class="hidden">
+          <div class="card">
+            <h2 style="margin-top:0">Gyűjtés (ingyenes, AI nélkül)</h2>
+            <p class="small muted" style="margin-top:0">A témakörök keresőkifejezéseivel a Google Hírekből gyűjt. Nincs költsége és nem kell hozzá kulcs. A találatok cím, kiadó és dátum alapján kerülnek a listába, a kizárásokat és az ismétlődéseket kiszűri.</p>
+            <div class="grid2">
+              <div><label class="f" for="fd-days">Időtáv</label><select id="fd-days"></select>
+                <div class="mhelp">Ennyi napon belül megjelent cikkeket kér le.</div></div>
+              <div></div>
+            </div>
+            <div id="fd-topics" style="margin-top:10px"></div>
+            <div class="row" style="margin-top:12px">
+              <button class="btn" type="button" data-fdact="collect" id="fd-collect">Gyűjtés most</button>
+              <span class="small muted" id="fd-run-o"></span>
+            </div>
+            <div id="fd-log" style="margin-top:12px"></div>
+          </div>
+          <div class="card" style="margin-top:14px">
+            <h2 style="margin-top:0">Automatikus gyűjtés</h2>
+            <div class="row" style="align-items:flex-end;flex-wrap:wrap;gap:12px">
+              <label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="fd-s-on"> Bekapcsolva</label>
+              <div><label class="f" for="fd-s-freq">Gyakoriság</label><select id="fd-s-freq"><option value="naponta">naponta</option><option value="hetente">hetente</option></select></div>
+              <div id="fd-s-wd-w"><label class="f" for="fd-s-wd">Nap</label><select id="fd-s-wd"></select></div>
+              <div><label class="f" for="fd-s-hour">Ettől az órától</label><select id="fd-s-hour"></select></div>
+              <div><label class="f" for="fd-s-days">Időtáv</label><select id="fd-s-days"></select></div>
+              <button class="btn sm" type="button" data-fdact="sched" id="fd-s-save">Mentés</button>
+            </div>
+            <div class="small muted" style="margin-top:8px" id="fd-s-info"></div>
+          </div>
+          <div class="card" style="margin-top:14px">
+            <h2 style="margin-top:0">Hírfolyam</h2>
+            <div class="row" id="fd-filters"></div>
+            <div class="small muted" id="fd-count" style="margin:8px 0"></div>
+            <div class="row" id="fd-ai" style="margin:6px 0 10px;align-items:flex-end">
+              <div><label class="f" for="fd-model">AI-válogatás modellje</label><select id="fd-model"></select><div class="mhelp" id="fd-model-h"></div></div>
+              <button class="btn sec" type="button" data-fdact="rankall" id="fd-rankall">AI-válogatás a kijelölt témakörökre</button>
+              <span class="small muted" id="fd-ai-o"></span>
+            </div>
+            <div class="mhelp">Az AI csak a címet, a kiadót és a dátumot látja, nem keres a weben, ezért olcsó (néhány cent témakörönként). A saját kulcsodat használja.</div>
+            <div id="fd-res"></div>
+          </div>
+          <details class="card" style="margin-top:14px"><summary><b>Korábbi gyűjtések jelentése</b></summary><div id="fd-runs"></div></details>
+        </div>
+      </div>

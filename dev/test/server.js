@@ -21,10 +21,21 @@ function claudeBody(p) {
     return { content: [{ type: 'web_search_tool_result', tool_use_id: 'x', content: urls }, { type: 'text', text: JSON.stringify(obj) }], stop_reason: 'end_turn',
       usage: { input_tokens: 3000, output_tokens: 1500, server_tool_use: { web_search_requests: 4 } } };
   }
+  else if (/Kutatási hírszűrő vagy/.test(sys)) {
+    const u = String((p.messages[0] || {}).content || '');
+    const ids = [...u.matchAll(/^(F\d+_\d+) \|/gm)].map(m => m[1]);
+    obj = { ertekelesek: ids.map((id, i) => ({ id, relevancia: i === 0 ? 5 : 3, indok: 'Cím alapján releváns', miert_fontos: i === 0 ? 'Fontos a témához' : '' })), megjegyzes: '' };
+  }
   else obj = 'rendben';
   return { content: [{ type: 'text', text: typeof obj === 'string' ? obj : JSON.stringify(obj) }], stop_reason: 'end_turn', usage: { input_tokens: 1200, output_tokens: 800 } };
 }
-const env = makeEnv(['Kod.gs', 'Kutatoi.gs', 'Sablon.gs', 'Hirek.gs'].map(f => SRC + '/' + f), (kind, url, opt) => {
+function rss() {
+  const it = (t, s, d, h, n) => '<item><title>' + t + ' - ' + s + '</title><link>https://news.google.com/rss/articles/' + n + '</link><pubDate>' + new Date(Date.now() - h * 3600e3).toUTCString() + '</pubDate><source url="https://www.' + d + '">' + s + '</source></item>';
+  return '<rss><channel>' + it('Saját márka árak emelkednek', 'Portfolio', 'portfolio.hu', 3, 'x1') + it('Private label prices rise in Europe', 'Retail Wire', 'retailwire.com', 6, 'x2') +
+    it('Webáruház akció saját márka', 'Shop', 'shop.hu', 7, 'x3') + '</channel></rss>';
+}
+const env = makeEnv(['Kod.gs', 'Kutatoi.gs', 'Sablon.gs', 'Hirek.gs', 'Feed.gs'].map(f => SRC + '/' + f), (kind, url, opt) => {
+  if (/news\.google\.com\/rss/.test(url)) return { getResponseCode: () => 200, getContentText: () => rss() };
   serverCalls++; const b = claudeBody(JSON.parse(opt.payload)); return { getResponseCode: () => 200, getContentText: () => JSON.stringify(b) };
 });
 const P = env.post, ok = r => { if (!r.ok) throw new Error(r.error); return r.data; };

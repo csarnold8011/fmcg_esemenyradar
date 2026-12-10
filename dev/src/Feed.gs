@@ -1,0 +1,534 @@
+/**
+ * Eseményradar 2.0: napi hírfolyam (külön fájl: Feed.gs, a Hirek.gs UTÁN)
+ *
+ * Ingyenes hír- és eseménygyűjtő, AI nélkül: a sablon témaköreinek keresőkifejezéseivel lekéri a Google News RSS-t
+ * (állítható időtávval), kiszűri a kizárásokat és az ismétléseket, kulcsszavakkal előpontozza a találatokat, és a `feed` lapra menti.
+ * Kézzel és időzítve is indítható. Az AI csak igény szerint, a hallgató saját kulcsával rangsorolja a jelölteket (cím alapján, webkeresés nélkül).
+ *
+ * Az időzítés: a `feedTick_` óránként fut (időzítő), és az engedélyezett ütemezések szerint gyűjt. Az időzítőt egyszer kell
+ * bekapcsolni a szerkesztőből: futtasd a `feedInstallTrigger` függvényt (a kikapcsolás: `feedRemoveTrigger`).
+ */
+
+if (typeof PROMPTS.news_gather === 'undefined') throw new Error('A Feed fájlnak a Hirek fájl után kell következnie (a szerkesztőben húzd lejjebb).');
+
+APP_VERSION = '2.0-dev-3';
+
+SCHEMA.feed = ['feed_id', 'tpl_id', 'owner', 'topic_id', 'topic_name', 'title', 'source_name', 'domain', 'url', 'published', 'lang', 'query', 'score',
+  'ai_rel', 'ai_reason', 'ai_why', 'ai_at', 'status', 'run_id', 'found_at'];
+SCHEMA.feedruns = ['run_id', 'tpl_id', 'owner', 'started_at', 'trigger', 'days', 'topics', 'queries', 'fetched', 'added', 'dup', 'excluded', 'errors', 'ms', 'note', 'detail_json'];
+SCHEMA.feedsched = ['owner', 'enabled', 'freq', 'weekday', 'hour', 'days', 'last_run', 'updated_at'];
+
+CONFIG_V13.push(
+  { key: 'MODEL_FEED', value: 'claude-haiku-5-5', note: 'Hírfolyam: az AI-rangsorolás alapértelmezett modellje (csak címeket kap, ezért a Haiku is jó)' },
+  { key: 'FEED_MAX_QUERIES', value: 6, note: 'Hírfolyam: legfeljebb ennyi keresőkifejezés témakörönként' },
+  { key: 'FEED_MAX_PER_TOPIC_RUN', value: 40, note: 'Hírfolyam: egy futásban témakörönként legfeljebb ennyi új találat kerül mentésre' },
+  { key: 'FEED_DAYS_MAX', value: 30, note: 'Hírfolyam: a legnagyobb időtáv napokban' }
+);
+
+var FEED_SPARSE = 3;       // ennél kevesebb találatnál a rövidített kifejezéssel újrapróbálja
+var FEED_RANK_MAX = 60;
+var FEED_RANK_DEFAULT = 40;
+
+/* =========================================================================
+ * Prompt: AI-rangsorolás (csak címek alapján)
+ * ========================================================================= */
+
+PROMPTS.feed_rank = {
+  name: 'Hírfolyam: AI-rangsorolás',
+  where: 'Hírek oldal, Napi hírfolyam: a begyűjtött cikkcímeket relevancia szerint értékeli a hallgató doktori témája szempontjából. Nem keres a weben, csak a megadott címekből, kiadókból és dátumokból dolgozik.',
+  vars: tplVars_({
+    temakor_nev: 'a témakör neve', temakor_leiras: 'a témakör körülírása', temakor_kapcsolat: 'a témakör kapcsolata a doktori témához',
+    kizarasok_tema: 'a témakör saját kizárásai', jeloltek: 'az értékelendő találatok (azonosító | cím | kiadó | dátum)', darab: 'a találatok száma'
+  }),
+  sample: tplSample_({
+    temakor_nev: 'Keresletervezési szoftverpiac és szolgáltatói lépések', temakor_leiras: 'Szolgáltatói bejelentések, felvásárlások.', temakor_kapcsolat: 'A piaci szereplők lépései a bevezetési döntéseket befolyásolják.',
+    kizarasok_tema: 'értékesítési előrejelzés (CRM)', darab: '2',
+    jeloltek: 'F1 | UNFI kiterjeszti az AI-t a beszállítókra | Distribution Strategy | 2026-12-08\nF2 | Munkaerő-tervezés idősoros modellel | Salesforce | 2026-12-09'
+  }),
+  parts: [
+    { id: 'szerep', label: '1. Szerep', role: 'system',
+      text: 'Kutatási hírszűrő vagy. Egy gyakorló vezető doktori kutatásához és szakmai munkájához értékeled a hírcímeket: mennyire hasznosak neki. Magyarul írsz. Csak a megadott adatokból dolgozol, nem keresel a weben, és nem találsz ki a címben nem szereplő tényeket.' },
+    { id: 'kontextus', label: '2. Kutatói kontextus', role: 'user',
+      req: ['terulet', 'tema', 'kulcsfogalmak'],
+      help: 'A {{...}} jelölések helyére a hallgató sablonjának mezői kerülnek. Az üres mező helyén ez áll: nincs megadva.',
+      text: TPL_CONTEXT_TEXT },
+    { id: 'feladat', label: '3. Feladat', role: 'user',
+      req: ['temakor_nev', 'jeloltek'],
+      help: 'A témakör adatai a témakörtervből, a jelöltek a hírfolyamból (azonosító, cím, kiadó, dátum).',
+      text: [
+        'Feladat: értékeld a következő {{darab}} hírcímet a(z) {{temakor_nev}} témakör szempontjából.',
+        'Körülírás: {{temakor_leiras}}',
+        'Miért fontos a hallgatónak: {{temakor_kapcsolat}}',
+        '',
+        'Jelöltek (azonosító | cím | kiadó | dátum):',
+        '{{jeloltek}}'
+      ].join('\n') },
+    { id: 'szabalyok', label: '4. Minőségi szabályok', role: 'system',
+      text: [
+        'Relevancia: 5 = közvetlenül a doktori témához és a témakörhöz szól, és új tudást ad; 3 = kapcsolódik, de általánosabb vagy bizonytalan; 1 = nem ehhez a témához tartozik.',
+        'Csak a cím, a kiadó és a dátum áll rendelkezésedre. Ha a cím nem elég az ítélethez, adj óvatos 2-3 értéket, és az indokban írd le, hogy csak a cím alapján értékelsz.',
+        'A forrástípus is számít: elsődleges forrás (hatóság, vállalat, kutatóintézet) értékesebb, mint egy átvett hír; a reklám jellegű vagy szponzorált tartalom legfeljebb 2.',
+        'Az indok 1 mondat. A "miért fontos" 1 mondat a hallgató szerepe és doktori témája szempontjából; ha 1-2 a relevancia, hagyd üresen.',
+        'Minden megadott azonosítóra adj értékelést, az azonosítókat változtatás nélkül másold.',
+        'Ne használj gondolatjelet (em dash) és gondolatjeles közbeékelést; vesszőt, zárójelet vagy külön mondatot használj.'
+      ].join('\n') },
+    { id: 'kizarasok', label: '5. Kizárások', role: 'system',
+      text: [
+        'Amit a hallgató nem érdekel: {{nem_erdekli}}. Az ilyen témájú címet 1-es relevanciával értékeld.',
+        'A témakör saját kizárásai: {{kizarasok_tema}}.'
+      ].join('\n') },
+    { id: 'kimenet', label: '6. Kimeneti formátum', role: 'system', locked: true, output: true,
+      help: 'A háttér ezt a JSON-szerkezetet ellenőrzi és tárolja. Ha a mezőnevek megváltoznak, az értékelés elvész.',
+      text: [
+        'A végén kizárólag egy JSON objektumot írj, magyarázó szöveg és kódblokk nélkül, ebben a szerkezetben:',
+        '{"ertekelesek":[{"id":string,"relevancia":1|2|3|4|5,"indok":string (1 mondat),"miert_fontos":string (1 mondat, 1-2 relevanciánál üres)}],"megjegyzes":string (1 mondat, elhagyható)}'
+      ].join('\n') }
+  ]
+};
+PROMPT_KEYS.push('feed_rank');
+
+/* =========================================================================
+ * Műveletek
+ * ========================================================================= */
+
+ACTIONS.feedMeta = function (t, a) { return feedMeta_(t, a); };
+ACTIONS.feedList = function (t, a) { return feedList_(t, a); };
+ACTIONS.feedSet = function (t, a) { return feedSet_(t, a); };
+ACTIONS.feedCollect = function (t, a) { return feedCollectAction_(t, a); };
+ACTIONS.feedSchedSet = function (t, a) { return feedSchedSet_(t, a); };
+ACTIONS.feedPreview = function (t, a) { return feedPreview_(t, a); };
+ACTIONS.feedRank = function (t, a) { return feedRank_(t, a); };
+
+function feedDays_(ss, v) {
+  var max = Math.max(1, Number(cfgVal_(ss, 'FEED_DAYS_MAX', 30)) || 30);
+  var n = Math.round(Number(v));
+  return Math.max(1, Math.min(max, isFinite(n) && n > 0 ? n : 7));
+}
+
+function feedNow_() {
+  var d = new Date();
+  return { date: Utilities.formatDate(d, 'Europe/Budapest', 'yyyy-MM-dd'), hour: Number(Utilities.formatDate(d, 'Europe/Budapest', 'H')),
+           weekday: Number(Utilities.formatDate(d, 'Europe/Budapest', 'u')) };
+}
+
+/* ---- Keresőkifejezések ---- */
+
+/** A témakör kifejezései a sablon nyelvei szerint, legfeljebb `max` darab, a két nyelv felváltva. */
+function feedQueries_(f, topic, max) {
+  var langs = f.nyelvek && f.nyelvek.length ? f.nyelvek : ['hu', 'en'];
+  var hu = langs.indexOf('hu') >= 0 ? (topic.kereses_hu || []) : [];
+  var en = (langs.indexOf('en') >= 0 || langs.indexOf('de') >= 0 || !hu.length) ? (topic.kereses_en || []) : [];
+  if (!hu.length && !en.length) { hu = topic.kereses_hu || []; en = topic.kereses_en || []; }
+  var out = [], seen = {}, i = 0;
+  while ((i < hu.length || i < en.length) && out.length < max) {
+    [[hu[i], 'hu'], [en[i], 'en']].forEach(function (p) {
+      var q = String(p[0] || '').trim();
+      if (q && !seen[q.toLowerCase()] && out.length < max) { seen[q.toLowerCase()] = true; out.push({ q: q, lang: p[1] }); }
+    });
+    i++;
+  }
+  return out;
+}
+
+/** Rövidített kifejezés: a 3 leghosszabb (legalább 4 betűs) szó, az eredeti sorrendben. */
+function feedRelax_(q) {
+  var words = String(q).split(/\s+/).filter(function (w) { return w.length >= 4; });
+  if (words.length <= 2) return String(q).trim();
+  var keep = words.map(function (w, i) { return { w: w, i: i }; }).sort(function (a, b) { return b.w.length - a.w.length || a.i - b.i; }).slice(0, 3)
+    .sort(function (a, b) { return a.i - b.i; });
+  return keep.map(function (x) { return x.w; }).join(' ');
+}
+
+/* ---- Google News RSS ---- */
+
+function feedUrl_(q, lang, days) {
+  var loc = lang === 'hu' ? 'hl=hu&gl=HU&ceid=HU:hu' : 'hl=en-US&gl=US&ceid=US:en';
+  return 'https://news.google.com/rss/search?q=' + encodeURIComponent(q + ' when:' + days + 'd') + '&' + loc;
+}
+
+function feedTag_(block, tag) {
+  var m = block.match(new RegExp('<' + tag + '[^>]*>([\\s\\S]*?)</' + tag + '>'));
+  if (!m) return '';
+  return m[1].replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/, '$1').trim();
+}
+function feedDecode_(s) {
+  return String(s || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+}
+
+function feedParse_(xml) {
+  var items = [], re = /<item>([\s\S]*?)<\/item>/g, m;
+  while ((m = re.exec(xml))) {
+    var b = m[1];
+    var srcName = feedDecode_(feedTag_(b, 'source'));
+    var srcUrl = (b.match(/<source[^>]*url="([^"]+)"/) || [])[1] || '';
+    var title = feedDecode_(feedTag_(b, 'title'));
+    if (srcName && title.slice(-(srcName.length + 3)) === ' - ' + srcName) title = title.slice(0, title.length - srcName.length - 3);
+    var d = new Date(feedTag_(b, 'pubDate'));
+    items.push({ title: title.trim(), source: srcName, domain: srcUrl.replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, ''), link: feedDecode_(feedTag_(b, 'link')),
+      date: isNaN(d.getTime()) ? '' : Utilities.formatDate(d, 'Europe/Budapest', 'yyyy-MM-dd HH:mm') });
+  }
+  return items;
+}
+
+/** A kérések párhuzamosan mennek (fetchAll), hiba esetén egyenként. Visszaad: [{items, code, err}]. */
+function feedFetch_(jobs, days) {
+  var reqs = jobs.map(function (j) { return { url: feedUrl_(j.q, j.lang, days), muteHttpExceptions: true }; });
+  var out = [];
+  for (var i = 0; i < reqs.length; i += 20) {
+    var chunk = reqs.slice(i, i + 20), resps;
+    try { resps = UrlFetchApp.fetchAll(chunk); }
+    catch (e) {
+      resps = chunk.map(function (r) { try { return UrlFetchApp.fetch(r.url, { muteHttpExceptions: true }); } catch (e2) { return { err: String(e2).slice(0, 160) }; } });
+    }
+    resps.forEach(function (r) {
+      if (r.err) { out.push({ items: [], code: 0, err: r.err }); return; }
+      var code = r.getResponseCode();
+      if (code !== 200) { out.push({ items: [], code: code, err: 'HTTP ' + code }); return; }
+      try { out.push({ items: feedParse_(r.getContentText()), code: code }); } catch (e3) { out.push({ items: [], code: code, err: 'Feldolgozási hiba' }); }
+    });
+  }
+  return out;
+}
+
+/* ---- Pontozás, szűrés ---- */
+
+function feedStems_(text) {
+  return String(text || '').toLowerCase().split(/[^a-z0-9áéíóöőúüű]+/).filter(function (w) { return w.length >= 4; })
+    .map(function (w) { return w.slice(0, 5); });
+}
+
+function feedNorm_(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9áéíóöőúüű]+/g, ' ').trim(); }
+
+/** Kulcsszó-pontszám: a sablon kulcsfogalmai (2 pont) és a témakör kifejezéseinek szótövei (legfeljebb 3 pont) a címben. */
+function feedScore_(title, concepts, topicStems) {
+  var t = String(title || '').toLowerCase();
+  var hit = function (stems) { return stems.some(function (s) { return t.indexOf(s) >= 0; }); };
+  var sc = 0;
+  concepts.forEach(function (c) { if (c.length && hit(c)) sc += 2; });
+  var tt = 0;
+  topicStems.forEach(function (s) { if (t.indexOf(s) >= 0 && tt < 3) tt++; });
+  return sc + tt;
+}
+
+function feedExcl_(f, topic) {
+  var list = String(f.nem_erdekli || '').split(/[;,\n]/).concat(topic.kizarasok || []);
+  return list.map(function (x) { return String(x).trim().toLowerCase(); }).filter(function (x) { return x.length >= 3; });
+}
+
+/* ---- A gyűjtés ---- */
+
+/** Egy sablon gyűjtése. opts: {days, topicIds, trigger}. Nem hív AI-t. A hívó tartja a zárat, ha kell. */
+function feedCollect_(ss, owner, row, opts) {
+  var t0 = Date.now();
+  var f = safeJson_(row.fields_json, {}), plan = safeJson_(row.plan_json, null);
+  if (!plan || !plan.temakorok || !plan.temakorok.length) throw new Error('Ehhez a sablonhoz még nincs témakörterv.');
+  var tplId = String(row.tpl_id), days = feedDays_(ss, opts.days), cfg = config_(ss);
+  var maxQ = Math.max(1, Math.round(Number(cfg.FEED_MAX_QUERIES || 6))), maxTopic = Math.max(1, Math.round(Number(cfg.FEED_MAX_PER_TOPIC_RUN || 40)));
+  var topics = plan.temakorok.filter(function (t) { return !t.ki && (!opts.topicIds || opts.topicIds.indexOf(t.id) >= 0); });
+  if (!topics.length) throw new Error('Nincs bekapcsolt vagy kijelölt témakör.');
+  var today = todayStr_(), earliest = shiftDate_(today, -days - 1);
+
+  var jobs = [];
+  topics.forEach(function (t) { feedQueries_(f, t, maxQ).forEach(function (x) { jobs.push({ t: t, q: x.q, lang: x.lang }); }); });
+  var res = feedFetch_(jobs, days);
+  // Szűk találatnál rövidített kifejezéssel második kör.
+  var retry = [], retryIdx = [];
+  jobs.forEach(function (j, i) {
+    if (!res[i].err && res[i].items.length < FEED_SPARSE) { var r = feedRelax_(j.q); if (r && r.toLowerCase() !== j.q.toLowerCase()) { retry.push({ t: j.t, q: r, lang: j.lang }); retryIdx.push(i); } }
+  });
+  var relaxedN = 0;
+  if (retry.length) {
+    var res2 = feedFetch_(retry, days);
+    retry.forEach(function (j, k) {
+      if (!res2[k].err && res2[k].items.length > res[retryIdx[k]].items.length) { res[retryIdx[k]] = res2[k]; jobs[retryIdx[k]] = j; relaxedN++; }
+    });
+  }
+
+  var existing = {};
+  readTable_(ss, 'feed').forEach(function (r) {
+    if (String(r.owner) === owner && String(r.tpl_id) === tplId) { existing[String(r.domain) + '|' + feedNorm_(r.title)] = true; existing[normUrl_(r.url)] = true; }
+  });
+  var runId = 'FR' + Date.now() + Math.floor(Math.random() * 100), foundAt = nowStr_();
+  var concepts = (f.kulcsfogalmak || []).map(function (c) { return feedStems_(c); });
+  var report = [], rows = [], tot = { queries: jobs.length, fetched: 0, added: 0, dup: 0, excluded: 0, errors: 0 };
+
+  topics.forEach(function (t) {
+    var rep = { topic_id: t.id, nev: t.nev, queries: 0, fetched: 0, added: 0, dup: 0, excluded: 0, outside: 0, capped: 0, errors: [] };
+    var excl = feedExcl_(f, t), tstems = feedStems_([].concat(t.kereses_hu || [], t.kereses_en || []).join(' '));
+    tstems = tstems.filter(function (s, i, a) { return a.indexOf(s) === i; });
+    var cands = [];
+    jobs.forEach(function (j, i) {
+      if (j.t.id !== t.id) return;
+      rep.queries++;
+      var r = res[i];
+      if (r.err) { rep.errors.push(j.q + ': ' + r.err); return; }
+      r.items.forEach(function (it) {
+        rep.fetched++;
+        if (!it.title || !it.link) return;
+        var low = it.title.toLowerCase(), hit = excl.filter(function (x) { return low.indexOf(x) >= 0; })[0];
+        if (hit) { rep.excluded++; return; }
+        if (it.date && it.date.slice(0, 10) < earliest) { rep.outside++; return; }
+        var key = it.domain + '|' + feedNorm_(it.title);
+        if (existing[key] || existing[normUrl_(it.link)]) { rep.dup++; return; }
+        existing[key] = true; existing[normUrl_(it.link)] = true;
+        cands.push({ it: it, q: j.q, lang: j.lang, score: feedScore_(it.title, concepts, tstems) });
+      });
+    });
+    cands.sort(function (a, b) { return b.score - a.score || (a.it.date < b.it.date ? 1 : (a.it.date > b.it.date ? -1 : 0)); });
+    rep.capped = Math.max(0, cands.length - maxTopic);
+    cands.slice(0, maxTopic).forEach(function (c, i) {
+      rows.push({ feed_id: 'F' + Date.now() + Math.floor(Math.random() * 1000) + '_' + rows.length, tpl_id: tplId, owner: owner, topic_id: t.id, topic_name: t.nev,
+        title: newsText_(c.it.title, 300), source_name: newsText_(c.it.source, 120), domain: c.it.domain, url: c.it.link, published: c.it.date, lang: c.lang, query: c.q,
+        score: c.score, ai_rel: '', ai_reason: '', ai_why: '', ai_at: '', status: 'aktiv', run_id: runId, found_at: foundAt });
+      rep.added++;
+    });
+    tot.fetched += rep.fetched; tot.added += rep.added; tot.dup += rep.dup; tot.excluded += rep.excluded + rep.outside; tot.errors += rep.errors.length;
+    report.push(rep);
+  });
+  appendRows_(ss, 'feed', rows);
+  var note = (relaxedN ? 'rövidített kifejezéssel újrapróbálva: ' + relaxedN : '') + (tot.errors ? (relaxedN ? '; ' : '') + 'hibás lekérések: ' + tot.errors : '');
+  appendRow_(ss, 'feedruns', { run_id: runId, tpl_id: tplId, owner: owner, started_at: foundAt, trigger: opts.trigger || 'kezi', days: days, topics: topics.length, queries: tot.queries,
+    fetched: tot.fetched, added: tot.added, dup: tot.dup, excluded: tot.excluded, errors: tot.errors, ms: Date.now() - t0, note: note,
+    detail_json: JSON.stringify(report.map(function (r) { return { id: r.topic_id, nev: r.nev, q: r.queries, f: r.fetched, a: r.added, d: r.dup, x: r.excluded + r.outside, c: r.capped, e: r.errors.slice(0, 3) }; })).slice(0, 45000) });
+  return { run_id: runId, tpl_id: tplId, days: days, trigger: opts.trigger || 'kezi', totals: tot, topics: report, relaxed: relaxedN, ms: Date.now() - t0 };
+}
+
+function feedOwnActive_(ss, s, a) {
+  var row = readTable_(ss, 'templates').filter(function (r) {
+    return String(r.owner) === s.u && (a && a.tpl_id ? String(r.tpl_id) === String(a.tpl_id) : newsBool_(r.active));
+  })[0];
+  if (!row) throw new Error(a && a.tpl_id ? 'A sablon nem található.' : 'Nincs aktív sablon. Hozz létre és aktiválj egyet a Kiinduló sablon oldalon.');
+  return row;
+}
+
+/** args: {tpl_id (alapból az aktív), days, topic_ids}: kézi gyűjtés. */
+function feedCollectAction_(token, a) {
+  var s = requireSession_(token);
+  var ss = db_();
+  ensureSchema_(ss);
+  var row = feedOwnActive_(ss, s, a);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    return feedCollect_(ss, s.u, row, { days: a.days, topicIds: Array.isArray(a.topic_ids) && a.topic_ids.length ? a.topic_ids : null, trigger: 'kezi' });
+  } finally { lock.releaseLock(); }
+}
+
+/* ---- Időzítés ---- */
+
+function feedSchedOf_(ss, owner) {
+  var r = readTable_(ss, 'feedsched').filter(function (x) { return String(x.owner) === owner; })[0];
+  if (!r) return { enabled: false, freq: 'naponta', weekday: 1, hour: 7, days: 2, last_run: '' };
+  return { enabled: newsBool_(r.enabled), freq: String(r.freq) === 'hetente' ? 'hetente' : 'naponta', weekday: Number(r.weekday) || 1, hour: Number(r.hour), days: Number(r.days) || 2, last_run: String(r.last_run || '') };
+}
+
+/** args: {enabled, freq: naponta|hetente, weekday 1-7, hour 0-23, days 1-30}. */
+function feedSchedSet_(token, a) {
+  var s = requireSession_(token);
+  var ss = db_();
+  ensureSchema_(ss);
+  var hour = Math.round(Number(a.hour)), wd = Math.round(Number(a.weekday));
+  var sc = { owner: s.u, enabled: a.enabled === true, freq: a.freq === 'hetente' ? 'hetente' : 'naponta', weekday: isFinite(wd) && wd >= 1 && wd <= 7 ? wd : 1,
+    hour: isFinite(hour) && hour >= 0 && hour <= 23 ? hour : 7, days: feedDays_(ss, a.days), updated_at: nowStr_() };
+  var sh = ss.getSheetByName('feedsched'), values = sh.getDataRange().getValues(), head = SCHEMA.feedsched;
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    for (var i = 1; i < values.length; i++) {
+      if (String(values[i][0]) === s.u) {
+        sc.last_run = values[i][head.indexOf('last_run')];
+        sh.getRange(i + 1, 1, 1, head.length).setValues([head.map(function (h) { return sc[h] === undefined ? '' : sc[h]; })]);
+        return { sched: feedSchedOf_(ss, s.u) };
+      }
+    }
+    sc.last_run = '';
+    appendRow_(ss, 'feedsched', sc);
+  } finally { lock.releaseLock(); }
+  return { sched: feedSchedOf_(ss, s.u) };
+}
+
+/** Az óránkénti időzítő: az engedélyezett ütemezések szerint gyűjt. A szerkesztőből kell bekapcsolni (feedInstallTrigger). */
+function feedTick_() {
+  var ss = db_();
+  ensureSchema_(ss);
+  PropertiesService.getScriptProperties().setProperty('FEED_LAST_TICK', nowStr_());
+  var now = feedNow_();
+  readTable_(ss, 'feedsched').filter(function (x) { return newsBool_(x.enabled); }).forEach(function (sc) {
+    var last = String(sc.last_run || '').slice(0, 10);
+    var due = last !== now.date && now.hour >= Number(sc.hour) && (String(sc.freq) !== 'hetente' || now.weekday === Number(sc.weekday));
+    if (!due) return;
+    var owner = String(sc.owner);
+    var row = readTable_(ss, 'templates').filter(function (r) { return String(r.owner) === owner && newsBool_(r.active); })[0];
+    var lock = LockService.getScriptLock();
+    lock.waitLock(30000);
+    try {
+      if (row) feedCollect_(ss, owner, row, { days: sc.days, trigger: 'auto' });
+    } catch (e) {
+      appendRow_(ss, 'feedruns', { run_id: 'FR' + Date.now(), tpl_id: row ? String(row.tpl_id) : '', owner: owner, started_at: nowStr_(), trigger: 'auto', days: Number(sc.days) || 0,
+        topics: 0, queries: 0, fetched: 0, added: 0, dup: 0, excluded: 0, errors: 1, ms: 0, note: 'Hiba: ' + String(e.message || e).slice(0, 300), detail_json: '' });
+    } finally { lock.releaseLock(); }
+    // Az ütemezés akkor is továbblép, ha nincs aktív sablon vagy hiba volt: másnapig nem próbálja újra.
+    var sh = ss.getSheetByName('feedsched'), vals = sh.getDataRange().getValues();
+    for (var i = 1; i < vals.length; i++) if (String(vals[i][0]) === owner) { sh.getRange(i + 1, SCHEMA.feedsched.indexOf('last_run') + 1).setValue(nowStr_()); break; }
+  });
+}
+
+/** Egyszer futtatandó a szerkesztőből: óránkénti időzítőt hoz létre a feedTick_ függvényhez. */
+function feedInstallTrigger() {
+  feedRemoveTrigger();
+  ScriptApp.newTrigger('feedTick_').timeBased().everyHours(1).create();
+  Logger.log('A hírfolyam időzítője bekapcsolva: óránként fut.');
+}
+
+function feedRemoveTrigger() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'feedTick_') ScriptApp.deleteTrigger(t); });
+}
+
+/* ---- Felület: meta, lista, jelölés ---- */
+
+function feedMeta_(token, a) {
+  var s = requireSession_(token);
+  var ss = db_();
+  ensureSchema_(ss);
+  var o = newsTplOf_(ss, s, a);
+  var out = { user: s.u, owner: o.who, readonly: o.who !== s.u, daysMax: Number(cfgVal_(ss, 'FEED_DAYS_MAX', 30)) || 30, models: MODELS,
+    defaultModel: cfgVal_(ss, 'MODEL_FEED', 'claude-haiku-5-5'), sched: feedSchedOf_(ss, o.who), last_tick: PropertiesService.getScriptProperties().getProperty('FEED_LAST_TICK') || '', tpl: null };
+  if (o.row) {
+    var f = safeJson_(o.row.fields_json, {}), plan = safeJson_(o.row.plan_json, null);
+    out.tpl = { tpl_id: String(o.row.tpl_id), name: String(o.row.name || ''), has_plan: !!(plan && plan.temakorok && plan.temakorok.length),
+      topics: ((plan && plan.temakorok) || []).map(function (t) { return { id: t.id, nev: t.nev, tempo: t.tempo, ki: !!t.ki }; }) };
+  }
+  return out;
+}
+
+function feedOut_(r) {
+  return { feed_id: String(r.feed_id), topic_id: String(r.topic_id), topic_name: String(r.topic_name || ''), title: String(r.title || ''), source_name: String(r.source_name || ''),
+    domain: String(r.domain || ''), url: String(r.url || ''), published: String(r.published || ''), lang: String(r.lang || ''), score: Number(r.score) || 0,
+    ai_rel: r.ai_rel === '' || r.ai_rel == null ? 0 : Number(r.ai_rel) || 0, ai_reason: String(r.ai_reason || ''), ai_why: String(r.ai_why || ''), status: String(r.status || 'aktiv'),
+    found_at: String(r.found_at || '') };
+}
+
+function feedList_(token, a) {
+  var s = requireSession_(token);
+  var ss = db_();
+  ensureSchema_(ss);
+  var o = newsTplOf_(ss, s, a);
+  if (!o.row) return { owner: o.who, readonly: o.who !== s.u, tpl_id: '', items: [], runs: [], total: 0 };
+  var id = String(o.row.tpl_id);
+  var items = readTable_(ss, 'feed').filter(function (r) { return String(r.tpl_id) === id && String(r.owner) === o.who; }).map(feedOut_);
+  items.sort(function (x, y) { return x.published < y.published ? 1 : (x.published > y.published ? -1 : 0); });
+  var runs = readTable_(ss, 'feedruns').filter(function (r) { return String(r.tpl_id) === id && String(r.owner) === o.who; })
+    .sort(function (x, y) { return String(x.started_at) < String(y.started_at) ? 1 : -1; }).slice(0, 30).map(function (r) {
+      return { run_id: String(r.run_id), started_at: String(r.started_at), trigger: String(r.trigger), days: Number(r.days) || 0, topics: Number(r.topics) || 0, queries: Number(r.queries) || 0,
+        fetched: Number(r.fetched) || 0, added: Number(r.added) || 0, dup: Number(r.dup) || 0, excluded: Number(r.excluded) || 0, errors: Number(r.errors) || 0, ms: Number(r.ms) || 0,
+        note: String(r.note || ''), detail: safeJson_(r.detail_json, []) };
+    });
+  return { owner: o.who, readonly: o.who !== s.u, tpl_id: id, items: items.slice(0, 1500), total: items.length, runs: runs };
+}
+
+/** args: {feed_id, status: 'aktiv'|'elvetett'} */
+function feedSet_(token, a) {
+  var s = requireSession_(token);
+  var ss = db_();
+  ensureSchema_(ss);
+  var st = a.status === 'elvetett' ? 'elvetett' : 'aktiv';
+  var sh = ss.getSheetByName('feed'), values = sh.getDataRange().getValues(), head = SCHEMA.feed;
+  var ci = head.indexOf('feed_id'), co = head.indexOf('owner'), cs = head.indexOf('status');
+  for (var i = 1; i < values.length; i++) {
+    if (String(values[i][ci]) !== String(a.feed_id)) continue;
+    if (String(values[i][co]) !== s.u) throw new Error('A találat nem található.');
+    sh.getRange(i + 1, cs + 1).setValue(st);
+    return { feed_id: String(a.feed_id), status: st };
+  }
+  throw new Error('A találat nem található.');
+}
+
+/* ---- AI-rangsorolás ---- */
+
+function feedCandidates_(ss, owner, tplId, topicId, limit) {
+  var rows = readTable_(ss, 'feed').filter(function (r) {
+    return String(r.owner) === owner && String(r.tpl_id) === tplId && String(r.topic_id) === topicId && String(r.status) !== 'elvetett' && (r.ai_rel === '' || r.ai_rel == null);
+  });
+  rows.sort(function (x, y) { return (Number(y.score) || 0) - (Number(x.score) || 0) || (String(x.published) < String(y.published) ? 1 : -1); });
+  return { all: rows.length, take: rows.slice(0, limit) };
+}
+
+function feedVars_(f, topic, cands) {
+  var vars = tplPromptVars_(f);
+  vars.temakor_nev = topic.nev;
+  vars.temakor_leiras = topic.leiras || 'nincs megadva';
+  vars.temakor_kapcsolat = topic.kapcsolat_a_temahoz || 'nincs megadva';
+  vars.kizarasok_tema = (topic.kizarasok || []).join('; ') || 'nincs megadva';
+  vars.darab = String(cands.length);
+  vars.jeloltek = cands.map(function (r) { return String(r.feed_id) + ' | ' + String(r.title).replace(/\s+/g, ' ') + ' | ' + (String(r.source_name) || String(r.domain)) + ' | ' + String(r.published).slice(0, 10); }).join('\n');
+  return vars;
+}
+
+function feedRankLimit_(v) {
+  var n = Math.round(Number(v));
+  return Math.max(1, Math.min(FEED_RANK_MAX, isFinite(n) && n > 0 ? n : FEED_RANK_DEFAULT));
+}
+
+/** args: {tpl_id, topic_id, limit}: kitöltött előnézet, modellhívás nélkül. */
+function feedPreview_(token, a) {
+  var s = requireSession_(token);
+  var ss = db_();
+  ensureSchema_(ss);
+  var c = newsContext_(ss, s, a, true);
+  var cd = feedCandidates_(ss, c.owner, c.tpl_id, c.topic.id, feedRankLimit_(a.limit));
+  var vars = feedVars_(c.f, c.topic, cd.take);
+  if (!cd.take.length) vars.jeloltek = '(jelenleg nincs értékelésre váró találat ebben a témakörben)';
+  var pr = renderPrompt_(ss, 'feed_rank', vars);
+  var def = PROMPTS.feed_rank, cur = getPrompt_(ss, 'feed_rank');
+  var parts = def.parts.map(function (p) { return { id: p.id, label: p.label, role: p.role, locked: !!p.locked }; });
+  return { key: 'feed_rank', name: def.name, version: pr.version, system: pr.system, user: pr.user, parts: parts, learned_on: cur.learned_on,
+    candidates: cd.take.length, waiting: cd.all, topic: { id: c.topic.id, nev: c.topic.nev } };
+}
+
+/** args: {tpl_id, topic_id, limit, model}: a témakör még nem értékelt találatainak AI-rangsorolása (cím alapján, webkeresés nélkül). */
+function feedRank_(token, args) {
+  var s = requireSession_(token);
+  var ss = db_();
+  ensureSchema_(ss);
+  var c = newsContext_(ss, s, args, false);
+  var cd = feedCandidates_(ss, s.u, c.tpl_id, c.topic.id, feedRankLimit_(args.limit));
+  if (!cd.take.length) return { topic_id: c.topic.id, ranked: 0, remaining: 0, items: [], cost_usd: 0, ms: 0 };
+  var cfg = config_(ss);
+  var vars = feedVars_(c.f, c.topic, cd.take);
+  var pr = renderPrompt_(ss, 'feed_rank', vars);
+  var model = pickModel_(args.model, cfg.MODEL_FEED || 'claude-haiku-5-5', s);
+  var payload = { model: model, max_tokens: 12000, system: pr.system, messages: [{ role: 'user', content: pr.user }] };
+  var res = callClaudeRaw_(ss, s.u, 'feed:' + c.topic.id, payload);
+  var parsed = parseJsonLoose_(res.text);
+  var list = (parsed && Array.isArray(parsed.ertekelesek)) ? parsed.ertekelesek : [];
+  var byId = {};
+  cd.take.forEach(function (r) { byId[String(r.feed_id)] = true; });
+  var upd = {};
+  list.forEach(function (e) {
+    var id = String((e && e.id) || '');
+    if (!byId[id] || upd[id]) return;
+    upd[id] = { rel: Math.max(1, Math.min(5, Math.round(Number(e.relevancia) || 2))), reason: newsText_(e.indok, 300), why: newsText_(e.miert_fontos, 400) };
+  });
+  var lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    var sh = ss.getSheetByName('feed'), values = sh.getDataRange().getValues(), head = SCHEMA.feed;
+    var ci = head.indexOf('feed_id'), cr = head.indexOf('ai_rel'), at = nowStr_(), changed = [];
+    for (var i = 1; i < values.length; i++) {
+      var u = upd[String(values[i][ci])];
+      if (!u) continue;
+      sh.getRange(i + 1, cr + 1, 1, 4).setValues([[u.rel, u.reason, u.why, at]]);
+      var o = feedOut_(readRowObj_(head, values[i]));
+      o.ai_rel = u.rel; o.ai_reason = u.reason; o.ai_why = u.why;
+      changed.push(o);
+    }
+  } finally { lock.releaseLock(); }
+  return { topic_id: c.topic.id, topic_name: c.topic.nev, ranked: changed.length, requested: cd.take.length, remaining: cd.all - changed.length, items: changed,
+    comment: parsed ? newsText_(parsed.megjegyzes, 300) : '', cost_usd: res.cost, ms: res.ms, model: model, prompt_ver: pr.version, raw: parsed ? '' : String(res.text || '').slice(0, 1200) };
+}
+
+function readRowObj_(head, row) {
+  var o = {};
+  head.forEach(function (h, i) { o[h] = row[i]; });
+  return o;
+}

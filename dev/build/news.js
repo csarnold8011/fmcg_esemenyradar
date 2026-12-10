@@ -7,7 +7,7 @@ function nwEnter(){
     NW.meta = m; NW.readonly = !!m.readonly;
     if (NW.days === null) NW.days = m.daysDefault;
     return call('newsList').then(function(d){ NW.items = d.items; NW.runs = d.runs; });
-  }).then(function(){ nwRender(); }).catch(function(e){ $('nw-err').textContent = e.message; });
+  }).then(function(){ nwRender(); return fdEnter(); }).catch(function(e){ $('nw-err').textContent = e.message; });
 }
 
 function nwTopics(){ return (NW.meta && NW.meta.tpl && NW.meta.tpl.topics) || []; }

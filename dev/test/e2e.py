@@ -71,15 +71,42 @@ with sync_playwright() as p:
     assert '(másolat)' in pg.inner_text('#tp-active')
     pg.screenshot(path='s4_two.png', full_page=True)
     # --- Hírek és szakmai források (a másolat sablon aktív, a terv a másolatban is megvan)
-    pg.click('#nav button[data-tab=news]'); pg.wait_for_selector('#nw-topics .nw-topic'); pg.wait_for_timeout(300)
+    pg.click('#nav button[data-tab=news]'); pg.wait_for_selector('#fd-topics .nw-topic'); pg.wait_for_timeout(300)
     assert '(másolat)' in pg.inner_text('#nw-active')
-    assert pg.locator('.nw-topic').count() == 6
-    pg.click('.nw-topic >> nth=0 >> [data-nwact=preview]'); pg.wait_for_selector('#tp-pv textarea')
+    # --- Napi hírfolyam (alapértelmezett nézet): ingyenes gyűjtés, szerver oldali RSS, AI nélkül
+    assert pg.is_visible('#fd-root') and not pg.is_visible('#nw-deep')
+    assert pg.locator('#fd-topics .nw-topic').count() == 6
+    assert 'még nincs bekapcsolva' in pg.inner_text('#fd-s-info')
+    pg.select_option('#fd-days', '2')
+    pg.click('#fd-collect'); pg.wait_for_function("document.querySelector('#fd-run-o').textContent.indexOf('Kész') >= 0", timeout=20000)
+    assert pg.locator('.fd-item').count() >= 2 and 'Saját márka árak emelkednek' in pg.inner_text('#fd-res')
+    assert 'Webáruház akció' not in pg.inner_text('#fd-res'), 'a kizárás működik'
+    assert pg.is_visible('#fd-log table'); assert 'nincs' in pg.inner_text('#fd-log')
+    pg.click('#fd-runs summary >> nth=0') if False else None
+    pg.click('#fd-main details.card summary'); assert 'kézi' in pg.inner_text('#fd-runs')
+    # ütemezés mentése
+    pg.check('#fd-s-on'); pg.select_option('#fd-s-freq', 'hetente'); assert pg.is_visible('#fd-s-wd'); pg.select_option('#fd-s-hour', '6'); pg.click('#fd-s-save')
+    pg.wait_for_function("document.querySelector('#fd-s-info').textContent.indexOf('be van kapcsolva') >= 0")
+    # AI-válogatás egy témakörre (a böngészőből, a hallgató kulcsával)
+    pg.click('#fd-topics .nw-topic >> nth=0 >> [data-fdact=preview]'); pg.wait_for_selector('#tp-pv textarea')
+    assert 'Jelöltek (azonosító | cím | kiadó | dátum)' in pg.input_value('#tp-pv textarea >> nth=1'); pg.click('#tp-pv-close')
+    pg.click('#fd-topics .nw-topic >> nth=0 >> [data-fdact=rankone]')
+    pg.wait_for_function("document.querySelector('#fd-ai-o').textContent.indexOf('értékelve') >= 0", timeout=20000)
+    assert 'AI-relevancia 5/5' in pg.inner_text('#fd-res') and 'Fontos a témához' in pg.inner_text('#fd-res')
+    pg.click('.fd-item >> nth=0 >> [data-fdact=discard]'); pg.wait_for_timeout(400)
+    assert '1 elvetett' in pg.inner_text('#fd-count')
+    with pg.expect_download() as dl0: pg.click('[data-fdact=csv]')
+    assert dl0.value.suggested_filename == 'hirfolyam.csv'
+    pg.screenshot(path='s7_feed.png', full_page=True)
+    # --- AI mély keresés
+    pg.click('#nw-mode-deep'); assert pg.is_visible('#nw-deep') and not pg.is_visible('#fd-root')
+    assert pg.locator('#nw-deep .nw-topic').count() == 6
+    pg.click('#nw-deep .nw-topic >> nth=0 >> [data-nwact=preview]'); pg.wait_for_selector('#tp-pv textarea')
     npv = pg.input_value('#tp-pv textarea >> nth=1')
     assert 'Időablak: csak a' in npv and 'Kiinduló keresőkifejezések' in npv, npv
     assert not re.search(r'Kiinduló keresőkifejezések[^\n]*20\d\d', npv)
     pg.click('#tp-pv-close')
-    pg.click('.nw-topic >> nth=0 >> [data-nwact=runone]')
+    pg.click('#nw-deep .nw-topic >> nth=0 >> [data-nwact=runone]')
     pg.wait_for_function("document.querySelector('#nw-run-o').textContent.indexOf('Kész') >= 0", timeout=20000)
     assert pg.locator('.nw-item').count() == 3 and pg.locator('.nw-item:visible').count() == 2, pg.locator('.nw-item').count()   # kettő látszik; a dátum nélküli összecsukott blokkban van, az 1-es rejtett
     txt = pg.inner_text('#nw-res')
@@ -103,11 +130,13 @@ with sync_playwright() as p:
     assert pg.locator('.tp-item').count() == 2 and pg.is_visible('#tp-ro') and not pg.is_visible('#tp-new')
     assert pg.locator('#tp-save').count() == 0 and pg.locator('#tpt-0-nev').is_disabled()
     pg.click('[data-tpact=preview]'); pg.wait_for_selector('#tp-pv textarea'); pg.click('#tp-pv-close')
-    pg.click('#nav button[data-tab=news]'); pg.wait_for_selector('.nw-item'); pg.wait_for_timeout(300)
+    pg.click('#nav button[data-tab=news]'); pg.click('#nw-mode-feed'); pg.wait_for_selector('.fd-item'); pg.wait_for_timeout(300)
+    assert 'csak olvasásra' in pg.inner_text('#fd-topics') and pg.locator('[data-fdact=collect]').is_disabled() and pg.locator('[data-fdact=discard]').count() == 0
+    pg.click('#nw-mode-deep'); pg.wait_for_selector('.nw-item'); pg.wait_for_timeout(300)
     assert 'csak olvasásra' in pg.inner_text('#nw-topics') and pg.locator('[data-nwact=runone]').count() == 0 and pg.locator('[data-nwact=discard]').count() == 0
     assert pg.is_disabled('#nw-runall')
     pg.screenshot(path='s5_admin.png', full_page=True)
     b.close()
 print('stats', st, 'leak', LEAK, 'errors', errs)
-assert st['serverCalls'] == 0 and st['browserClaude'] == 4 and set(st['keysSeen']) == {'sk-ant-STUDENT-123'} and not LEAK and not errs
+assert st['serverCalls'] == 0 and st['browserClaude'] == 5 and set(st['keysSeen']) == {'sk-ant-STUDENT-123'} and not LEAK and not errs
 print('E2E OK')

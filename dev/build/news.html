@@ -2,10 +2,16 @@
     <!-- ============ HÍREK ÉS SZAKMAI FORRÁSOK (2.0) ============ -->
     <section id="t-news" class="hidden">
       <h1>Hírek és szakmai források</h1>
-      <p class="muted" style="margin-top:0">Az aktív sablon témakörterve alapján az AI webes forrásokat keres témakörönként: híreket, szakmai elemzéseket, hatósági és statisztikai közléseket. Minden találatnál látod, honnan származik, mikor jelent meg, és mennyire releváns a doktori témád szempontjából.</p>
+      <p class="muted" style="margin-top:0">Az aktív sablon témakörterve alapján itt gyűjthetsz híreket és szakmai közléseket. A <b>Napi hírfolyam</b> ingyenes és naponta ismételhető, az <b>AI mély keresés</b> lassabb és költségesebb, de forrásonként összefoglalót és indoklást ad.</p>
+      <div class="row" style="margin-bottom:10px" role="tablist">
+        <button class="btn sm" type="button" data-nwmode="feed" id="nw-mode-feed" role="tab">Napi hírfolyam</button>
+        <button class="btn sm sec" type="button" data-nwmode="deep" id="nw-mode-deep" role="tab">AI mély keresés</button>
+      </div>
       <div class="small" id="nw-active" style="margin-bottom:10px"></div>
       <div class="err" id="nw-err" role="alert"></div>
       <div class="small" id="nw-msg" role="status" style="color:var(--accent);min-height:1em"></div>
+<!--FEED-->
+      <div id="nw-deep" class="hidden">
       <div id="nw-empty" class="notice hidden"></div>
       <div id="nw-main" class="hidden">
         <div class="card">
@@ -31,5 +37,6 @@
           <div id="nw-res"></div>
         </div>
         <details class="card" style="margin-top:14px" id="nw-runs-d"><summary><b>Korábbi futások jelentése</b></summary><div id="nw-runs"></div></details>
+      </div>
       </div>
     </section>
