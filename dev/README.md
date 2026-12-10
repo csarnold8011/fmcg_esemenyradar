@@ -37,3 +37,10 @@
 - **Felület:** `build/sci.html|css|js`, a Hírek fülön a „Tudományos források” nézet. Az index-dev.html frissítése: `python3 build/refresh_index.py ../index-dev.html <régi revízió>` (a régi blokkot a git revízióból keresi meg, mert az alap-index nincs a repóban).
 - **Tesztek:** `node dev/test/sci.js`; böngészős: `node dev/test/server.js` (friss indítással) + `python3 dev/test/e2e_sci.py`.
 - A szerkesztett keresőkifejezések csak a munkamenetben maradnak meg (nem írják át a sablont); a futások a `sciruns` lapon naplózódnak.
+
+## Elemzés és Kutatási terv (Elemzes.gs 2.0-dev-7, Terv.gs 2.0-dev-8)
+
+- `src/Elemzes.gs` és `src/Terv.gs` (a Sci.gs után töltődnek). Lapok: `analyses`, `plans`, `plan_parts`. Műveletek: anMeta, anStats, anPreview, anRun, anGet, anList; plPreview, plBase, plOption, plCompare, plGet, plList. Promptok: `an_report`, `pl_base`, `pl_option`, `pl_compare` (hét részes váz). Config: `MODEL_ANALYSIS`, `MODEL_PLAN` (Sonnet).
+- Az elemzés csak AI-val értékelt tételekből dolgozik (hírfolyam, tudományos cikk, opcionálisan mély keresés), a hivatkozásokat a háttér ellenőrzi. A terv három lépésben készül (váz, három opció párhuzamosan, összehasonlítás), a hívások a hallgató kulcsával a böngészőből futnak.
+- **Felület:** `build/elemzes.html|css|js`, `build/terv.js`. Az index-dev.html frissítése: `python3 dev/build/patch_an.py index-dev.html` (ismételhető, BEGIN/END jelölők között cserél).
+- **Tesztek:** `node dev/test/elemzes.js`; böngészős: `node dev/test/server_an.js` (friss indítással, 8788) + `python3 dev/test/e2e_elemzes.py`.

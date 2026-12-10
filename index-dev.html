@@ -279,6 +279,46 @@ label.chip input{display:none}
 .sci-ai .miss{color:#777;font-style:italic}
 .sci-terms{width:100%;box-sizing:border-box;font:inherit;font-size:13.5px;min-height:3.4em;margin-top:4px}
 @media(max-width:700px){.sci-ai dl{grid-template-columns:1fr}}
+/* BEGIN AN-CSS */
+/* 2.0: elemzés és olvasási javaslat, kutatási terv */
+.flt .rb-lbl{margin-top:10px}
+.flt-stats{margin-top:12px;border:1px solid var(--line);border-left:4px solid var(--accent-2);border-radius:4px;padding:10px 14px;background:var(--paper)}
+.flt-stats.bad{border-left-color:#b33}
+.flt-stats ul{margin:4px 0 0;padding-left:20px}
+.flt-items{max-height:300px;overflow:auto;margin-top:6px}
+.flt-items .it{display:grid;grid-template-columns:34px auto 1fr;gap:8px;padding:3px 0;border-bottom:1px solid var(--line);font-size:13.5px;align-items:baseline}
+.an-doc h3{margin:18px 0 6px}
+.an-th{border:1px solid var(--line);border-left:4px solid var(--mate-kek);background:var(--card);border-radius:0 8px 8px 0;padding:10px 16px;margin:10px 0}
+.an-th h4{margin:0 0 4px;color:var(--mate-kek)}
+.an-th ul,.an-doc ul{margin:4px 0 8px;padding-left:20px}
+.an-cat{margin:12px 0;break-inside:avoid}
+.an-cat ol{margin:4px 0 8px;padding-left:22px}
+.an-cat li{margin:8px 0}
+.an-src{display:grid;grid-template-columns:34px 1fr;gap:6px;padding:4px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.an-src .n{font-weight:700;color:var(--muted)}
+.an-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px 18px}
+.kt-opt{border:1px solid var(--line);border-left:5px solid var(--mate-kek);background:var(--card);border-radius:0 8px 8px 0;padding:12px 16px;margin:14px 0}
+.kt-opt.rec{border-left-color:var(--accent);box-shadow:0 0 0 2px var(--accent-2) inset}
+.kt-badge{display:inline-block;background:var(--accent-2);color:#fff;border-radius:3px;padding:0 10px;margin-right:8px;font-size:16px;font-weight:700;transform:skewX(-12deg)}
+.kt-m{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;font-size:14px;margin:4px 0}
+.kt-m dt{font-weight:600}
+.kt-m dd{margin:0}
+.kt-cmp{width:100%;border-collapse:collapse}
+.kt-cmp th,.kt-cmp td{border:1px solid var(--line);padding:6px 8px;vertical-align:top;text-align:left}
+.kt-cmp td.pt{text-align:center;min-width:90px}
+.kt-cmp td.pt b{display:block;font-size:16px}
+.kt-cmp td.p5,.kt-cmp td.p4{background:#e3f3e6}
+.kt-cmp td.p3{background:#fbf3d6}
+.kt-cmp td.p2,.kt-cmp td.p1{background:#f9e0df}
+.kt-cmp tr.tot td,.kt-cmp tr.tot th{font-weight:700;background:var(--paper)}
+.kt-cmp td.recc,.kt-cmp th.recc{outline:2px solid var(--accent);outline-offset:-2px}
+.kt-rec{background:#e8f4fa;border:1px solid #b5dbee;border-radius:6px;padding:10px 14px;margin:10px 0}
+.kt-warn{background:var(--mid-soft);border:1px solid #f3d77a;border-radius:6px;padding:8px 12px;margin:8px 0;font-size:14px}
+.kt-dir{font-size:13.5px;border-left:3px dashed var(--line);padding:2px 0 2px 10px;margin:4px 0}
+@media(max-width:700px){.kt-m{grid-template-columns:1fr}.flt-items .it{grid-template-columns:30px 1fr}}
+@media print{.kt-opt{break-inside:avoid}.flt-items{max-height:none}.an-th{break-inside:avoid}}
+
+/* END AN-CSS */
 </style>
 </head>
 <body>
@@ -319,6 +359,8 @@ label.chip input{display:none}
     <nav id="nav">
       <button data-tab="tpl">Kiinduló sablon</button>
       <button data-tab="news">Hírek és szakmai források</button>
+      <button data-tab="an">Elemzés</button>
+      <button data-tab="kt">Kutatási terv</button>
       <button data-tab="radar" class="on">Eseményradar</button>
       <button data-tab="brief">Vezetői briefing</button>
       <button data-tab="research">Kutatói briefing</button>
@@ -500,6 +542,63 @@ label.chip input{display:none}
       </div>
     </section>
 
+<!-- BEGIN AN-HTML -->
+    <!-- ============ ELEMZÉS ÉS OLVASÁSI JAVASLAT (2.0) ============ -->
+    <section id="t-an" class="hidden">
+      <h1>Elemzés és olvasási javaslat</h1>
+      <p class="muted" style="margin-top:0">A már összegyűjtött és AI-val értékelt hírekből és tudományos cikkekből egyetlen elemzés készül: helyzetkép, megállapítások és trendek témakörönként, szakirodalmi kép (konszenzus, viták, kutatási rés), a doktori téma szempontjából összekapcsolt jelentés, és <b>olvasási javaslat</b> kategóriákban. Minden állítás a forráslista sorszámaira hivatkozik, a hivatkozásokat a rendszer ellenőrzi. A gyűjtést és az értékelést a <b>Hírek és szakmai források</b> fülön végezheted el, ide már a kész anyag kerül.</p>
+      <div class="small" id="an-active" style="margin-bottom:10px"></div>
+      <div class="err" id="an-err" role="alert"></div>
+      <div class="small" id="an-msg" role="status" style="color:var(--accent);min-height:1em"></div>
+      <div id="an-empty" class="notice hidden"></div>
+      <div id="an-main" class="hidden">
+        <div class="card noprint" id="an-setup">
+          <h2 style="margin-top:0">Mit elemezzen?</h2>
+          <div id="an-flt"></div>
+          <div class="row" style="margin-top:12px;align-items:flex-end">
+            <div><label class="f" for="an-model">Modell</label><select id="an-model"></select><div class="mhelp" id="an-model-h"></div></div>
+            <button class="btn sec" type="button" data-anact="preview" id="an-preview">Mit kap a modell?</button>
+            <button class="btn" type="button" data-anact="run" id="an-run">Elemzés készítése</button>
+            <span class="small muted" id="an-run-o"></span>
+          </div>
+          <div class="mhelp">Egy modellhívás, becsült költség 0,1-0,3 USD a saját kulcsodon (Sonnetnél). A modell csak a fent számolt forráslistából dolgozik, nem keres a weben.</div>
+        </div>
+        <div id="an-out" style="margin-top:14px"></div>
+        <details class="card noprint" style="margin-top:14px" id="an-hist-d"><summary><b>Korábbi elemzések</b></summary><div id="an-hist"></div></details>
+      </div>
+    </section>
+
+    <!-- ============ KUTATÁSI TERV (2.0) ============ -->
+    <section id="t-kt" class="hidden">
+      <h1>Kutatási terv</h1>
+      <p class="muted" style="margin-top:0">Egy kész elemzésből (vagy közvetlenül a gyűjtött anyagból) és a megszorításaidból három, egymástól eltérő irányú és módszertanú kutatási opció (A, B, C) készül: cél, kérdések, hipotézisek, módszertan, induló források, várható hozzájárulás, kockázatok, majd összehasonlító táblázat ajánlással. <b>Induló forrásként csak a gyűjtött forráslista tételei szerepelnek</b>, linkkel; minden más csak keresési irány és kulcskifejezés.</p>
+      <div class="small" id="kt-active" style="margin-bottom:10px"></div>
+      <div class="err" id="kt-err" role="alert"></div>
+      <div class="small" id="kt-msg" role="status" style="color:var(--accent);min-height:1em"></div>
+      <div id="kt-empty" class="notice hidden"></div>
+      <div id="kt-main" class="hidden">
+        <div class="card noprint" id="kt-setup">
+          <h2 style="margin-top:0">Kiinduló anyag és megszorítások</h2>
+          <div class="row" id="kt-srcsel" style="gap:18px;margin-bottom:8px" role="radiogroup" aria-label="A terv alapja"></div>
+          <div id="kt-an-box"></div>
+          <div id="kt-flt" class="hidden"></div>
+          <label class="f" for="kt-cons">Megszorítások (idő, adat, szerep)</label>
+          <textarea id="kt-cons" rows="4" maxlength="1500" placeholder="Például: három év áll rendelkezésre, munka mellett. Saját vállalati adathoz csak korlátozottan férek hozzá, nyilvános statisztikák és interjúk lehetségesek. Kereskedelmi vezetőként a beszállítói oldalra nincs rálátásom."></textarea>
+          <div class="mhelp">Szabad szöveg, legfeljebb 1500 karakter. Az opciókat a modell ezekhez méri: minél konkrétabb, annál megvalósíthatóbb a terv. Üresen hagyva 2-3 év kutatási időt és nyilvános, valamint interjúval elérhető adatot feltételez.</div>
+          <div class="row" style="margin-top:12px;align-items:flex-end">
+            <div><label class="f" for="kt-model">Modell</label><select id="kt-model"></select><div class="mhelp" id="kt-model-h"></div></div>
+            <button class="btn sec" type="button" data-ktact="preview" id="kt-preview">Mit kap a modell?</button>
+            <button class="btn" type="button" data-ktact="create" id="kt-create">Kutatási terv készítése</button>
+            <span class="small muted" id="kt-run-o"></span>
+          </div>
+          <div class="mhelp">Három lépés: a közös rész és az opciók váza, majd az opciók párhuzamos kidolgozása, végül az összehasonlítás. Becsült költség 0,3-0,6 USD a saját kulcsodon (Sonnetnél). Az egyes lépések külön is újraindíthatók.</div>
+        </div>
+        <div id="kt-out" style="margin-top:14px"></div>
+        <details class="card noprint" style="margin-top:14px" id="kt-hist-d"><summary><b>Korábbi kutatási tervek</b></summary><div id="kt-hist"></div></details>
+      </div>
+    </section>
+
+<!-- END AN-HTML -->
     <!-- ============ ESEMÉNYRADAR ============ -->
     <section id="t-radar">
       <div class="muted small" id="r-date"></div>
@@ -833,13 +932,15 @@ function tab(t){
   if (S.tab === 'prompts' && t !== 'prompts' && P.dirty && !window.confirm('A promptban el nem mentett módosítások vannak. Biztosan elhagyod az oldalt?')) return;
   if (S.tab === 'prompts' && t !== 'prompts') P.dirty = false;
   S.tab = t;
-  ['tpl','news','radar','brief','research','admin','prompts','keys'].forEach(function(x){ show('t-' + x, x === t); });
+  ['tpl','news','an','kt','radar','brief','research','admin','prompts','keys'].forEach(function(x){ show('t-' + x, x === t); });
   document.querySelectorAll('#nav button[data-tab]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-tab') === t); });
   if (t === 'brief') { briefCount(); loadBriefs(); }
   if (t === 'research') rbEnter();
   if (t === 'keys') keysRender();
   if (t === 'tpl') tplEnter();
   if (t === 'news') nwEnter();
+  if (t === 'an') anEnter();
+  if (t === 'kt') ktEnter();
   if (t === 'admin') loadAdmin();
   if (t === 'prompts') loadPrompts();
   window.scrollTo(0, 0);
@@ -1684,6 +1785,8 @@ $('viewSel').addEventListener('change', function(){
     if (S.tab === 'research') { rbRender(); rbLoadList(); }
     if (S.tab === 'tpl') { TPL.cur = null; TPL.creating = false; tplDirty(false); tplEnter(); }
     if (S.tab === 'news') { NW.sel = null; FD.sel = null; SC.sel = null; SC.terms = {}; SC.log = null; nwEnter(); }
+    if (S.tab === 'an') { AN.cur = null; AN.data = null; AN.list = []; FLT = {}; anEnter(); }
+    if (S.tab === 'kt') { KT.cur = null; KT.data = null; KT.list = []; KT.run = {}; KT.err = {}; FLT = {}; ktEnter(); }
   });
 });
 function viewingOthers(){ return isAdmin() && S.view && S.view !== 'sajat'; }
@@ -3012,6 +3115,490 @@ $('sci-root').addEventListener('change', function(ev){
   else if (id === 'sci-f-dis') { SC.f.dis = ev.target.checked; scResults(); }
 });
 
+/* BEGIN AN-JS */
+/* ---------- 2.0: Elemzés és olvasási javaslat (és a Kutatási terv közös segédfüggvényei) ---------- */
+var AN = { meta: null, list: [], cur: null, data: null, busy: false, readonly: false, timer: null };
+var FLT = {}, FLT_T = {}, FLT_ON = {};
+var AN_KIND = { hir: ['Hír', 't-topic'], mely: ['Hír (mély keresés)', 't-topic'], tud: ['Tudományos cikk', 't-ok'] };
+var AN_CATS = { elso: ['Először ezt', 'A doktori témához legközelebb álló, legtöbbet adó anyag, ebben a sorrendben érdemes elolvasni.'],
+  modszertani: ['Módszertani háttér', 'Tudományos cikkek, amelyekből az adatot, a modellt vagy a mérést érdemes megtanulni.'],
+  figyelendo: ['Figyelendő hírek', 'Hírek, amelyek folytatását követni érdemes.'], kesobb: ['Később', 'Hasznos, de nem sürgős.'] };
+
+function anTopics(){ return (AN.meta && AN.meta.tpl && AN.meta.tpl.topics) || []; }
+function anFmtCost(c){ return Number(c || 0).toFixed(3) + ' USD'; }
+function anRefs(sources, ns){
+  return (ns || []).map(function(n){ var s = sources[n - 1]; return s ? '<a class="ref" href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener noreferrer" title="' + esc(s.title) + '">[' + n + ']</a>' : ''; }).join('');
+}
+function anMetaLine(x){
+  return esc(x.model || '') + (x.ms ? ' · ' + Math.round(x.ms / 1000) + ' mp' : '') + (x.cost_usd != null ? ' · ' + anFmtCost(x.cost_usd) : '') + (x.prompt_ver !== undefined && x.prompt_ver !== '' ? ' · prompt v' + esc(x.prompt_ver) : '');
+}
+function anLoadMeta(){
+  return call('anMeta').then(function(m){ AN.meta = m; AN.readonly = !!m.readonly; return call('anList'); }).then(function(l){ AN.list = l.items || []; });
+}
+function anNoPlan(prefix){
+  var m = AN.meta, tpl = m && m.tpl, el = $(prefix + '-empty');
+  if (!tpl || !tpl.has_plan) {
+    show(prefix + '-main', false); show(prefix + '-empty', true);
+    el.innerHTML = (!tpl ? 'Még nincs aktív sablonod.' : 'Az aktív sablonhoz még nincs témakörterv.') + ' Az elemzés és a kutatási terv a sablon témakörtervéből dolgozik. <button class="btn sm" type="button" data-goto="tpl">Ugrás a Kiinduló sablon oldalra</button>';
+    $(prefix + '-active').textContent = '';
+    return true;
+  }
+  show(prefix + '-empty', false); show(prefix + '-main', true);
+  $(prefix + '-active').innerHTML = 'Aktív sablon: <b>' + esc(tpl.name) + '</b>' + (AN.readonly ? ' · <span class="tag t-lo">egy hallgató anyagát nézed, csak olvasásra</span>' : '');
+  return false;
+}
+
+/** Az előnézeti ablak (Mit kap a modell?) közös megjelenítése. */
+function anPvOpen(title, promise, extra){
+  $('tp-pv-body').innerHTML = '<span class="spin"></span>Előnézet...';
+  show('tp-pv', true);
+  promise.then(function(d){
+    $('tp-pv-title').textContent = 'Mit kap a modell? · ' + title + ' (v' + d.version + ')';
+    $('tp-pv-body').innerHTML = '<p class="small muted" style="margin-top:0">Pontosan ez a szöveg megy a modellnek. ' + (extra || '') + 'A prompt részei: ' +
+      d.parts.map(function(x){ return esc(x.label) + (x.role === 'user' ? ' (felhasználói üzenet)' : '') + (x.locked ? ' (zárolt)' : ''); }).join(', ') + '.' +
+      (d.learned_on ? ' A tanult irányelvek be vannak kapcsolva.' : '') + (isAdmin() ? ' A részeket a Promptok fülön szerkesztheted.' : '') + '</p>' +
+      (d.note ? '<div class="notice xs">' + esc(d.note) + '</div>' : '') +
+      '<label class="f">Rendszerüzenet</label><textarea class="pt" readonly rows="14">' + esc(d.system) + '</textarea>' +
+      '<label class="f" style="margin-top:10px">Felhasználói üzenet</label><textarea class="pt" readonly rows="16">' + esc(d.user) + '</textarea>';
+  }).catch(function(e){ $('tp-pv-body').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
+}
+
+/* ----- közös szűrő: mit használjon az elemzés vagy a terv ----- */
+
+function fltState(k){
+  if (!FLT[k]) { var d = AN.meta.defaults; FLT[k] = { sel: null, minRel: d.minRel, days: d.days, feed: true, sci: true, deep: false, onlyRead: false, max: d.max, stats: null, err: '', seq: 0 }; }
+  var f = FLT[k];
+  if (!f.sel) { f.sel = {}; anTopics().forEach(function(t){ f.sel[t.id] = !t.ki; }); }
+  return f;
+}
+function fltArgs(k){
+  var f = fltState(k);
+  return { tpl_id: AN.meta.tpl.tpl_id, topic_ids: anTopics().filter(function(t){ return f.sel[t.id] && !t.ki; }).map(function(t){ return t.id; }),
+    min_rel: f.minRel, days: f.days, use_feed: f.feed, use_sci: f.sci, use_deep: f.deep, only_read: f.onlyRead, max_items: f.max };
+}
+function fltRender(k){
+  var f = fltState(k), m = AN.meta, cap = m.defaults.maxCap;
+  var chk = function(key, label, help){
+    return '<label class="small" style="display:flex;gap:6px;align-items:center" title="' + esc(help || '') + '"><input type="checkbox" data-fk="' + key + '"' + (f[key] ? ' checked' : '') + '> ' + label + '</label>';
+  };
+  $(k + '-flt').innerHTML = '<div class="flt" data-flt="' + k + '">' +
+    '<div class="rb-lbl" style="margin-top:0">Témakörök</div><div class="row" style="gap:6px 18px">' + anTopics().map(function(t){
+      return '<label class="small" style="display:flex;gap:6px;align-items:center' + (t.ki ? ';opacity:.55' : '') + '"><input type="checkbox" data-fk="topic" data-tid="' + esc(t.id) + '"' + (f.sel[t.id] && !t.ki ? ' checked' : '') + (t.ki ? ' disabled data-ki="1"' : '') + '> ' + esc(t.nev) + (t.ki ? ' (kikapcsolva)' : '') + '</label>';
+    }).join('') + '</div>' +
+    '<div class="rb-lbl">Források</div><div class="row" style="gap:6px 18px">' + chk('feed', 'Napi hírfolyam (AI-val értékelt hírek)') + chk('sci', 'Tudományos források (AI-val értékelt cikkek)') + chk('deep', 'AI mély keresés találatai') +
+    chk('onlyRead', 'A hírfolyamból csak az elolvasottak', 'Csak azok a hírek, amelyeknek a szövegét a rendszer beolvasta és összefoglalta') + '</div>' +
+    '<div class="grid2" style="margin-top:8px">' +
+    '<div><label class="f" for="' + k + '-minrel">Legalább ennyi AI-relevancia</label><select id="' + k + '-minrel" data-fk="minRel">' +
+      [1, 2, 3, 4, 5].map(function(n){ return '<option value="' + n + '"' + (f.minRel === n ? ' selected' : '') + '>' + n + (n === 3 ? ' (ajánlott)' : (n === 1 ? ' (minden értékelt)' : (n === 5 ? ' (csak a legjobbak)' : ''))) + '</option>'; }).join('') + '</select>' +
+      '<div class="mhelp">Csak az AI-val már értékelt tétel kerül be, az értékeletlent a rendszer kihagyja és megszámolja.</div></div>' +
+    '<div><label class="f" for="' + k + '-days">Hírek időablaka (napok)</label><input type="number" id="' + k + '-days" data-fk="days" min="1" max="90" step="1" value="' + f.days + '">' +
+      '<div class="mhelp">A tudományos cikkeket az időablak nem szűri.</div></div>' +
+    '<div><label class="f" for="' + k + '-max">Legfeljebb ennyi forrás</label><input type="number" id="' + k + '-max" data-fk="max" min="10" max="' + cap + '" step="1" value="' + f.max + '">' +
+      '<div class="mhelp">10 és ' + cap + ' között. Ha több a jelölt, a témakörök között váltogatva a legjobbak maradnak.</div></div></div>' +
+    '<div class="flt-stats" id="' + k + '-stats" aria-live="polite"></div></div>';
+  fltStatsRender(k);
+  fltStats(k);
+}
+function fltDisable(k, on){
+  var el = $(k + '-flt'); if (!el) return;
+  Array.prototype.forEach.call(el.querySelectorAll('input,select'), function(x){ x.disabled = on || !!x.getAttribute('data-ki'); });
+}
+function fltStats(k){
+  var f = fltState(k); clearTimeout(FLT_T[k]);
+  if (!$(k + '-stats')) return;
+  $(k + '-stats').innerHTML = '<span class="spin"></span>A forrásbázis számolása...';
+  FLT_T[k] = setTimeout(function(){
+    var seq = ++f.seq;
+    call('anStats', fltArgs(k)).then(function(s){ if (seq !== f.seq) return; f.stats = s; f.err = ''; fltStatsRender(k); })
+      .catch(function(e){ if (seq !== f.seq) return; f.stats = null; f.err = e.message; fltStatsRender(k); });
+  }, 350);
+}
+function fltStatsRender(k){
+  var f = fltState(k), el = $(k + '-stats'), s = f.stats, min = AN.meta.minSources;
+  if (!el) return;
+  if (f.err) { el.className = 'flt-stats bad'; el.textContent = f.err; if (FLT_ON[k]) FLT_ON[k](); return; }
+  if (!s) { el.className = 'flt-stats'; if (FLT_ON[k]) FLT_ON[k](); return; }
+  var low = s.used < min, n = { hir: 0, mely: 0, tud: 0 };
+  s.items.forEach(function(x){ n[x.kind]++; });
+  var wait = s.feed.unrated + s.sci.unrated;
+  var skipped = [];
+  if (s.feed.unrated) skipped.push(s.feed.unrated + ' hír még nincs AI-val értékelve');
+  if (s.sci.unrated) skipped.push(s.sci.unrated + ' tudományos cikk még nincs AI-val értékelve');
+  var lowN = s.feed.low + s.sci.low + s.news.low; if (lowN) skipped.push(lowN + ' tétel a relevanciaküszöb alatt van');
+  var oldN = s.feed.old + s.news.old; if (oldN) skipped.push(oldN + ' hír az időablakon kívül esik');
+  if (s.feed.unread) skipped.push(s.feed.unread + ' hír nincs elolvasva');
+  if (s.cut) skipped.push(s.cut + ' tétel kimaradt a felső korlát miatt');
+  el.className = 'flt-stats' + (low ? ' bad' : '');
+  el.innerHTML = '<b>' + s.used + ' forrás kerül be</b>: ' + n.hir + ' hír (napi hírfolyam), ' + n.mely + ' hír (AI mély keresés), ' + n.tud + ' tudományos cikk.' +
+    (low ? ' <b>Legalább ' + min + ' kell.</b>' : '') +
+    (skipped.length ? '<ul class="small">' + skipped.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+    (wait ? '<div class="small">Az AI-val még nem értékelt tételeket a <a href="#" data-goto="news">Hírek és szakmai források</a> oldalon értékelheted (AI-válogatás, Elolvasás), utána újra bekerülhetnek.</div>' : '') +
+    (s.items.length ? '<details style="margin-top:6px"><summary class="small">A bekerülő források listája</summary><div class="flt-items">' + s.items.map(function(x){
+      return '<div class="it"><span class="muted">[' + x.n + ']</span><span class="tag ' + AN_KIND[x.kind][1] + '">' + esc(AN_KIND[x.kind][0]) + '</span><span>' + esc(x.title) +
+        ' <span class="xs muted">· ' + esc(x.topic) + ' · ' + x.rel + '/5' + (x.date ? ' · ' + esc(x.date) : '') + ' · ' + esc(x.basis) + '</span></span></div>';
+    }).join('') + '</div></details>' : '');
+  if (FLT_ON[k]) FLT_ON[k]();
+}
+function fltChange(k, ev){
+  var t = ev.target, key = t.getAttribute && t.getAttribute('data-fk'), f = fltState(k);
+  if (!key) return;
+  if (key === 'topic') f.sel[t.getAttribute('data-tid')] = t.checked;
+  else if (key === 'minRel') f.minRel = Number(t.value) || 3;
+  else if (key === 'days') { var d = Math.round(Number(t.value)); if (!isFinite(d)) return; f.days = Math.max(1, Math.min(90, d)); }
+  else if (key === 'max') { var x = Math.round(Number(t.value)); if (!isFinite(x)) return; f.max = Math.max(10, Math.min(AN.meta.defaults.maxCap, x)); }
+  else if (t.type === 'checkbox') f[key] = t.checked;
+  fltStats(k);
+}
+
+/* ----- az Elemzés fül ----- */
+
+function anEnter(){
+  $('an-err').textContent = '';
+  return anLoadMeta().then(function(){
+    if (anNoPlan('an')) return;
+    show('an-setup', !AN.readonly);
+    if (!AN.readonly) {
+      FLT_ON.an = anBtns; fltRender('an'); fltDisable('an', AN.busy);
+      modelSelect('an-model', AN.meta.defaultModel);
+    }
+    anBtns(); anHist();
+    if (!AN.cur && AN.list.length) return anOpen(AN.list[0].an_id, true);
+    anRenderOut();
+  }).catch(function(e){ $('an-err').textContent = e.message; });
+}
+function anBtns(){
+  var f = FLT.an, ok = !!(f && f.stats && f.stats.used >= AN.meta.minSources);
+  $('an-run').disabled = AN.busy || AN.readonly || !ok;
+  $('an-preview').disabled = AN.busy || AN.readonly || !ok;
+}
+function anHist(){
+  $('an-hist').innerHTML = AN.list.length ? AN.list.map(function(x){
+    return '<div class="tp-item' + (x.an_id === AN.cur ? ' on' : '') + '" data-anopen="' + esc(x.an_id) + '" tabindex="0" role="button"><div class="tp-name">' + esc(x.cim || 'Elemzés') + '</div><div class="xs muted">' +
+      esc(huDate(x.created_at) + ' ' + String(x.created_at).slice(11, 16)) + ' · ' + x.item_count + ' forrás · ' + esc(x.model) + ' · ' + anFmtCost(x.cost_usd) + '</div></div>';
+  }).join('') : '<p class="small muted">Még nincs elemzés ezzel a sablonnal.</p>';
+}
+function anOpen(id, quiet){
+  if (!quiet) $('an-err').textContent = '';
+  return call('anGet', { an_id: id }).then(function(d){ AN.cur = id; AN.data = d; anRenderOut(); anHist(); })
+    .catch(function(e){ $('an-err').textContent = e.message; });
+}
+function anRun(){
+  if (AN.busy || AN.readonly) return;
+  $('an-err').textContent = '';
+  AN.busy = true; fltDisable('an', true); anBtns();
+  var t0 = Date.now();
+  var tick = function(){ $('an-run-o').innerHTML = '<span class="spin"></span>Az elemzés készül (általában 1-2 perc)... ' + Math.round((Date.now() - t0) / 1000) + ' mp'; };
+  tick(); AN.timer = setInterval(tick, 1000);
+  call('anRun', Object.assign(fltArgs('an'), { model: $('an-model').value })).then(function(d){
+    AN.cur = d.an.an_id; AN.data = d;
+    AN.list.unshift({ an_id: d.an.an_id, created_at: d.an.created_at, cim: d.report.cim, item_count: d.an.item_count, model: d.an.model, cost_usd: d.an.cost_usd });
+    anRenderOut(); anHist();
+    $('an-run-o').textContent = 'Kész: ' + anFmtCost(d.an.cost_usd) + ', ' + Math.round(d.an.ms / 1000) + ' mp.';
+  }).catch(function(e){ $('an-err').textContent = e.message; $('an-run-o').textContent = ''; })
+    .then(function(){ clearInterval(AN.timer); AN.busy = false; fltDisable('an', false); anBtns(); });
+}
+function anPreview(){
+  anPvOpen('Elemzés', call('anPreview', fltArgs('an')), 'A forráslista a fent számolt, AI-val értékelt tételekből áll; a modell nem keres a weben. ');
+}
+
+function anReportHtml(){
+  var d = AN.data, r = d.report, src = d.sources, a = d.an, p = a.params || {}, refs = function(ns){ return anRefs(src, ns); };
+  var cnt = { hir: 0, mely: 0, tud: 0 }; src.forEach(function(x){ cnt[x.kind]++; });
+  var h = '<article class="card brief an-doc">';
+  h += '<div class="profile"><b>' + esc(AN.meta.tpl.name) + '</b> · ' + cnt.hir + ' hír' + (cnt.mely ? ', ' + cnt.mely + ' mély keresésből' : '') + ', ' + cnt.tud + ' tudományos cikk · AI-relevancia legalább ' + esc(p.min_rel) + '/5' +
+    (p.use_feed || p.use_deep ? ' · hírek az elmúlt ' + esc(p.days) + ' napból' : '') + (p.only_read ? ' · csak elolvasott hírek' : '') +
+    '<br>' + esc(huDate(a.created_at) + ' ' + String(a.created_at).slice(11, 16)) + ' · ' + anMetaLine(a) + '</div>';
+  h += '<h2>' + esc(r.cim) + '</h2><p class="lead">' + esc(r.helyzetkep) + '</p>';
+  if (r._csonka) h += '<div class="kt-warn">A modell válasza hossza miatt megszakadt, ezért az elemzés hiányos lehet. Szűkítsd a forrásokat (kevesebb témakör, magasabb küszöb), és készítsd el újra.</div>';
+  h += '<h3>Megállapítások és trendek témakörönként</h3>';
+  (r.temakorok || []).forEach(function(t){
+    h += '<div class="an-th"><h4>' + esc(t.temakor) + '</h4>' + ((t.megallapitasok || []).length ? '<ul>' + t.megallapitasok.map(function(m){ return '<li>' + esc(m.megallapitas) + ' ' + refs(m.forrasok) + '</li>'; }).join('') + '</ul>' : '<p class="small muted">Ehhez a témakörhöz nincs megállapítás a forrásokban.</p>') +
+      (t.trend ? '<p class="small"><b>Trend:</b> ' + esc(t.trend) + ' ' + refs(t.trend_forrasok) + '</p>' : '') +
+      (t._trend_elvetve ? '<p class="xs muted">A modell jelzett egy trendet, de legalább két alátámasztó forrás nélkül a rendszer nem fogadta el.</p>' : '') + '</div>';
+  });
+  var sk = r.szakirodalmi_kep || {}, anyLit = (sk.konszenzus || []).length || (sk.vitak || []).length || (sk.kutatasi_res || []).length;
+  h += '<h3>Szakirodalmi kép</h3>';
+  if (!anyLit) h += '<p class="small muted">' + (cnt.tud ? 'A tudományos cikkekből a modell nem rajzolt ki konszenzust, vitát vagy rést.' : 'Nincs tudományos forrás az elemzésben, ezért szakirodalmi kép sem készült.') + '</p>';
+  else {
+    h += '<div class="an-two">' +
+      '<div><div class="rb-lbl">Konszenzus</div>' + ((sk.konszenzus || []).length ? '<ul>' + sk.konszenzus.map(function(x){ return '<li>' + esc(x.allitas) + ' ' + refs(x.forrasok) + '</li>'; }).join('') + '</ul>' : '<p class="xs muted">nincs</p>') + '</div>' +
+      '<div><div class="rb-lbl">Viták, ellentmondások</div>' + ((sk.vitak || []).length ? '<ul>' + sk.vitak.map(function(x){ return '<li>' + esc(x.vita) + ' ' + refs(x.forrasok) + '</li>'; }).join('') + '</ul>' : '<p class="xs muted">nincs</p>') + '</div>' +
+      '<div><div class="rb-lbl">Kutatási rés</div>' + ((sk.kutatasi_res || []).length ? '<ul>' + sk.kutatasi_res.map(function(x){ return '<li><b>' + esc(x.res) + '</b> ' + esc(x.indoklas) + ' ' + refs(x.forrasok) + '</li>'; }).join('') + '</ul>' : '<p class="xs muted">nincs</p>') + '</div></div>';
+  }
+  h += '<h3>Mit jelent a doktori témának?</h3>' + ((r.doktori_temanak || []).length ? '<ul>' + r.doktori_temanak.map(function(x){
+    return '<li><b>' + esc(x.szempont) + '.</b> ' + esc(x.jelentes) + ((x.hir_forrasok || []).length || (x.tud_forrasok || []).length ? '<br><span class="xs muted">Fejlemények: </span>' + (refs(x.hir_forrasok) || '<span class="xs muted">nincs</span>') +
+      ' <span class="xs muted">Kutatás: </span>' + (refs(x.tud_forrasok) || '<span class="xs muted">nincs</span>') : '') + '</li>'; }).join('') + '</ul>' : '<p class="small muted">Nincs külön kapcsolódási szempont.</p>');
+  h += '<h3>Olvasási javaslat</h3>';
+  AN.meta.readCats.forEach(function(c){
+    var items = (r.olvasasi_javaslat || {})[c.id] || [], cat = AN_CATS[c.id];
+    if (!items.length) return;
+    h += '<div class="an-cat"><div class="rb-lbl">' + esc(cat[0]) + '</div><div class="xs muted">' + esc(cat[1]) + '</div><ol>' + items.map(function(it){
+      var s = src[it.forras - 1]; if (!s) return '';
+      return '<li><a href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener noreferrer"><b>' + esc(s.title) + '</b></a> <span class="tag ' + AN_KIND[s.kind][1] + '">' + esc(AN_KIND[s.kind][0]) + '</span> <span class="xs muted">[' + it.forras + '] ' + esc(s.org) + (s.date ? ' · ' + esc(s.date) : '') + '</span>' +
+        (it.indoklas ? '<div class="small">' + esc(it.indoklas) + '</div>' : '') + (it.mit_keress ? '<div class="small"><b>Mit keress benne:</b> ' + esc(it.mit_keress) + '</div>' : '') + '</li>';
+    }).join('') + '</ol></div>';
+  });
+  if (!AN.meta.readCats.some(function(c){ return ((r.olvasasi_javaslat || {})[c.id] || []).length; })) h += '<p class="small muted">A modell nem adott érvényes olvasási javaslatot.</p>';
+  if (r._elvetett_olvasasi) h += '<p class="xs muted">A modell ' + r._elvetett_olvasasi + ' olvasási javaslatát a rendszer elvetette (nem létező forrás, nem a kategóriába illő forrástípus vagy ismétlés).</p>';
+  h += '<h3>Korlátok és forráskritika</h3><p class="small">' + esc(r.korlatok) + '</p>';
+  h += '<h3>Forráslista</h3>' + anSourceList(src);
+  h += '<div class="row noprint" style="margin-top:12px"><button class="btn sec sm" type="button" data-anact="print">Nyomtatás vagy PDF</button>' +
+    (AN.readonly ? '' : '<button class="btn sm" type="button" data-anact="mkplan">Kutatási terv készítése ebből</button>') + '</div></article>';
+  return h;
+}
+function anSourceList(src){
+  return '<div>' + src.map(function(s){
+    return '<div class="an-src"><span class="n">[' + s.n + ']</span><div><a href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(s.title) + '</a> <span class="tag ' + AN_KIND[s.kind][1] + '">' + esc(AN_KIND[s.kind][0]) + '</span> ' + sigDots(s.rel) +
+      '<div class="xs muted">' + esc(s.org || 'nincs megadva') + (s.date ? ' · ' + esc(s.date) : '') + ' · ' + esc(s.topic) + ' · ' + esc(s.basis) + (s.title_orig && s.title_orig !== s.title ? ' · eredeti cím: ' + esc(s.title_orig) : '') + '</div></div></div>';
+  }).join('') + '</div>';
+}
+function anRenderOut(){
+  $('an-out').innerHTML = AN.data && AN.data.report ? anReportHtml() : '';
+}
+
+$('t-an').addEventListener('click', function(ev){
+  var g = ev.target.closest('[data-goto]');
+  if (g) { ev.preventDefault(); var tb = document.querySelector('[data-tab="' + g.getAttribute('data-goto') + '"]'); if (tb) tb.click(); return; }
+  var o = ev.target.closest('[data-anopen]');
+  if (o) { if (!AN.busy) anOpen(o.getAttribute('data-anopen')); return; }
+  var b = ev.target.closest('[data-anact]');
+  if (!b) return;
+  var act = b.getAttribute('data-anact');
+  if (act === 'run') anRun();
+  else if (act === 'preview') anPreview();
+  else if (act === 'print') window.print();
+  else if (act === 'mkplan' && AN.cur) ktFromAnalysis(AN.cur);
+});
+$('t-an').addEventListener('keydown', function(ev){
+  if (ev.key !== 'Enter' && ev.key !== ' ') return;
+  var o = ev.target.closest && ev.target.closest('[data-anopen]');
+  if (o) { ev.preventDefault(); if (!AN.busy) anOpen(o.getAttribute('data-anopen')); }
+});
+$('an-flt').addEventListener('change', function(ev){ fltChange('an', ev); });
+$('an-flt').addEventListener('input', function(ev){ if (ev.target.type === 'number') fltChange('an', ev); });
+
+/* ---------- 2.0: Kutatási terv ---------- */
+var KT = { src: 'an', anId: '', cons: '', list: [], cur: null, data: null, busy: false, run: {}, err: {}, readonly: false, timer: null };
+var KT_CODES = ['A', 'B', 'C'];
+var KT_FEAS = { jo: ['Jól megvalósítható', 't-ok'], kozepes: ['Közepesen megvalósítható', 't-mid'], nehez: ['Nehezen megvalósítható', 't-hi'] };
+var KT_PH = ['Az A opció kidolgozása', 'A B opció kidolgozása', 'A C opció kidolgozása'];
+
+function ktEnter(){
+  $('kt-err').textContent = '';
+  return anLoadMeta().then(function(){ return call('plList'); }).then(function(l){
+    KT.list = l.items || []; KT.readonly = AN.readonly;
+    if (anNoPlan('kt')) return;
+    if (!AN.list.length) KT.src = 'direct';
+    if (KT.src === 'an' && (!KT.anId || !AN.list.some(function(x){ return x.an_id === KT.anId; }))) KT.anId = AN.list.length ? AN.list[0].an_id : '';
+    show('kt-setup', !KT.readonly);
+    if (!KT.readonly) {
+      FLT_ON.kt = ktBtns; ktRenderSetup();
+      modelSelect('kt-model', AN.meta.defaultModel);
+      $('kt-cons').value = KT.cons;
+    }
+    ktHist(); ktBtns();
+    if (!KT.cur && KT.list.length) return ktOpen(KT.list[0].pl_id, true);
+    ktRenderOut();
+  }).catch(function(e){ $('kt-err').textContent = e.message; });
+}
+function ktFromAnalysis(anId){
+  KT.src = 'an'; KT.anId = anId; KT.cur = null; KT.data = null; KT.run = {}; KT.err = {};
+  var tb = document.querySelector('[data-tab="kt"]'); if (tb) tb.click();
+}
+function ktRenderSetup(){
+  var hasAn = AN.list.length > 0;
+  $('kt-srcsel').innerHTML = '<label class="small" style="display:flex;gap:6px;align-items:center"><input type="radio" name="kt-src" value="an"' + (KT.src === 'an' ? ' checked' : '') + (hasAn ? '' : ' disabled') + '> Kész elemzésből (ajánlott)</label>' +
+    '<label class="small" style="display:flex;gap:6px;align-items:center"><input type="radio" name="kt-src" value="direct"' + (KT.src === 'direct' ? ' checked' : '') + '> Közvetlenül a gyűjtött anyagból</label>' +
+    (hasAn ? '' : '<span class="xs muted">Még nincs elemzésed, ezért a terv közvetlenül a gyűjtésből készül. Az elemzés külön fülön készíthető.</span>');
+  show('kt-an-box', KT.src === 'an'); show('kt-flt', KT.src === 'direct');
+  if (KT.src === 'an') {
+    var cur = AN.list.filter(function(x){ return x.an_id === KT.anId; })[0], p = (cur && cur.params) || {};
+    $('kt-an-box').innerHTML = '<label class="f" for="kt-an">Az elemzés</label><select id="kt-an">' + AN.list.map(function(x){
+      return '<option value="' + esc(x.an_id) + '"' + (x.an_id === KT.anId ? ' selected' : '') + '>' + esc(huDate(x.created_at) + ' ' + String(x.created_at).slice(11, 16) + ' · ' + (x.cim || 'Elemzés') + ' · ' + x.item_count + ' forrás') + '</option>';
+    }).join('') + '</select><div class="mhelp">A terv ennek az elemzésnek a forráslistáját és számozását használja, így a hivatkozások a két oldalon egyeznek.' +
+      (cur ? ' Az elemzés ' + cur.item_count + ' forrásból készült, AI-relevancia legalább ' + esc(p.min_rel) + '/5.' : '') + '</div>';
+  } else { fltRender('kt'); fltDisable('kt', KT.busy); }
+}
+function ktBtns(){
+  var ok = KT.src === 'an' ? !!KT.anId : !!(FLT.kt && FLT.kt.stats && FLT.kt.stats.used >= AN.meta.minSources);
+  $('kt-create').disabled = KT.busy || KT.readonly || !ok;
+  $('kt-preview').disabled = KT.busy || KT.readonly || !ok;
+}
+function ktArgs(){
+  var base = { tpl_id: AN.meta.tpl.tpl_id, constraints: $('kt-cons').value, model: $('kt-model').value };
+  return KT.src === 'an' ? Object.assign(base, { an_id: KT.anId }) : Object.assign(fltArgs('kt'), base);
+}
+function ktHist(){
+  $('kt-hist').innerHTML = KT.list.length ? KT.list.map(function(x){
+    var n = ['opcioA', 'opcioB', 'opcioC'].filter(function(k){ return x.parts && x.parts[k]; }).length;
+    return '<div class="tp-item' + (x.pl_id === KT.cur ? ' on' : '') + '" data-ktopen="' + esc(x.pl_id) + '" tabindex="0" role="button"><div class="tp-name">' + esc(x.cim || 'Kutatási terv') + '</div><div class="xs muted">' +
+      esc(huDate(x.created_at) + ' ' + String(x.created_at).slice(11, 16)) + ' · ' + x.item_count + ' forrás · ' + n + '/3 opció' + (x.parts && x.parts.osszehasonlitas ? ', összehasonlítással' : '') + ' · ' + esc(x.model) + ' · ' + anFmtCost(x.cost_usd) + '</div></div>';
+  }).join('') : '<p class="small muted">Még nincs kutatási terv ezzel a sablonnal.</p>';
+}
+function ktOpen(id, quiet){
+  if (!quiet) $('kt-err').textContent = '';
+  return call('plGet', { pl_id: id }).then(function(d){
+    KT.cur = id; KT.data = d; KT.run = {}; KT.err = {}; ktRenderOut(); ktHist();
+  }).catch(function(e){ $('kt-err').textContent = e.message; });
+}
+function ktMine(){ return KT.data && S.user && KT.data.pl.owner === S.user.u && !KT.readonly; }
+
+/** A terv három lépése egymás után: váz, az opciók párhuzamosan, összehasonlítás. Bármelyik lépés külön újraindítható. */
+function ktCreate(){
+  if (KT.busy || KT.readonly) return;
+  $('kt-err').textContent = '';
+  KT.busy = true; KT.cur = null; KT.data = null; KT.run = { base: true }; KT.err = {};
+  if (KT.src === 'direct') fltDisable('kt', true);
+  ktBtns(); ktRenderOut(); ktHist();
+  var t0 = Date.now();
+  var tick = function(){ $('kt-run-o').innerHTML = '<span class="spin"></span>' + Math.round((Date.now() - t0) / 1000) + ' mp'; };
+  tick(); KT.timer = setInterval(tick, 1000);
+  call('plBase', ktArgs()).then(function(d){
+    KT.data = { pl: d.pl, base: d.base, sources: d.sources, parts: {} }; KT.cur = d.pl.pl_id; KT.run = {};
+    KT.list.unshift({ pl_id: d.pl.pl_id, cim: d.base.cim, created_at: d.pl.created_at, item_count: d.pl.item_count, model: d.pl.model, cost_usd: d.pl.cost_usd, parts: {} });
+    ktRenderOut(); ktHist();
+    return Promise.all([0, 1, 2].map(function(i){ return ktPart(i, false); }));
+  }).then(function(){
+    if (KT.data && ktAllOptions() && !KT.data.parts.osszehasonlitas) return ktCompare(false);
+  }).catch(function(e){ KT.run = {}; $('kt-err').textContent = e.message; ktRenderOut(); })
+    .then(function(){ clearInterval(KT.timer); $('kt-run-o').textContent = ''; KT.busy = false; fltDisable('kt', false); ktBtns(); ktRenderOut(); ktRefreshList(); });
+}
+function ktAllOptions(){ return KT.data && ['opcioA', 'opcioB', 'opcioC'].every(function(k){ return !!KT.data.parts[k]; }); }
+function ktPart(i, refresh){
+  var part = 'opcio' + KT_CODES[i];
+  KT.run[part] = true; delete KT.err[part]; ktRenderOut();
+  return call('plOption', { pl_id: KT.cur, idx: i, model: $('kt-model').value, refresh: !!refresh }).then(function(r){
+    KT.data.parts[r.part] = r.result;
+    if (r.compare_dropped) delete KT.data.parts.osszehasonlitas;
+  }).catch(function(e){ KT.err[part] = e.message; }).then(function(){ KT.run[part] = false; ktRenderOut(); });
+}
+function ktCompare(refresh){
+  KT.run.osszehasonlitas = true; delete KT.err.osszehasonlitas; ktRenderOut();
+  return call('plCompare', { pl_id: KT.cur, model: $('kt-model').value, refresh: !!refresh }).then(function(r){ KT.data.parts[r.part] = r.result; })
+    .catch(function(e){ KT.err.osszehasonlitas = e.message; }).then(function(){ KT.run.osszehasonlitas = false; ktRenderOut(); });
+}
+function ktRefreshList(){ call('plList').then(function(l){ KT.list = l.items || []; ktHist(); }).catch(function(){}); }
+function ktPreview(key, idx){
+  var args = { key: key, tpl_id: AN.meta.tpl.tpl_id };
+  var title;
+  if (key === 'pl_base') { Object.assign(args, ktArgs()); delete args.model; title = 'Kutatási terv: közös rész és az opciók váza'; }
+  else { args.pl_id = KT.cur; args.idx = idx; title = key === 'pl_option' ? 'Kutatási terv: ' + KT_CODES[idx] + ' opció kidolgozása' : 'Kutatási terv: összehasonlítás'; }
+  anPvOpen(title, call('plPreview', args), key === 'pl_base' ? 'A megszorításaid és a forráslista (vagy a kész elemzés kivonata) kerül bele. ' : '');
+}
+
+function ktOptHtml(i){
+  var b = KT.data.base, o = b.opciok[i], part = 'opcio' + KT_CODES[i], pp = KT.data.parts[part], d = pp && pp.content, src = KT.data.sources, refs = function(ns){ return anRefs(src, ns); };
+  var rec = KT.data.parts.osszehasonlitas && KT.data.parts.osszehasonlitas.content.ajanlas.valasztott_kod === o.kod;
+  var h = '<section class="kt-opt' + (rec ? ' rec' : '') + '" id="kt-o-' + o.kod + '"><div class="pp-h" style="justify-content:space-between"><h2 style="margin:0"><span class="kt-badge">' + o.kod + '</span>' + esc(o.nev) + (rec ? ' <span class="tag t-ok">Ajánlott</span>' : '') + '</h2><span class="row noprint">' +
+    (d ? '<span class="tag ' + KT_FEAS[d.megvalosithatosag][1] + '">' + KT_FEAS[d.megvalosithatosag][0] + '</span>' : '') +
+    (ktMine() && pp && !KT.run[part] && !KT.busy ? '<button type="button" class="btn sm sec" data-ktact="refresh" data-i="' + i + '">Újragenerálás</button>' : '') +
+    (KT.data && !KT.readonly ? '<button type="button" class="btn sm sec" data-ktact="pvopt" data-i="' + i + '">Mit kap a modell?</button>' : '') + '</span></div>';
+  h += '<p class="small" style="margin:4px 0"><b>Irány:</b> ' + esc(o.irany) + ' <span class="tag t-topic">' + esc(o.modszertani_megkozelites) + '</span> ' + refs(o.forrasok) + '</p>';
+  if (KT.run[part]) h += '<p class="dd-run"><span class="spin"></span>' + esc(KT_PH[i]) + ' folyamatban (általában 1-2 perc)</p>';
+  if (KT.err[part]) h += '<div class="err">' + esc(KT.err[part]) + ' <button type="button" class="btn sm sec noprint" data-ktact="retry" data-i="' + i + '">Újra</button></div>';
+  if (!d) return h + '</section>';
+  h += '<dl class="kt-m"><dt>Cél</dt><dd>' + esc(d.cel) + '</dd></dl>';
+  h += '<div class="rb-lbl">Kutatási kérdések</div><ol class="small">' + d.kutatasi_kerdesek.map(function(q){ return '<li>' + esc(q) + '</li>'; }).join('') + '</ol>';
+  h += '<div class="rb-lbl">Hipotézisek</div>' + (d.hipotezisek.length ? '<ul class="small">' + d.hipotezisek.map(function(x){ return '<li>' + esc(x.hipotezis) + (x.kerdes ? ' <span class="xs muted">(a(z) ' + x.kerdes + '. kérdéshez)</span>' : '') + '</li>'; }).join('') + '</ul>' :
+    '<p class="small muted">Ennél az opciónál nincs hipotézis' + (d.hipotezis_megjegyzes ? ': ' + esc(d.hipotezis_megjegyzes) : '.') + '</p>');
+  var m = d.modszertan;
+  h += '<div class="rb-lbl">Módszertan</div><dl class="kt-m"><dt>Terv</dt><dd>' + esc(m.terv) + '</dd><dt>Minta</dt><dd>' + esc(m.minta) + '</dd><dt>Adat</dt><dd>' + esc(m.adat) + '</dd><dt>Elemzés</dt><dd>' + esc(m.elemzes) + '</dd><dt>Érvényesség</dt><dd>' + esc(m.ervenyesseg) + '</dd></dl>';
+  h += '<div class="rb-lbl">Induló források (a gyűjtött listából)</div>' + (d.indulo_forrasok.length ? '<ul class="small">' + d.indulo_forrasok.map(function(x){
+    var s = src[x.forras - 1]; return s ? '<li><a href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(s.title) + '</a> <span class="xs muted">[' + x.forras + '] ' + esc(AN_KIND[s.kind][0]) + '</span><div class="xs">' + esc(x.mire_jo) + '</div></li>' : ''; }).join('') + '</ul>' :
+    '<p class="small muted">Ehhez az opcióhoz a gyűjtött források közül a modell nem jelölt meg induló forrást.</p>');
+  h += '<div class="rb-lbl">Keresési irányok (nem források, ezeket neked kell megkeresni és ellenőrizni)</div>' + (d.keresesi_iranyok.length ? d.keresesi_iranyok.map(function(x){
+    return '<div class="kt-dir"><b>' + esc(x.kifejezes) + '</b>' + (x.hol ? ' <span class="xs muted">· ' + esc(x.hol) + '</span>' : '') + (x.miert ? '<div class="xs">' + esc(x.miert) + '</div>' : '') + '</div>'; }).join('') : '<p class="small muted">nincs</p>');
+  var k = d.varhato_kontribucio;
+  h += '<div class="rb-lbl">Várható hozzájárulás</div><div class="an-two small"><div><b>Elméleti</b><br>' + esc(k.elmeleti) + '</div><div><b>Módszertani</b><br>' + esc(k.modszertani) + '</div><div><b>Gyakorlati</b><br>' + esc(k.gyakorlati) + '</div></div>';
+  h += '<div class="rb-lbl">Kockázatok és enyhítésük</div><ul class="small">' + d.kockazatok.map(function(x){ return '<li>' + esc(x.kockazat) + (x.enyhites ? ' <span class="muted">Enyhítés:</span> ' + esc(x.enyhites) : '') + '</li>'; }).join('') + '</ul>';
+  if (d.megvalosithatosag_indoklas) h += '<p class="xs muted">Megvalósíthatóság: ' + esc(d.megvalosithatosag_indoklas) + '</p>';
+  if (d._csonka) h += '<div class="kt-warn">A modell válasza hossza miatt megszakadt, az opció hiányos lehet. Az Újragenerálás gombbal újra kérhető.</div>';
+  return h + '<p class="xs muted noprint" style="margin-bottom:0">' + anMetaLine(pp) + '</p></section>';
+}
+function ktCompareHtml(){
+  var pp = KT.data.parts.osszehasonlitas, run = KT.run.osszehasonlitas, err = KT.err.osszehasonlitas, b = KT.data.base;
+  var h = '<section class="kt-cmpbox"><div class="pp-h" style="justify-content:space-between"><h2 style="margin:0">Összehasonlítás és ajánlás</h2><span class="row noprint">' +
+    (ktMine() && pp && !run && !KT.busy ? '<button type="button" class="btn sm sec" data-ktact="refreshcmp">Újragenerálás</button>' : '') +
+    (!KT.readonly && KT.data ? '<button type="button" class="btn sm sec" data-ktact="pvcmp">Mit kap a modell?</button>' : '') + '</span></div>';
+  if (run) h += '<p class="dd-run"><span class="spin"></span>Az összehasonlítás készül</p>';
+  if (err) h += '<div class="err">' + esc(err) + ' <button type="button" class="btn sm sec noprint" data-ktact="cmp">Újra</button></div>';
+  if (!pp) {
+    if (!run && !err) h += '<p class="small muted">Az összehasonlítás a három opció kidolgozása után készül el' + (ktAllOptions() && ktMine() && !KT.busy ? '. <button type="button" class="btn sm noprint" data-ktact="cmp">Összehasonlítás indítása</button>' : '.') + '</p>';
+    return h + '</section>';
+  }
+  var c = pp.content, rec = c.ajanlas.valasztott_kod, lead = c.legtobb_pont || [];
+  h += '<div class="tablewrap"><table class="kt-cmp"><thead><tr><th>Szempont</th>' + c.ertekelesek.map(function(e, i){
+    return '<th class="' + (e.kod === rec ? 'recc' : '') + '">' + e.kod + ' · ' + esc(b.opciok[i].nev) + (e.kod === rec ? ' (ajánlott)' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    c.szempontok.map(function(s){
+      return '<tr><th scope="row">' + esc(s.label) + '</th>' + c.ertekelesek.map(function(e){
+        var x = e.pontok.filter(function(p){ return p.szempont === s.id; })[0] || { pont: 3, megjegyzes: '', hianyzott: true };
+        return '<td class="pt p' + x.pont + (e.kod === rec ? ' recc' : '') + '"><b>' + x.pont + (x.hianyzott ? '*' : '') + '</b><span class="xs">' + esc(x.megjegyzes) + '</span></td>'; }).join('') + '</tr>'; }).join('') +
+    '<tr class="tot"><th scope="row">Összpont (6-30)</th>' + c.ertekelesek.map(function(e){ return '<td class="pt' + (e.kod === rec ? ' recc' : '') + '"><b>' + e.osszpont + '</b>' + (lead.indexOf(e.kod) >= 0 ? '<span class="xs">a legtöbb pont</span>' : '') + '</td>'; }).join('') + '</tr></tbody></table></div>';
+  h += '<p class="xs muted">A pontszámokat az AI adta (5 = kedvező minden szempontnál, az időigénynél a rövid, a kockázatnál az alacsony kockázat), az összpontot a rendszer számolja egyenlő súllyal.' +
+    (c.ertekelesek.some(function(e){ return e.pontok.some(function(p){ return p.hianyzott; }); }) ? ' A *-gal jelölt pont hiányzott vagy érvénytelen volt, 3-asként számolt.' : '') + '</p>';
+  h += '<div class="an-two small">' + c.ertekelesek.map(function(e, i){
+    return '<div><b>' + e.kod + ' erősségei</b><ul>' + (e.erossegek.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') || '<li class="muted">nincs</li>') + '</ul><b>Gyengeségei</b><ul>' + (e.gyengesegek.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') || '<li class="muted">nincs</li>') + '</ul></div>'; }).join('') + '</div>';
+  var a = c.ajanlas;
+  h += '<div class="kt-rec"><b>Ajánlás: ' + a.valasztott_kod + ' opció (' + esc(b.opciok[KT_CODES.indexOf(a.valasztott_kod)].nev) + ').</b> ' + esc(a.indoklas) +
+    (a.mikor_mas ? '<div class="small" style="margin-top:6px"><b>Mikor lehet jobb a másik:</b> ' + esc(a.mikor_mas) + '</div>' : '') +
+    (a.kombinacio ? '<div class="small" style="margin-top:6px"><b>Összekapcsolás:</b> ' + esc(a.kombinacio) + '</div>' : '') + '</div>';
+  if (a.elter_az_osszponttol) h += '<div class="kt-warn">Az ajánlás nem a legtöbb pontot kapott opcióra esik (' + lead.join(', ') + '). Az indoklás magyarázhatja, de mérlegeld az összpontszámot is.</div>';
+  return h + '</section>';
+}
+function ktRenderOut(){
+  var el = $('kt-out');
+  if (!KT.data) { el.innerHTML = KT.run.base ? '<div class="card"><p class="dd-run"><span class="spin"></span>A terv váza készül: közös rész és a három opció (általában 1-2 perc)</p></div>' : ''; return; }
+  var d = KT.data, b = d.base, pl = d.pl, src = d.sources, refs = function(ns){ return anRefs(src, ns); };
+  var h = '<article class="card brief an-doc">';
+  h += '<div class="profile"><b>' + esc(AN.meta.tpl.name) + '</b> · ' + (pl.an_id ? 'kész elemzésből' : 'közvetlenül a gyűjtésből') + ' · ' + pl.item_count + ' forrás' +
+    '<br>' + esc(huDate(pl.created_at) + ' ' + String(pl.created_at).slice(11, 16)) + ' · ' + anMetaLine(pl) + (pl.constraints ? '<br><b>Megszorítások:</b> ' + esc(pl.constraints) : '<br><b>Megszorítások:</b> nincs megadva') + '</div>';
+  h += '<h2>' + esc(b.cim) + '</h2><p class="lead">' + esc(b.bevezetes) + '</p>';
+  h += '<h3>Forrásösszefoglaló</h3><p class="small">' + esc(b.forrasosszefoglalo) + ' ' + refs(b.forrasosszefoglalo_forrasok) + '</p>';
+  h += '<h3>Kutatási rés</h3>' + ((b.kutatasi_res || []).length ? '<ul>' + b.kutatasi_res.map(function(x){ return '<li><b>' + esc(x.res) + '</b> ' + esc(x.indoklas) + ' ' + refs(x.forrasok) + '</li>'; }).join('') + '</ul>' : '<p class="small muted">nincs</p>');
+  if (b._azonos_modszer) h += '<div class="kt-warn">Két opció módszertani megközelítése lényegében megegyezik. Új terv készítésével más irányok kérhetők, vagy a megszorításokban jelezhető, milyen módszertani családot szeretnél.</div>';
+  h += '<h3>A három opció röviden</h3><div class="tablewrap"><table><thead><tr><th>Opció</th><th>Irány</th><th>Módszertani megközelítés</th><th>Röviden</th></tr></thead><tbody>' + b.opciok.map(function(o){
+    return '<tr><td><b><a href="#kt-o-' + o.kod + '">' + o.kod + '</a></b></td><td>' + esc(o.nev) + '</td><td>' + esc(o.modszertani_megkozelites) + '</td><td>' + esc(o.egy_mondatban) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  [0, 1, 2].forEach(function(i){ h += ktOptHtml(i); });
+  h += ktCompareHtml();
+  h += '<h3>Korlátok</h3><p class="small">' + esc(b.korlatok) + '</p>';
+  h += '<h3>Forráslista</h3>' + anSourceList(src);
+  h += '<div class="row noprint" style="margin-top:12px"><button class="btn sec sm" type="button" data-ktact="print">Nyomtatás vagy PDF</button></div></article>';
+  el.innerHTML = h;
+}
+
+$('t-kt').addEventListener('click', function(ev){
+  var g = ev.target.closest('[data-goto]');
+  if (g) { ev.preventDefault(); var tb = document.querySelector('[data-tab="' + g.getAttribute('data-goto') + '"]'); if (tb) tb.click(); return; }
+  var o = ev.target.closest('[data-ktopen]');
+  if (o) { if (!KT.busy) ktOpen(o.getAttribute('data-ktopen')); return; }
+  var b = ev.target.closest('[data-ktact]');
+  if (!b) return;
+  var act = b.getAttribute('data-ktact'), i = Number(b.getAttribute('data-i'));
+  if (act === 'create') ktCreate();
+  else if (act === 'preview') ktPreview('pl_base');
+  else if (act === 'print') window.print();
+  else if (act === 'pvopt') ktPreview('pl_option', i);
+  else if (act === 'pvcmp') ktPreview('pl_compare');
+  else if (act === 'retry') { ktPart(i, false).then(function(){ if (ktAllOptions() && !KT.data.parts.osszehasonlitas && !KT.run.osszehasonlitas) return ktCompare(false); }); }
+  else if (act === 'refresh') { if (window.confirm('Biztosan újragenerálod a(z) ' + KT_CODES[i] + ' opciót? Új API-hívás indul, az eredmény felülírja a mostanit, és az összehasonlítás is törlődik.')) ktPart(i, true); }
+  else if (act === 'cmp') ktCompare(false);
+  else if (act === 'refreshcmp') { if (window.confirm('Biztosan újragenerálod az összehasonlítást? Új API-hívás indul.')) ktCompare(true); }
+});
+$('t-kt').addEventListener('keydown', function(ev){
+  if (ev.key !== 'Enter' && ev.key !== ' ') return;
+  var o = ev.target.closest && ev.target.closest('[data-ktopen]');
+  if (o) { ev.preventDefault(); if (!KT.busy) ktOpen(o.getAttribute('data-ktopen')); }
+});
+$('t-kt').addEventListener('change', function(ev){
+  var t = ev.target;
+  if (t.name === 'kt-src') { KT.src = t.value; ktRenderSetup(); ktBtns(); return; }
+  if (t.id === 'kt-an') { KT.anId = t.value; ktRenderSetup(); ktBtns(); }
+});
+$('kt-cons').addEventListener('input', function(){ KT.cons = $('kt-cons').value; });
+$('kt-flt').addEventListener('change', function(ev){ fltChange('kt', ev); });
+$('kt-flt').addEventListener('input', function(ev){ if (ev.target.type === 'number') fltChange('kt', ev); });
+
+/* END AN-JS */
 /* ---------- Admin ---------- */
 function loadAdmin(){
   call('admin').then(function(a){

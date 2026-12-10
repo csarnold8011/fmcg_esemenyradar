@@ -1,0 +1,54 @@
+    <!-- ============ ELEMZÉS ÉS OLVASÁSI JAVASLAT (2.0) ============ -->
+    <section id="t-an" class="hidden">
+      <h1>Elemzés és olvasási javaslat</h1>
+      <p class="muted" style="margin-top:0">A már összegyűjtött és AI-val értékelt hírekből és tudományos cikkekből egyetlen elemzés készül: helyzetkép, megállapítások és trendek témakörönként, szakirodalmi kép (konszenzus, viták, kutatási rés), a doktori téma szempontjából összekapcsolt jelentés, és <b>olvasási javaslat</b> kategóriákban. Minden állítás a forráslista sorszámaira hivatkozik, a hivatkozásokat a rendszer ellenőrzi. A gyűjtést és az értékelést a <b>Hírek és szakmai források</b> fülön végezheted el, ide már a kész anyag kerül.</p>
+      <div class="small" id="an-active" style="margin-bottom:10px"></div>
+      <div class="err" id="an-err" role="alert"></div>
+      <div class="small" id="an-msg" role="status" style="color:var(--accent);min-height:1em"></div>
+      <div id="an-empty" class="notice hidden"></div>
+      <div id="an-main" class="hidden">
+        <div class="card noprint" id="an-setup">
+          <h2 style="margin-top:0">Mit elemezzen?</h2>
+          <div id="an-flt"></div>
+          <div class="row" style="margin-top:12px;align-items:flex-end">
+            <div><label class="f" for="an-model">Modell</label><select id="an-model"></select><div class="mhelp" id="an-model-h"></div></div>
+            <button class="btn sec" type="button" data-anact="preview" id="an-preview">Mit kap a modell?</button>
+            <button class="btn" type="button" data-anact="run" id="an-run">Elemzés készítése</button>
+            <span class="small muted" id="an-run-o"></span>
+          </div>
+          <div class="mhelp">Egy modellhívás, becsült költség 0,1-0,3 USD a saját kulcsodon (Sonnetnél). A modell csak a fent számolt forráslistából dolgozik, nem keres a weben.</div>
+        </div>
+        <div id="an-out" style="margin-top:14px"></div>
+        <details class="card noprint" style="margin-top:14px" id="an-hist-d"><summary><b>Korábbi elemzések</b></summary><div id="an-hist"></div></details>
+      </div>
+    </section>
+
+    <!-- ============ KUTATÁSI TERV (2.0) ============ -->
+    <section id="t-kt" class="hidden">
+      <h1>Kutatási terv</h1>
+      <p class="muted" style="margin-top:0">Egy kész elemzésből (vagy közvetlenül a gyűjtött anyagból) és a megszorításaidból három, egymástól eltérő irányú és módszertanú kutatási opció (A, B, C) készül: cél, kérdések, hipotézisek, módszertan, induló források, várható hozzájárulás, kockázatok, majd összehasonlító táblázat ajánlással. <b>Induló forrásként csak a gyűjtött forráslista tételei szerepelnek</b>, linkkel; minden más csak keresési irány és kulcskifejezés.</p>
+      <div class="small" id="kt-active" style="margin-bottom:10px"></div>
+      <div class="err" id="kt-err" role="alert"></div>
+      <div class="small" id="kt-msg" role="status" style="color:var(--accent);min-height:1em"></div>
+      <div id="kt-empty" class="notice hidden"></div>
+      <div id="kt-main" class="hidden">
+        <div class="card noprint" id="kt-setup">
+          <h2 style="margin-top:0">Kiinduló anyag és megszorítások</h2>
+          <div class="row" id="kt-srcsel" style="gap:18px;margin-bottom:8px" role="radiogroup" aria-label="A terv alapja"></div>
+          <div id="kt-an-box"></div>
+          <div id="kt-flt" class="hidden"></div>
+          <label class="f" for="kt-cons">Megszorítások (idő, adat, szerep)</label>
+          <textarea id="kt-cons" rows="4" maxlength="1500" placeholder="Például: három év áll rendelkezésre, munka mellett. Saját vállalati adathoz csak korlátozottan férek hozzá, nyilvános statisztikák és interjúk lehetségesek. Kereskedelmi vezetőként a beszállítói oldalra nincs rálátásom."></textarea>
+          <div class="mhelp">Szabad szöveg, legfeljebb 1500 karakter. Az opciókat a modell ezekhez méri: minél konkrétabb, annál megvalósíthatóbb a terv. Üresen hagyva 2-3 év kutatási időt és nyilvános, valamint interjúval elérhető adatot feltételez.</div>
+          <div class="row" style="margin-top:12px;align-items:flex-end">
+            <div><label class="f" for="kt-model">Modell</label><select id="kt-model"></select><div class="mhelp" id="kt-model-h"></div></div>
+            <button class="btn sec" type="button" data-ktact="preview" id="kt-preview">Mit kap a modell?</button>
+            <button class="btn" type="button" data-ktact="create" id="kt-create">Kutatási terv készítése</button>
+            <span class="small muted" id="kt-run-o"></span>
+          </div>
+          <div class="mhelp">Három lépés: a közös rész és az opciók váza, majd az opciók párhuzamos kidolgozása, végül az összehasonlítás. Becsült költség 0,3-0,6 USD a saját kulcsodon (Sonnetnél). Az egyes lépések külön is újraindíthatók.</div>
+        </div>
+        <div id="kt-out" style="margin-top:14px"></div>
+        <details class="card noprint" style="margin-top:14px" id="kt-hist-d"><summary><b>Korábbi kutatási tervek</b></summary><div id="kt-hist"></div></details>
+      </div>
+    </section>
