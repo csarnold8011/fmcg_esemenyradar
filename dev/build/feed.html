@@ -37,7 +37,12 @@
               <button class="btn sec" type="button" data-fdact="rankall" id="fd-rankall">AI-válogatás a kijelölt témakörökre</button>
               <span class="small muted" id="fd-ai-o"></span>
             </div>
-            <div class="mhelp">Az AI csak a címet, a kiadót és a dátumot látja, nem keres a weben, ezért olcsó (néhány cent témakörönként). A saját kulcsodat használja.</div>
+            <div class="row" style="margin:6px 0 10px;align-items:flex-end">
+              <div><label class="f" for="fd-dmodel">Mélyolvasás modellje</label><select id="fd-dmodel"></select><div class="mhelp" id="fd-dmodel-h"></div></div>
+              <span class="small muted" id="fd-deep-o"></span>
+            </div>
+            <div class="mhelp">A mélyolvasás találatonként megkeresi és elolvassa az eredeti cikket, magyar összefoglalót és pontosabb relevanciát ad. Webkeresést használ, ezért drágább (becsléssel néhány cent találatonként, éles költség a futás után látszik). Egy témakörben a 4-5 relevanciájú, még nem olvasott találatokat olvassa, legfeljebb 10-et.</div>
+            <div class="mhelp">Az AI-válogatás csak a címet, a kiadót és a dátumot látja, nem keres a weben, ezért olcsó (néhány cent témakörönként). A saját kulcsodat használja.</div>
             <div id="fd-res"></div>
           </div>
           <details class="card" style="margin-top:14px"><summary><b>Korábbi gyűjtések jelentése</b></summary><div id="fd-runs"></div></details>

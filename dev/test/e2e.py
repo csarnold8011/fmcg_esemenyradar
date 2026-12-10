@@ -93,7 +93,14 @@ with sync_playwright() as p:
     pg.click('#fd-topics .nw-topic >> nth=0 >> [data-fdact=rankone]')
     pg.wait_for_function("document.querySelector('#fd-ai-o').textContent.indexOf('értékelve') >= 0", timeout=20000)
     assert 'AI-relevancia 5/5' in pg.inner_text('#fd-res') and 'Fontos a témához' in pg.inner_text('#fd-res')
-    pg.click('.fd-item >> nth=0 >> [data-fdact=discard]'); pg.wait_for_timeout(400)
+    assert 'Magyar cím a találathoz' in pg.inner_text('#fd-res'), 'magyar címfordítás az eredeti alatt'
+    # mélyolvasás: előnézet, majd egy találat elolvasása
+    pg.click('.fd-item >> nth=0 >> [data-fdact=deeppv]'); pg.wait_for_selector('#tp-pv textarea')
+    assert 'Lépések: 1. keresd meg az eredeti cikket' in pg.input_value('#tp-pv textarea >> nth=1'); pg.click('#tp-pv-close')
+    pg.click('.fd-item >> nth=0 >> [data-fdact=deep]')
+    pg.wait_for_function("document.querySelector('#fd-deep-o').textContent.indexOf('elolvasva') >= 0", timeout=20000)
+    assert 'Magyar összefoglaló a cikkről.' in pg.inner_text('#fd-res') and pg.locator('a:has-text("Eredeti cikk")').count() == 1
+    pg.click('.fd-item >> nth=1 >> [data-fdact=discard]'); pg.wait_for_timeout(400)
     assert '1 elvetett' in pg.inner_text('#fd-count')
     with pg.expect_download() as dl0: pg.click('[data-fdact=csv]')
     assert dl0.value.suggested_filename == 'hirfolyam.csv'
@@ -138,5 +145,5 @@ with sync_playwright() as p:
     pg.screenshot(path='s5_admin.png', full_page=True)
     b.close()
 print('stats', st, 'leak', LEAK, 'errors', errs)
-assert st['serverCalls'] == 0 and st['browserClaude'] == 5 and set(st['keysSeen']) == {'sk-ant-STUDENT-123'} and not LEAK and not errs
+assert st['serverCalls'] == 0 and st['browserClaude'] == 6 and set(st['keysSeen']) == {'sk-ant-STUDENT-123'} and not LEAK and not errs
 print('E2E OK')

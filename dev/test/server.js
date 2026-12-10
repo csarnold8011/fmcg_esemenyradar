@@ -21,10 +21,15 @@ function claudeBody(p) {
     return { content: [{ type: 'web_search_tool_result', tool_use_id: 'x', content: urls }, { type: 'text', text: JSON.stringify(obj) }], stop_reason: 'end_turn',
       usage: { input_tokens: 3000, output_tokens: 1500, server_tool_use: { web_search_requests: 4 } } };
   }
+  else if (/Kutatási hírszerkesztő vagy/.test(sys)) {
+    return { content: [{ type: 'web_search_tool_result', tool_use_id: 'x', content: [{ type: 'web_search_result', url: 'https://eredeti.example/cikk', title: 't' }] },
+      { type: 'text', text: JSON.stringify({ megtalalt: true, url: 'https://eredeti.example/cikk', cim_hu: 'Fordított cím', osszefoglalo: 'Magyar összefoglaló a cikkről.', miert_fontos: 'Mély indok', relevancia: 5, relevancia_indok: 'Közvetlen', datum: '', megjegyzes: '' }) }],
+      stop_reason: 'end_turn', usage: { input_tokens: 5000, output_tokens: 600 } };
+  }
   else if (/Kutatási hírszűrő vagy/.test(sys)) {
     const u = String((p.messages[0] || {}).content || '');
     const ids = [...u.matchAll(/^(F\d+_\d+) \|/gm)].map(m => m[1]);
-    obj = { ertekelesek: ids.map((id, i) => ({ id, relevancia: i === 0 ? 5 : 3, indok: 'Cím alapján releváns', miert_fontos: i === 0 ? 'Fontos a témához' : '' })), megjegyzes: '' };
+    obj = { ertekelesek: ids.map((id, i) => ({ id, cim_hu: i === 0 ? 'Magyar cím a találathoz' : '', relevancia: i === 0 ? 5 : 3, indok: 'Cím alapján releváns', miert_fontos: i === 0 ? 'Fontos a témához' : '' })), megjegyzes: '' };
   }
   else obj = 'rendben';
   return { content: [{ type: 'text', text: typeof obj === 'string' ? obj : JSON.stringify(obj) }], stop_reason: 'end_turn', usage: { input_tokens: 1200, output_tokens: 800 } };

@@ -18,7 +18,7 @@
 - `node test/tpl.js` (SRC=a .gs-ek mappája): szimulált Apps Script, 1.4.1 és 1.5 módban is.
 - `node test/server.js` (friss indítással) + `python3 test/e2e.py`: böngészős végponttól végpontig, hamis Anthropic-végponttal; ellenőrzi, hogy a hallgatói kulcs nem jut a szerverhez.
 
-## Napi hírfolyam (Feed.gs, 2.0-dev-3)
+## Napi hírfolyam (Feed.gs, 2.0-dev-4)
 
 - `src/Feed.gs` (a Hirek.gs után töltődik): ingyenes, AI nélküli gyűjtő a Google News RSS-ből. Lapok: `feed`, `feedruns`, `feedsched`. Műveletek: feedMeta, feedList, feedSet, feedCollect (kézi), feedSchedSet, feedPreview, feedRank (AI-rangsorolás a hallgató kulcsával, csak címek, webkeresés nélkül; prompt: `feed_rank`).
 - Keresőkifejezések a témakörterv kereses_hu/kereses_en mezőiből; 3-nál kevesebb találatnál a kifejezést 3 leghosszabb szóra rövidíti és újrapróbálja. Időtáv: `when:Nd` (1, 2, 3, 7, 14, 30 nap). Szűrés: kizárások, időablak, ismétlődés (kiadó + normalizált cím).
@@ -26,3 +26,4 @@
 - Felület: `build/feed.html|css|js`, a patch_news.py illeszti be a Hírek fülön belül (Napi hírfolyam / AI mély keresés kapcsoló).
 - Tesztek: `node dev/test/feed.js`; e2e a server.js + e2e.py (RSS-mock a szerveren).
 - A `Proba.gs` már nem szükséges (törölhető a telepítésből, a repóban megmarad).
+- 2.0-dev-4: az AI-válogatás magyar címfordítást is ad (`ai_title_hu`); mélyolvasás (`feedDeep`, `feedDeepPreview`, prompt `feed_deep`, config `MODEL_FEED_DEEP`): találatonként megkeresi és elolvassa az eredeti cikket (web_search + web_fetch, a hallgató kulcsával), magyar összefoglaló és pontosabb relevancia; a modell által megadott URL-nek szerepelnie kell a keresési eredményekben.
