@@ -48,7 +48,7 @@ function anPvOpen(title, promise, extra){
 /* ----- közös szűrő: mit használjon az elemzés vagy a terv ----- */
 
 function fltState(k){
-  if (!FLT[k]) { var d = AN.meta.defaults; FLT[k] = { sel: null, minRel: d.minRel, days: d.days, feed: true, sci: true, deep: false, onlyRead: false, max: d.max, dives: true, stats: null, err: '', seq: 0 }; }
+  if (!FLT[k]) { var d = AN.meta.defaults; FLT[k] = { sel: null, minRel: d.minRel, days: d.days, feed: true, sci: true, deep: false, onlyRead: false, max: d.max, dives: true, runs: {}, stats: null, err: '', seq: 0 }; }
   var f = FLT[k];
   if (k === 'dv' && !f.init) { f.init = true; f.days = 30; f.deep = true; f.max = AN.meta.defaults.maxCap; }
   if (!f.sel) { f.sel = {}; anTopics().forEach(function(t){ f.sel[t.id] = !t.ki; }); }
@@ -57,7 +57,7 @@ function fltState(k){
 function fltArgs(k){
   var f = fltState(k);
   return { tpl_id: AN.meta.tpl.tpl_id, topic_ids: anTopics().filter(function(t){ return f.sel[t.id] && !t.ki; }).map(function(t){ return t.id; }),
-    min_rel: f.minRel, days: f.days, use_feed: f.feed, use_sci: f.sci, use_deep: f.deep, only_read: f.onlyRead, use_dives: f.dives, max_items: f.max };
+    min_rel: f.minRel, days: f.days, use_feed: f.feed, use_sci: f.sci, use_deep: f.deep, only_read: f.onlyRead, use_dives: f.dives, run_ids: Object.keys(f.runs).filter(function(id){ return f.runs[id]; }), max_items: f.max };
 }
 function fltRender(k){
   var f = fltState(k), m = AN.meta, cap = m.defaults.maxCap;
@@ -71,6 +71,7 @@ function fltRender(k){
     '<div class="rb-lbl">Források</div><div class="row" style="gap:6px 18px">' + chk('feed', 'Napi hírfolyam (AI-val értékelt hírek)') + chk('sci', 'Tudományos források (AI-val értékelt cikkek)') + chk('deep', 'AI mély keresés találatai') +
     chk('onlyRead', 'A hírfolyamból csak az elolvasottak', 'Csak azok a hírek, amelyeknek a szövegét a rendszer beolvasta és összefoglalta') +
     (k === 'an' ? chk('dives', 'Mélyfúrások eredményeinek felhasználása', 'A Mélyfúrás fülön készült elemzések (változók, összevetés, nyitott kérdések) is bekerülnek') : '') + '</div>' +
+    fltRunsHtml(k) +
     '<div class="grid2" style="margin-top:8px">' +
     '<div><label class="f" for="' + k + '-minrel">Legalább ennyi AI-relevancia</label><select id="' + k + '-minrel" data-fk="minRel">' +
       [1, 2, 3, 4, 5].map(function(n){ return '<option value="' + n + '"' + (f.minRel === n ? ' selected' : '') + '>' + n + (n === 3 ? ' (ajánlott)' : (n === 1 ? ' (minden értékelt)' : (n === 5 ? ' (csak a legjobbak)' : ''))) + '</option>'; }).join('') + '</select>' +
@@ -83,6 +84,20 @@ function fltRender(k){
   fltStatsRender(k);
   fltStats(k);
 }
+var RUN_KIND = { hir: 'Napi hírfolyam', mely: 'AI mély keresés', tud: 'Tudományos keresés' };
+function fltRunsCount(k){ var f = fltState(k); return Object.keys(f.runs).filter(function(id){ return f.runs[id]; }).length; }
+function fltRunsHtml(k){
+  var f = fltState(k), runs = AN.meta.runs || [];
+  if (!runs.length) return '';
+  var n = fltRunsCount(k);
+  return '<details class="flt-runs" style="margin-top:10px"' + (n ? ' open' : '') + '><summary class="rb-lbl" style="display:inline-block;cursor:pointer;margin:0">Gyűjtési körök <span class="muted" id="' + k + '-runs-sum">' + fltRunsSum(k) + '</span></summary>' +
+    '<div class="mhelp">Alapból minden kör anyaga bekerül. Ha kijelölsz egy vagy több kört, csak azok tételei számítanak. Egy tétel annak a körnek számít, amelyik először megtalálta.</div>' +
+    '<div class="flt-items" style="max-height:220px">' + runs.map(function(r){
+      return '<label class="it" style="grid-template-columns:26px 1fr;cursor:pointer"><input type="checkbox" data-fk="run" data-rid="' + esc(r.run_id) + '"' + (f.runs[r.run_id] ? ' checked' : '') + '><span>' +
+        esc(huDate(r.started_at) + ' ' + String(r.started_at).slice(11, 16)) + ' · <b>' + esc(RUN_KIND[r.kind] || r.kind) + '</b> · ' + esc(r.what) + ' <span class="xs muted">· ' + r.added + ' új tétel</span></span></label>';
+    }).join('') + '</div><button type="button" class="btn sec sm" data-fk="runsclear" style="margin-top:6px">Kijelölés törlése (minden kör)</button></details>';
+}
+function fltRunsSum(k){ var n = fltRunsCount(k); return n ? '(' + n + ' kijelölve)' : '(mind)'; }
 function fltDisable(k, on){
   var el = $(k + '-flt'); if (!el) return;
   Array.prototype.forEach.call(el.querySelectorAll('input,select'), function(x){ x.disabled = on || !!x.getAttribute('data-ki'); });
@@ -128,6 +143,8 @@ function fltChange(k, ev){
   var t = ev.target, key = t.getAttribute && t.getAttribute('data-fk'), f = fltState(k);
   if (!key) return;
   if (key === 'topic') f.sel[t.getAttribute('data-tid')] = t.checked;
+  else if (key === 'run') { f.runs[t.getAttribute('data-rid')] = t.checked; var sm = $(k + '-runs-sum'); if (sm) sm.textContent = fltRunsSum(k); }
+  else if (key === 'runsclear') { f.runs = {}; Array.prototype.forEach.call($(k + '-flt').querySelectorAll('input[data-rid]'), function(x){ x.checked = false; }); var sm2 = $(k + '-runs-sum'); if (sm2) sm2.textContent = fltRunsSum(k); }
   else if (key === 'minRel') f.minRel = Number(t.value) || 3;
   else if (key === 'days') { var d = Math.round(Number(t.value)); if (!isFinite(d)) return; f.days = Math.max(1, Math.min(90, d)); }
   else if (key === 'max') { var x = Math.round(Number(t.value)); if (!isFinite(x)) return; f.max = Math.max(10, Math.min(AN.meta.defaults.maxCap, x)); }
@@ -192,7 +209,7 @@ function anReportHtml(){
   var h = '<article class="card brief an-doc">';
   h += '<div class="profile"><b>' + esc(AN.meta.tpl.name) + '</b> · ' + cnt.hir + ' hír' + (cnt.mely ? ', ' + cnt.mely + ' mély keresésből' : '') + ', ' + cnt.tud + ' tudományos cikk · AI-relevancia legalább ' + esc(p.min_rel) + '/5' +
     (p.use_feed || p.use_deep ? ' · hírek az elmúlt ' + esc(p.days) + ' napból' : '') + (p.only_read ? ' · csak elolvasott hírek' : '') +
-    '<br>' + esc(huDate(a.created_at) + ' ' + String(a.created_at).slice(11, 16)) + ' · ' + anMetaLine(a) + '</div>';
+    '<br>' + (p.run_ids && p.run_ids.length ? p.run_ids.length + ' kijelölt gyűjtési körből · ' : '') + esc(huDate(a.created_at) + ' ' + String(a.created_at).slice(11, 16)) + ' · ' + anMetaLine(a) + '</div>';
   h += '<h2>' + esc(r.cim) + '</h2><p class="lead">' + esc(r.helyzetkep) + '</p>';
   if (r._csonka) h += '<div class="kt-warn">A modell válasza hossza miatt megszakadt, ezért az elemzés hiányos lehet. Szűkítsd a forrásokat (kevesebb témakör, magasabb küszöb), és készítsd el újra.</div>';
   h += '<h3>Megállapítások és trendek témakörönként</h3>';
@@ -268,4 +285,5 @@ $('t-an').addEventListener('keydown', function(ev){
   if (o) { ev.preventDefault(); if (!AN.busy) anOpen(o.getAttribute('data-anopen')); }
 });
 $('an-flt').addEventListener('change', function(ev){ fltChange('an', ev); });
+$('an-flt').addEventListener('click', function(ev){ if (ev.target.getAttribute && ev.target.getAttribute('data-fk') === 'runsclear') fltChange('an', ev); });
 $('an-flt').addEventListener('input', function(ev){ if (ev.target.type === 'number') fltChange('an', ev); });

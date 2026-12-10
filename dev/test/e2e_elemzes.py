@@ -53,12 +53,20 @@ with sync_playwright() as p:
     pg.click('#nav button[data-tab=an]'); pg.wait_for_selector('#an-main:not(.hidden)')
     assert pg.locator('#an-flt input[data-fk=topic]').count() == 3
     pg.wait_for_function("document.querySelector('#an-stats').textContent.indexOf('forrás kerül be') >= 0", timeout=10000)
-    t = pg.inner_text('#an-stats'); assert '8 forrás kerül be' in t and 'nincs AI-val értékelve' in t, t
+    t = pg.inner_text('#an-stats'); assert '10 forrás kerül be' in t and 'nincs AI-val értékelve' in t, t
     assert pg.is_enabled('#an-run')
+    # gyűjtési kör szerinti szűrés
+    assert pg.locator('#an-flt input[data-rid]').count() == 1 and 'mind' in pg.text_content('#an-runs-sum')
+    pg.click('#an-flt .flt-runs summary'); pg.check('#an-flt input[data-rid=RUN1]')
+    pg.wait_for_function("document.querySelector('#an-stats').textContent.indexOf('2 forrás kerül be') >= 0", timeout=10000)
+    assert '1 kijelölve' in pg.text_content('#an-runs-sum') and pg.is_disabled('#an-run'), 'két forrás kevés az elemzéshez'
+    pg.click('[data-fk=runsclear]')
+    pg.wait_for_function("document.querySelector('#an-stats').textContent.indexOf('10 forrás kerül be') >= 0", timeout=10000)
+    assert pg.is_enabled('#an-run') and 'mind' in pg.text_content('#an-runs-sum')
     # szűrő: csak az első témakör, tudományos nélkül -> keves forras, a gomb letilt
     pg.uncheck('[data-fk=sci]'); pg.uncheck('#an-flt input[data-tid] >> nth=1'); pg.uncheck('#an-flt input[data-tid] >> nth=2')
     pg.fill('#an-minrel', '5') if False else pg.select_option('#an-minrel', '5')
-    pg.wait_for_function("document.querySelector('#an-stats').textContent.indexOf('1 forrás kerül be') >= 0", timeout=10000)
+    pg.wait_for_function("document.querySelector('#an-stats').textContent.indexOf('2 forrás kerül be') >= 0", timeout=10000)
     assert 'Legalább 3 kell' in pg.inner_text('#an-stats') and pg.is_disabled('#an-run')
     pg.select_option('#an-minrel', '3'); pg.check('[data-fk=sci]'); pg.check('#an-flt input[data-tid] >> nth=1')
     pg.wait_for_function("document.querySelector('#an-run').disabled === false", timeout=10000)

@@ -217,4 +217,5 @@ $('t-kt').addEventListener('change', function(ev){
 });
 $('kt-cons').addEventListener('input', function(){ KT.cons = $('kt-cons').value; });
 $('kt-flt').addEventListener('change', function(ev){ fltChange('kt', ev); });
+$('kt-flt').addEventListener('click', function(ev){ if (ev.target.getAttribute && ev.target.getAttribute('data-fk') === 'runsclear') fltChange('kt', ev); });
 $('kt-flt').addEventListener('input', function(ev){ if (ev.target.type === 'number') fltChange('kt', ev); });

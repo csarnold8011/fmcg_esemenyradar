@@ -157,7 +157,7 @@ function anOpts_(ss, a) {
   var hard = Math.min(AN_ITEMS_HARD_MAX, Number(cfgVal_(ss, 'AN_MAX_ITEMS', 60)) || 60);
   return {
     minRel: anInt_(a.min_rel, 1, 5, 3), days: anInt_(a.days, 1, 90, 14),
-    dives: anBool_(a.use_dives, true), feed: anBool_(a.use_feed, true), sci: anBool_(a.use_sci, true), deep: anBool_(a.use_deep, false), onlyRead: anBool_(a.only_read, false),
+    runs: anRunIds_(a.run_ids), dives: anBool_(a.use_dives, true), feed: anBool_(a.use_feed, true), sci: anBool_(a.use_sci, true), deep: anBool_(a.use_deep, false), onlyRead: anBool_(a.only_read, false),
     max: anInt_(a.max_items, 10, hard, Math.min(hard, 60)), maxCap: hard
   };
 }
@@ -182,6 +182,34 @@ function anTopicIds_(ctx, given) {
   return ids;
 }
 
+/** A kijelölt gyűjtési körök azonosítói (üres: minden kör). */
+function anRunIds_(v) {
+  var seen = {};
+  return (Array.isArray(v) ? v : []).map(String).filter(function (id) { if (!id || id.length > 60 || seen[id]) return false; seen[id] = true; return true; }).slice(0, 80);
+}
+
+/**
+ * A sablon gyűjtési körei (napi hírfolyam, AI mély keresés, tudományos keresés), legfrissebb elöl. Egy tétel annak a körnek számít, amelyik először
+ * megtalálta (az ismétlődést a gyűjtés kiszűri), ezért egy későbbi kör csak az újonnan hozott tételeket tartalmazza.
+ */
+function anRunsList_(ss, owner, tplId) {
+  var out = [], mine = function (r) { return String(r.owner) === owner && String(r.tpl_id) === String(tplId); };
+  readTable_(ss, 'feedruns').forEach(function (r) {
+    if (!mine(r)) return;
+    out.push({ run_id: String(r.run_id), kind: 'hir', started_at: String(r.started_at), what: (Number(r.topics) || 0) + ' témakör' + (String(r.trigger) === 'kezi' || !String(r.trigger) ? '' : ', ütemezett'), added: Number(r.added) || 0 });
+  });
+  readTable_(ss, 'newsruns').forEach(function (r) {
+    if (!mine(r)) return;
+    out.push({ run_id: String(r.run_id), kind: 'mely', started_at: String(r.started_at), what: String(r.topic_name || ''), added: Number(r.added) || 0 });
+  });
+  readTable_(ss, 'sciruns').forEach(function (r) {
+    if (!mine(r)) return;
+    out.push({ run_id: String(r.run_id), kind: 'tud', started_at: String(r.started_at), what: String(r.topic_name || ''), added: Number(r.added) || 0 });
+  });
+  out.sort(function (x, y) { return x.started_at < y.started_at ? 1 : (x.started_at > y.started_at ? -1 : 0); });
+  return out.filter(function (x) { return x.added > 0; }).slice(0, 60);
+}
+
 function anDate_(v) { var d = String(v || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : ''; }
 
 /**
@@ -193,7 +221,9 @@ function anCollect_(ss, owner, ctx, topicIds, o) {
   var topics = ctx.plan.temakorok.filter(function (t) { return topicIds.indexOf(t.id) >= 0; });
   var tIndex = {}, tName = {};
   topics.forEach(function (t, i) { tIndex[t.id] = i; tName[t.id] = t.nev; });
-  var mine = function (r) { return String(r.owner) === owner && String(r.tpl_id) === ctx.tpl_id && tIndex[String(r.topic_id)] !== undefined && String(r.status) !== 'elvetett'; };
+  var runSet = null;
+  if (o.runs && o.runs.length) { runSet = {}; o.runs.forEach(function (id) { runSet[id] = true; }); }
+  var mine = function (r) { return String(r.owner) === owner && String(r.tpl_id) === ctx.tpl_id && tIndex[String(r.topic_id)] !== undefined && String(r.status) !== 'elvetett' && (!runSet || runSet[String(r.run_id)]); };
   var stat = function () { return { total: 0, used: 0, unrated: 0, low: 0, old: 0, unread: 0 }; };
   var stats = { feed: stat(), sci: stat(), news: stat() };
   var cands = [];
@@ -351,8 +381,9 @@ function anMeta_(token, a) {
   ensureSchema_(ss);
   var o = newsTplOf_(ss, s, a);
   var out = { user: s.u, owner: o.who, readonly: o.who !== s.u, models: MODELS, defaultModel: cfgVal_(ss, 'MODEL_ANALYSIS', 'claude-sonnet-5-5'),
-    defaults: anOpts_(ss, {}), minSources: AN_MIN_SOURCES, readCats: AN_READ_CATS, tpl: null };
+    defaults: anOpts_(ss, {}), minSources: AN_MIN_SOURCES, readCats: AN_READ_CATS, tpl: null, runs: [] };
   if (o.row) {
+    out.runs = anRunsList_(ss, o.who, String(o.row.tpl_id));
     var plan = safeJson_(o.row.plan_json, null);
     out.tpl = { tpl_id: String(o.row.tpl_id), name: String(o.row.name || ''), has_plan: !!(plan && plan.temakorok && plan.temakorok.length),
       topics: ((plan && plan.temakorok) || []).map(function (t) { return { id: t.id, nev: t.nev, ki: !!t.ki }; }) };
@@ -472,7 +503,7 @@ function anRun_(token, a) {
   report._csonka = res.stop === 'max_tokens';
   report.melyfuras = dv ? dv.snapshots : [];
   var id = 'AN' + Date.now() + Math.floor(Math.random() * 100), at = nowStr_();
-  var params = { topic_ids: ids, min_rel: o.minRel, days: o.days, use_feed: o.feed, use_sci: o.sci, use_deep: o.deep, only_read: o.onlyRead, use_dives: o.dives, dive_count: dv ? dv.count : 0, max_items: o.max, cut: col.cut };
+  var params = { topic_ids: ids, min_rel: o.minRel, days: o.days, use_feed: o.feed, use_sci: o.sci, use_deep: o.deep, only_read: o.onlyRead, run_ids: o.runs, use_dives: o.dives, dive_count: dv ? dv.count : 0, max_items: o.max, cut: col.cut };
   var stats = anStatsOut_(col); delete stats.items;
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);

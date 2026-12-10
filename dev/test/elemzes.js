@@ -338,6 +338,25 @@ run('plBase', H1, { tpl_id: tpl.tpl_id, an_id: anD.an.an_id, constraints: '' });
 assert.match(claudeLog[claudeLog.length - 1].u, /Mélyfúrás M1: Mélyfúrás teszt/); assert.match(claudeLog[claudeLog.length - 1].u, /Kutatási változók: Promóció \(magyarazo, mérés: heti adat\)/);
 assert.match(claudeLog[claudeLog.length - 1].u, /Nyitott kérdések: Mi van, ha\?/);
 
+// --- gyűjtési körök szerinti szűrés
+const runsAt = D(0) + ' 09:00:00';
+env.appendRow_(ss, 'feedruns', { run_id: 'RUNX', tpl_id: tpl.tpl_id, owner: 'hal1', started_at: runsAt, trigger: 'kezi', days: 7, topics: 2, added: 2 });
+env.appendRow_(ss, 'feedruns', { run_id: 'RUNNULL', tpl_id: tpl.tpl_id, owner: 'hal1', started_at: runsAt, trigger: 'kezi', days: 7, topics: 1, added: 0 });
+env.appendRow_(ss, 'feedruns', { run_id: 'RUNH2', tpl_id: tpl.tpl_id, owner: 'hal2', started_at: runsAt, trigger: 'kezi', days: 7, topics: 1, added: 5 });
+env.appendRow_(ss, 'sciruns', { run_id: 'RUNS', tpl_id: tpl.tpl_id, owner: 'hal1', started_at: D(1) + ' 10:00:00', topic_id: T[0].id, topic_name: T[0].nev, added: 4 });
+feed(T[0], { run_id: 'RUNX', ai_rel: 5 }); feed(T[1], { run_id: 'RUNX', ai_rel: 4 });
+sci(T[0], { run_id: 'RUNS', ai_rel: 4 }); sci(T[0], { run_id: 'RUNS', ai_rel: 5 });
+const mR = ok(P('anMeta', H1, {}));
+assert.deepEqual(mR.runs.map(r => r.run_id), ['RUNX', 'RUNS'], 'a körök legfrissebb elöl; a 0 új tételes és a másik hallgató köre nem szerepel');
+assert.equal(mR.runs[0].kind, 'hir'); assert.equal(mR.runs[1].kind, 'tud');
+const allUsed = ok(P('anStats', H1, { tpl_id: tpl.tpl_id })).used;
+const onlyX = ok(P('anStats', H1, { tpl_id: tpl.tpl_id, run_ids: ['RUNX'] }));
+assert.equal(onlyX.used, 2, 'csak a kijelölt kör tételei'); assert.ok(allUsed > onlyX.used);
+assert.equal(ok(P('anStats', H1, { tpl_id: tpl.tpl_id, run_ids: ['NINCS'] })).used, 0, 'ismeretlen kör: nincs tétel');
+assert.equal(ok(P('anStats', H1, { tpl_id: tpl.tpl_id, run_ids: ['RUNX', 'RUNX', 7] })).used, 2);
+const anR = run('anRun', H1, { tpl_id: tpl.tpl_id, run_ids: ['RUNX', 'RUNS'] , min_rel: 1 });
+assert.equal(anR.sources.length, 4); assert.deepEqual(anR.an.params.run_ids, ['RUNX', 'RUNS']);
+
 // --- promptok az admin számára
 const pr = ok(P('prompts', A, {})) ; const keys = pr.prompts.map(p => p.key);
 ['an_report', 'dv_run', 'pl_base', 'pl_option', 'pl_compare'].forEach(k => assert.ok(keys.indexOf(k) >= 0, k));

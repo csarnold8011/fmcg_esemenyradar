@@ -145,6 +145,10 @@ sci(T[1], { ai_rel: 3, doi: '', oa_url: 'https://oa.example/q' });
 sci(T[0], { ai_rel: 3, abstract: '' }, { absztrakt_nelkul: true, osszefoglalo: '', miert_fontos: '' });
 env.appendRow_(ss, 'news', { news_id: 'N1', tpl_id: tpl.tpl_id, owner: 'hal1', topic_id: T[1].id, topic_name: T[1].nev, url: 'https://deep.example/n1', source_name: 'Mély kiadó', title: 'Mély hír', published: D(3),
   date_uncertain: 'FALSE', summary: 'Mély összefoglaló', why: 'mély miért', relevance: 4, status: 'aktiv' });
+// egy külön gyűjtési kör (RUN1) két értékelt hírrel
+env.appendRow_(ss, 'feedruns', { run_id: 'RUN1', tpl_id: tpl.tpl_id, owner: 'hal1', started_at: D(0) + ' 08:30:00', trigger: 'kezi', days: 7, topics: 1, added: 2 });
+feed(T[0], { run_id: 'RUN1', ai_rel: 5 }); feed(T[0], { run_id: 'RUN1', ai_rel: 4 });
+
 let browserClaude = 0, keysSeen = [], lastDelay = 0;
 http.createServer((req, res) => {
   let body = ''; req.on('data', c => body += c); req.on('end', () => {

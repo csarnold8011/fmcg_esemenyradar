@@ -126,4 +126,5 @@ $('t-dv').addEventListener('change', function(ev){
 });
 $('dv-focus').addEventListener('input', function(){ DV.focus = $('dv-focus').value; });
 $('dv-flt').addEventListener('change', function(ev){ fltChange('dv', ev); });
+$('dv-flt').addEventListener('click', function(ev){ if (ev.target.getAttribute && ev.target.getAttribute('data-fk') === 'runsclear') fltChange('dv', ev); });
 $('dv-flt').addEventListener('input', function(ev){ if (ev.target.type === 'number') fltChange('dv', ev); });
