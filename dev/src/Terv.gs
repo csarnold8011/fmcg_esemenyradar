@@ -16,7 +16,7 @@
 
 if (typeof PROMPTS.an_report === 'undefined') throw new Error('A Terv fájlnak az Elemzes fájl után kell következnie (a szerkesztőben húzd lejjebb).');
 
-APP_VERSION = '2.0-dev-8';
+APP_VERSION = '2.0-dev-10';
 
 SCHEMA.plans = ['pl_id', 'tpl_id', 'owner', 'created_at', 'an_id', 'constraints', 'params_json', 'item_count', 'model', 'prompt_ver', 'ok', 'cost_usd', 'ms',
   'content_json', 'content_json2', 'content_json3'];
@@ -261,6 +261,11 @@ function plReportText_(rep) {
   if ((sk.vitak || []).length) out.push('Viták a szakirodalomban: ' + sk.vitak.map(function (x) { return x.vita + refs(x.forrasok); }).join(' | '));
   if ((sk.kutatasi_res || []).length) out.push('Kutatási rés az elemzés szerint: ' + sk.kutatasi_res.map(function (x) { return x.res + ' (' + x.indoklas + ')' + refs(x.forrasok); }).join(' | '));
   if ((rep.doktori_temanak || []).length) out.push('A doktori témának: ' + rep.doktori_temanak.map(function (x) { return x.szempont + ': ' + x.jelentes + refs((x.hir_forrasok || []).concat(x.tud_forrasok || [])); }).join(' | '));
+  (rep.melyfuras || []).forEach(function (d, i) {
+    out.push('Mélyfúrás M' + (i + 1) + ': ' + d.cim + '. ' + d.osszegzes);
+    if ((d.valtozok || []).length) out.push('  Kutatási változók: ' + d.valtozok.map(function (v) { return v.valtozo + ' (' + v.szerep + ', mérés: ' + v.meres + ')'; }).join('; '));
+    if ((d.nyitott_kerdesek || []).length) out.push('  Nyitott kérdések: ' + d.nyitott_kerdesek.join(' | '));
+  });
   if (rep.korlatok) out.push('Az elemzés korlátai: ' + rep.korlatok);
   return out.join('\n');
 }

@@ -48,15 +48,16 @@ function anPvOpen(title, promise, extra){
 /* ----- közös szűrő: mit használjon az elemzés vagy a terv ----- */
 
 function fltState(k){
-  if (!FLT[k]) { var d = AN.meta.defaults; FLT[k] = { sel: null, minRel: d.minRel, days: d.days, feed: true, sci: true, deep: false, onlyRead: false, max: d.max, stats: null, err: '', seq: 0 }; }
+  if (!FLT[k]) { var d = AN.meta.defaults; FLT[k] = { sel: null, minRel: d.minRel, days: d.days, feed: true, sci: true, deep: false, onlyRead: false, max: d.max, dives: true, stats: null, err: '', seq: 0 }; }
   var f = FLT[k];
+  if (k === 'dv' && !f.init) { f.init = true; f.days = 30; f.deep = true; f.max = AN.meta.defaults.maxCap; }
   if (!f.sel) { f.sel = {}; anTopics().forEach(function(t){ f.sel[t.id] = !t.ki; }); }
   return f;
 }
 function fltArgs(k){
   var f = fltState(k);
   return { tpl_id: AN.meta.tpl.tpl_id, topic_ids: anTopics().filter(function(t){ return f.sel[t.id] && !t.ki; }).map(function(t){ return t.id; }),
-    min_rel: f.minRel, days: f.days, use_feed: f.feed, use_sci: f.sci, use_deep: f.deep, only_read: f.onlyRead, max_items: f.max };
+    min_rel: f.minRel, days: f.days, use_feed: f.feed, use_sci: f.sci, use_deep: f.deep, only_read: f.onlyRead, use_dives: f.dives, max_items: f.max };
 }
 function fltRender(k){
   var f = fltState(k), m = AN.meta, cap = m.defaults.maxCap;
@@ -68,7 +69,8 @@ function fltRender(k){
       return '<label class="small" style="display:flex;gap:6px;align-items:center' + (t.ki ? ';opacity:.55' : '') + '"><input type="checkbox" data-fk="topic" data-tid="' + esc(t.id) + '"' + (f.sel[t.id] && !t.ki ? ' checked' : '') + (t.ki ? ' disabled data-ki="1"' : '') + '> ' + esc(t.nev) + (t.ki ? ' (kikapcsolva)' : '') + '</label>';
     }).join('') + '</div>' +
     '<div class="rb-lbl">Források</div><div class="row" style="gap:6px 18px">' + chk('feed', 'Napi hírfolyam (AI-val értékelt hírek)') + chk('sci', 'Tudományos források (AI-val értékelt cikkek)') + chk('deep', 'AI mély keresés találatai') +
-    chk('onlyRead', 'A hírfolyamból csak az elolvasottak', 'Csak azok a hírek, amelyeknek a szövegét a rendszer beolvasta és összefoglalta') + '</div>' +
+    chk('onlyRead', 'A hírfolyamból csak az elolvasottak', 'Csak azok a hírek, amelyeknek a szövegét a rendszer beolvasta és összefoglalta') +
+    (k === 'an' ? chk('dives', 'Mélyfúrások eredményeinek felhasználása', 'A Mélyfúrás fülön készült elemzések (változók, összevetés, nyitott kérdések) is bekerülnek') : '') + '</div>' +
     '<div class="grid2" style="margin-top:8px">' +
     '<div><label class="f" for="' + k + '-minrel">Legalább ennyi AI-relevancia</label><select id="' + k + '-minrel" data-fk="minRel">' +
       [1, 2, 3, 4, 5].map(function(n){ return '<option value="' + n + '"' + (f.minRel === n ? ' selected' : '') + '>' + n + (n === 3 ? ' (ajánlott)' : (n === 1 ? ' (minden értékelt)' : (n === 5 ? ' (csak a legjobbak)' : ''))) + '</option>'; }).join('') + '</select>' +
@@ -115,7 +117,8 @@ function fltStatsRender(k){
     (low ? ' <b>Legalább ' + min + ' kell.</b>' : '') +
     (skipped.length ? '<ul class="small">' + skipped.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
     (wait ? '<div class="small">Az AI-val még nem értékelt tételeket a <a href="#" data-goto="news">Hírek és szakmai források</a> oldalon értékelheted (AI-válogatás, Elolvasás), utána újra bekerülhetnek.</div>' : '') +
-    (s.items.length ? '<details style="margin-top:6px"><summary class="small">A bekerülő források listája</summary><div class="flt-items">' + s.items.map(function(x){
+    (k === 'an' ? '<div class="small" style="margin-top:6px">' + (f.dives ? (s.dives ? s.dives + ' mélyfúrás eredménye is bekerül az elemzésbe.' : 'Még nincs mélyfúrás (a Mélyfúrás fülön készíthető), ezért ez most nem számít.') : 'A mélyfúrások nem kerülnek be.') + '</div>' : '') +
+    (s.items.length && k !== 'dv' ? '<details style="margin-top:6px"><summary class="small">A bekerülő források listája</summary><div class="flt-items">' + s.items.map(function(x){
       return '<div class="it"><span class="muted">[' + x.n + ']</span><span class="tag ' + AN_KIND[x.kind][1] + '">' + esc(AN_KIND[x.kind][0]) + '</span><span>' + esc(x.title) +
         ' <span class="xs muted">· ' + esc(x.topic) + ' · ' + x.rel + '/5' + (x.date ? ' · ' + esc(x.date) : '') + ' · ' + esc(x.basis) + '</span></span></div>';
     }).join('') + '</div></details>' : '');
@@ -210,6 +213,14 @@ function anReportHtml(){
   h += '<h3>Mit jelent a doktori témának?</h3>' + ((r.doktori_temanak || []).length ? '<ul>' + r.doktori_temanak.map(function(x){
     return '<li><b>' + esc(x.szempont) + '.</b> ' + esc(x.jelentes) + ((x.hir_forrasok || []).length || (x.tud_forrasok || []).length ? '<br><span class="xs muted">Fejlemények: </span>' + (refs(x.hir_forrasok) || '<span class="xs muted">nincs</span>') +
       ' <span class="xs muted">Kutatás: </span>' + (refs(x.tud_forrasok) || '<span class="xs muted">nincs</span>') : '') + '</li>'; }).join('') + '</ul>' : '<p class="small muted">Nincs külön kapcsolódási szempont.</p>');
+  if ((r.melyfuras || []).length) {
+    h += '<h3>Mélyfúrások eredménye</h3>' + r.melyfuras.map(function(m){
+      return '<div class="an-th"><h4>' + esc(m.cim) + ' <span class="xs muted">' + esc(huDate(m.created_at)) + '</span></h4><p class="small">' + esc(m.osszegzes) + '</p>' +
+        '<p class="xs muted">Érintett tételek: ' + m.tetelek.map(function(t){ return t.n ? '<a class="ref" href="' + esc(safeUrl(t.url)) + '" target="_blank" rel="noopener noreferrer">[' + t.n + ']</a>' : esc(t.title) + ' (nincs a forráslistán)'; }).join(' ') + '</p>' +
+        (m.valtozok.length ? '<p class="small"><b>Kutatási változók:</b> ' + m.valtozok.map(function(v){ return esc(v.valtozo) + ' (' + esc(DV_ROLE[v.szerep] || v.szerep) + ')'; }).join('; ') + '</p>' : '') +
+        (m.nyitott_kerdesek.length ? '<p class="small"><b>Nyitott kérdések:</b> ' + m.nyitott_kerdesek.map(esc).join(' | ') + '</p>' : '') + '</div>';
+    }).join('');
+  }
   h += '<h3>Olvasási javaslat</h3>';
   AN.meta.readCats.forEach(function(c){
     var items = (r.olvasasi_javaslat || {})[c.id] || [], cat = AN_CATS[c.id];

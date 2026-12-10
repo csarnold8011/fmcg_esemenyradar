@@ -39,3 +39,5 @@
 /* Régi fülek: csak adminnak, halványan */
 #nav button.legacy{opacity:.5}
 #nav button.legacy:hover,#nav button.legacy.on{opacity:1}
+.dv-list .it{grid-template-columns:26px auto 1fr}
+.dv-list .it input{margin-top:3px}

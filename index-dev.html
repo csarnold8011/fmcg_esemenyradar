@@ -321,6 +321,8 @@ label.chip input{display:none}
 /* Régi fülek: csak adminnak, halványan */
 #nav button.legacy{opacity:.5}
 #nav button.legacy:hover,#nav button.legacy.on{opacity:1}
+.dv-list .it{grid-template-columns:26px auto 1fr}
+.dv-list .it input{margin-top:3px}
 
 /* END AN-CSS */
 </style>
@@ -363,6 +365,7 @@ label.chip input{display:none}
     <nav id="nav">
       <button data-tab="tpl">Kiinduló sablon</button>
       <button data-tab="news">Hírek és szakmai források</button>
+      <button data-tab="dv">Mélyfúrás</button>
       <button data-tab="an">Elemzés</button>
       <button data-tab="kt">Kutatási terv</button>
       <button data-tab="radar" class="legacy hidden" id="nav-radar" title="Régi felület, a Hírek és szakmai források váltja ki">Eseményradar</button>
@@ -601,6 +604,37 @@ label.chip input{display:none}
         <details class="card noprint" style="margin-top:14px" id="kt-hist-d"><summary><b>Korábbi kutatási tervek</b></summary><div id="kt-hist"></div></details>
       </div>
     </section>
+
+    <!-- ============ MÉLYFÚRÁS (2.0) ============ -->
+    <section id="t-dv" class="hidden">
+      <h1>Mélyfúrás</h1>
+      <p class="muted" style="margin-top:0">Jelölj ki egy vagy több (legfeljebb 6) már összegyűjtött és AI-val értékelt hírt vagy tudományos cikket, és a modell mélyebben elemzi őket: tételenkénti kivonat és kulcsállítás, a tételek összevetése, <b>kutatási változók</b>, nyitott kérdések. Kapcsolóra webkereséssel további, kapcsolódó forrásokat is keres. Az eredmény <b>bekerül az Elemzésbe</b> is, onnan pedig a Kutatási tervbe.</p>
+      <div class="small" id="dv-active" style="margin-bottom:10px"></div>
+      <div class="err" id="dv-err" role="alert"></div>
+      <div id="dv-empty" class="notice hidden"></div>
+      <div id="dv-main" class="hidden">
+        <div class="card noprint" id="dv-setup">
+          <h2 style="margin-top:0">Mit fúrjon meg?</h2>
+          <div id="dv-flt"></div>
+          <div class="rb-lbl">Kijelölt tételek <span class="muted" id="dv-selcount"></span></div>
+          <div id="dv-sel" class="small" style="margin-bottom:6px"></div>
+          <div class="flt-items dv-list" id="dv-list" style="max-height:340px"></div>
+          <label class="f" for="dv-focus" style="margin-top:12px">Szűkítő kérdés vagy fókusz (nem kötelező)</label>
+          <textarea id="dv-focus" rows="2" maxlength="400" placeholder="pl. a külső változók szerepe a keresletelőrejelzésben; vagy: mit jelent ez a saját márkás árazásra"></textarea>
+          <label class="cbx" style="margin-top:10px"><input type="checkbox" id="dv-web"> Kapcsolódó források keresése a weben (drágább: webkeresés, legfeljebb 6 keresés)</label>
+          <div class="row" style="margin-top:12px;align-items:flex-end">
+            <div><label class="f" for="dv-model">Modell</label><select id="dv-model"></select><div class="mhelp" id="dv-model-h"></div></div>
+            <button class="btn sec" type="button" data-dvact="preview" id="dv-preview">Mit kap a modell?</button>
+            <button class="btn" type="button" data-dvact="run" id="dv-run">Mélyfúrás indítása</button>
+            <span class="small muted" id="dv-run-o"></span>
+          </div>
+          <div class="mhelp">Egy modellhívás a saját kulcsodon. Becsült költség webkeresés nélkül 0,1-0,3 USD, webkereséssel 0,3-0,8 USD (Sonnetnél). A hírek cikkszövegét a rendszer a futtatáskor ingyen letölti, ahol lehet.</div>
+        </div>
+        <div id="dv-out" style="margin-top:14px"></div>
+        <details class="card noprint" style="margin-top:14px" id="dv-hist-d"><summary><b>Korábbi mélyfúrások</b></summary><div id="dv-hist"></div></details>
+      </div>
+    </section>
+
 
 <!-- END AN-HTML -->
     <!-- ============ ESEMÉNYRADAR ============ -->
@@ -936,13 +970,14 @@ function tab(t){
   if (S.tab === 'prompts' && t !== 'prompts' && P.dirty && !window.confirm('A promptban el nem mentett módosítások vannak. Biztosan elhagyod az oldalt?')) return;
   if (S.tab === 'prompts' && t !== 'prompts') P.dirty = false;
   S.tab = t;
-  ['tpl','news','an','kt','radar','brief','research','admin','prompts','keys'].forEach(function(x){ show('t-' + x, x === t); });
+  ['tpl','news','dv','an','kt','radar','brief','research','admin','prompts','keys'].forEach(function(x){ show('t-' + x, x === t); });
   document.querySelectorAll('#nav button[data-tab]').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-tab') === t); });
   if (t === 'brief') { briefCount(); loadBriefs(); }
   if (t === 'research') rbEnter();
   if (t === 'keys') keysRender();
   if (t === 'tpl') tplEnter();
   if (t === 'news') nwEnter();
+  if (t === 'dv') dvEnter();
   if (t === 'an') anEnter();
   if (t === 'kt') ktEnter();
   if (t === 'admin') loadAdmin();
@@ -1791,6 +1826,7 @@ $('viewSel').addEventListener('change', function(){
     if (S.tab === 'research') { rbRender(); rbLoadList(); }
     if (S.tab === 'tpl') { TPL.cur = null; TPL.creating = false; tplDirty(false); tplEnter(); }
     if (S.tab === 'news') { NW.sel = null; FD.sel = null; SC.sel = null; SC.terms = {}; SC.log = null; nwEnter(); }
+    if (S.tab === 'dv') { DV.cur = null; DV.data = null; DV.list = []; DV.sel = {}; FLT = {}; dvEnter(); }
     if (S.tab === 'an') { AN.cur = null; AN.data = null; AN.list = []; FLT = {}; anEnter(); }
     if (S.tab === 'kt') { KT.cur = null; KT.data = null; KT.list = []; KT.run = {}; KT.err = {}; FLT = {}; ktEnter(); }
   });
@@ -3172,15 +3208,16 @@ function anPvOpen(title, promise, extra){
 /* ----- közös szűrő: mit használjon az elemzés vagy a terv ----- */
 
 function fltState(k){
-  if (!FLT[k]) { var d = AN.meta.defaults; FLT[k] = { sel: null, minRel: d.minRel, days: d.days, feed: true, sci: true, deep: false, onlyRead: false, max: d.max, stats: null, err: '', seq: 0 }; }
+  if (!FLT[k]) { var d = AN.meta.defaults; FLT[k] = { sel: null, minRel: d.minRel, days: d.days, feed: true, sci: true, deep: false, onlyRead: false, max: d.max, dives: true, stats: null, err: '', seq: 0 }; }
   var f = FLT[k];
+  if (k === 'dv' && !f.init) { f.init = true; f.days = 30; f.deep = true; f.max = AN.meta.defaults.maxCap; }
   if (!f.sel) { f.sel = {}; anTopics().forEach(function(t){ f.sel[t.id] = !t.ki; }); }
   return f;
 }
 function fltArgs(k){
   var f = fltState(k);
   return { tpl_id: AN.meta.tpl.tpl_id, topic_ids: anTopics().filter(function(t){ return f.sel[t.id] && !t.ki; }).map(function(t){ return t.id; }),
-    min_rel: f.minRel, days: f.days, use_feed: f.feed, use_sci: f.sci, use_deep: f.deep, only_read: f.onlyRead, max_items: f.max };
+    min_rel: f.minRel, days: f.days, use_feed: f.feed, use_sci: f.sci, use_deep: f.deep, only_read: f.onlyRead, use_dives: f.dives, max_items: f.max };
 }
 function fltRender(k){
   var f = fltState(k), m = AN.meta, cap = m.defaults.maxCap;
@@ -3192,7 +3229,8 @@ function fltRender(k){
       return '<label class="small" style="display:flex;gap:6px;align-items:center' + (t.ki ? ';opacity:.55' : '') + '"><input type="checkbox" data-fk="topic" data-tid="' + esc(t.id) + '"' + (f.sel[t.id] && !t.ki ? ' checked' : '') + (t.ki ? ' disabled data-ki="1"' : '') + '> ' + esc(t.nev) + (t.ki ? ' (kikapcsolva)' : '') + '</label>';
     }).join('') + '</div>' +
     '<div class="rb-lbl">Források</div><div class="row" style="gap:6px 18px">' + chk('feed', 'Napi hírfolyam (AI-val értékelt hírek)') + chk('sci', 'Tudományos források (AI-val értékelt cikkek)') + chk('deep', 'AI mély keresés találatai') +
-    chk('onlyRead', 'A hírfolyamból csak az elolvasottak', 'Csak azok a hírek, amelyeknek a szövegét a rendszer beolvasta és összefoglalta') + '</div>' +
+    chk('onlyRead', 'A hírfolyamból csak az elolvasottak', 'Csak azok a hírek, amelyeknek a szövegét a rendszer beolvasta és összefoglalta') +
+    (k === 'an' ? chk('dives', 'Mélyfúrások eredményeinek felhasználása', 'A Mélyfúrás fülön készült elemzések (változók, összevetés, nyitott kérdések) is bekerülnek') : '') + '</div>' +
     '<div class="grid2" style="margin-top:8px">' +
     '<div><label class="f" for="' + k + '-minrel">Legalább ennyi AI-relevancia</label><select id="' + k + '-minrel" data-fk="minRel">' +
       [1, 2, 3, 4, 5].map(function(n){ return '<option value="' + n + '"' + (f.minRel === n ? ' selected' : '') + '>' + n + (n === 3 ? ' (ajánlott)' : (n === 1 ? ' (minden értékelt)' : (n === 5 ? ' (csak a legjobbak)' : ''))) + '</option>'; }).join('') + '</select>' +
@@ -3239,7 +3277,8 @@ function fltStatsRender(k){
     (low ? ' <b>Legalább ' + min + ' kell.</b>' : '') +
     (skipped.length ? '<ul class="small">' + skipped.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
     (wait ? '<div class="small">Az AI-val még nem értékelt tételeket a <a href="#" data-goto="news">Hírek és szakmai források</a> oldalon értékelheted (AI-válogatás, Elolvasás), utána újra bekerülhetnek.</div>' : '') +
-    (s.items.length ? '<details style="margin-top:6px"><summary class="small">A bekerülő források listája</summary><div class="flt-items">' + s.items.map(function(x){
+    (k === 'an' ? '<div class="small" style="margin-top:6px">' + (f.dives ? (s.dives ? s.dives + ' mélyfúrás eredménye is bekerül az elemzésbe.' : 'Még nincs mélyfúrás (a Mélyfúrás fülön készíthető), ezért ez most nem számít.') : 'A mélyfúrások nem kerülnek be.') + '</div>' : '') +
+    (s.items.length && k !== 'dv' ? '<details style="margin-top:6px"><summary class="small">A bekerülő források listája</summary><div class="flt-items">' + s.items.map(function(x){
       return '<div class="it"><span class="muted">[' + x.n + ']</span><span class="tag ' + AN_KIND[x.kind][1] + '">' + esc(AN_KIND[x.kind][0]) + '</span><span>' + esc(x.title) +
         ' <span class="xs muted">· ' + esc(x.topic) + ' · ' + x.rel + '/5' + (x.date ? ' · ' + esc(x.date) : '') + ' · ' + esc(x.basis) + '</span></span></div>';
     }).join('') + '</div></details>' : '');
@@ -3334,6 +3373,14 @@ function anReportHtml(){
   h += '<h3>Mit jelent a doktori témának?</h3>' + ((r.doktori_temanak || []).length ? '<ul>' + r.doktori_temanak.map(function(x){
     return '<li><b>' + esc(x.szempont) + '.</b> ' + esc(x.jelentes) + ((x.hir_forrasok || []).length || (x.tud_forrasok || []).length ? '<br><span class="xs muted">Fejlemények: </span>' + (refs(x.hir_forrasok) || '<span class="xs muted">nincs</span>') +
       ' <span class="xs muted">Kutatás: </span>' + (refs(x.tud_forrasok) || '<span class="xs muted">nincs</span>') : '') + '</li>'; }).join('') + '</ul>' : '<p class="small muted">Nincs külön kapcsolódási szempont.</p>');
+  if ((r.melyfuras || []).length) {
+    h += '<h3>Mélyfúrások eredménye</h3>' + r.melyfuras.map(function(m){
+      return '<div class="an-th"><h4>' + esc(m.cim) + ' <span class="xs muted">' + esc(huDate(m.created_at)) + '</span></h4><p class="small">' + esc(m.osszegzes) + '</p>' +
+        '<p class="xs muted">Érintett tételek: ' + m.tetelek.map(function(t){ return t.n ? '<a class="ref" href="' + esc(safeUrl(t.url)) + '" target="_blank" rel="noopener noreferrer">[' + t.n + ']</a>' : esc(t.title) + ' (nincs a forráslistán)'; }).join(' ') + '</p>' +
+        (m.valtozok.length ? '<p class="small"><b>Kutatási változók:</b> ' + m.valtozok.map(function(v){ return esc(v.valtozo) + ' (' + esc(DV_ROLE[v.szerep] || v.szerep) + ')'; }).join('; ') + '</p>' : '') +
+        (m.nyitott_kerdesek.length ? '<p class="small"><b>Nyitott kérdések:</b> ' + m.nyitott_kerdesek.map(esc).join(' | ') + '</p>' : '') + '</div>';
+    }).join('');
+  }
   h += '<h3>Olvasási javaslat</h3>';
   AN.meta.readCats.forEach(function(c){
     var items = (r.olvasasi_javaslat || {})[c.id] || [], cat = AN_CATS[c.id];
@@ -3603,6 +3650,136 @@ $('t-kt').addEventListener('change', function(ev){
 $('kt-cons').addEventListener('input', function(){ KT.cons = $('kt-cons').value; });
 $('kt-flt').addEventListener('change', function(ev){ fltChange('kt', ev); });
 $('kt-flt').addEventListener('input', function(ev){ if (ev.target.type === 'number') fltChange('kt', ev); });
+
+
+/* ---------- 2.0: Mélyfúrás ---------- */
+var DV = { sel: {}, list: [], cur: null, data: null, busy: false, readonly: false, timer: null, web: false, focus: '' };
+var DV_MAX = 6;
+var DV_ROLE = { fuggo: 'függő', magyarazo: 'magyarázó', kontroll: 'kontroll', moderator: 'moderátor', mediator: 'mediátor', egyeb: 'egyéb' };
+
+function dvEnter(){
+  $('dv-err').textContent = '';
+  return anLoadMeta().then(function(){ return call('dvList'); }).then(function(l){
+    DV.list = l.items || []; DV.readonly = AN.readonly;
+    if (anNoPlan('dv')) return;
+    show('dv-setup', !DV.readonly);
+    if (!DV.readonly) {
+      FLT_ON.dv = dvListRender; fltRender('dv'); fltDisable('dv', DV.busy);
+      modelSelect('dv-model', AN.meta.defaultModel);
+      $('dv-focus').value = DV.focus; $('dv-web').checked = DV.web;
+    }
+    dvListRender(); dvHist();
+    if (!DV.cur && DV.list.length) return dvOpen(DV.list[0].dv_id, true);
+    dvRenderOut();
+  }).catch(function(e){ $('dv-err').textContent = e.message; });
+}
+function dvKeys(){ return Object.keys(DV.sel); }
+function dvListRender(){
+  var f = FLT.dv, items = (f && f.stats && f.stats.items) || [], n = dvKeys().length;
+  $('dv-selcount').textContent = '(' + n + ' / ' + DV_MAX + ')';
+  $('dv-sel').innerHTML = n ? dvKeys().map(function(k){
+    return '<span class="tag t-topic" style="margin:0 6px 4px 0">' + esc(DV.sel[k].title) + ' <a href="#" data-dvdrop="' + esc(k) + '" aria-label="Kijelölés törlése" style="text-decoration:none">×</a></span>';
+  }).join('') : '<span class="muted">Még nincs kijelölt tétel. Jelölj ki a lenti listából.</span>';
+  $('dv-list').innerHTML = items.length ? items.map(function(x){
+    var k = x.kind + ':' + x.ref, on = !!DV.sel[k], full = !on && n >= DV_MAX;
+    return '<label class="it" style="grid-template-columns:26px auto 1fr;cursor:pointer' + (full ? ';opacity:.5' : '') + '"><input type="checkbox" data-dvk="' + esc(k) + '"' + (on ? ' checked' : '') + (full ? ' disabled' : '') + '><span class="tag ' + AN_KIND[x.kind][1] + '">' + esc(AN_KIND[x.kind][0]) + '</span><span>' + esc(x.title) +
+      ' <span class="xs muted">· ' + esc(x.topic) + ' · ' + x.rel + '/5' + (x.date ? ' · ' + esc(x.date) : '') + ' · ' + esc(x.basis) + '</span></span></label>';
+  }).join('') : '<p class="small muted">A beállított szűrőkkel nincs AI-val értékelt tétel. Értékelj a Hírek és szakmai források fülön, vagy lazíts a szűrőn.</p>';
+  dvBtns();
+}
+function dvBtns(){
+  var ok = dvKeys().length >= 1;
+  $('dv-run').disabled = DV.busy || DV.readonly || !ok;
+  $('dv-preview').disabled = DV.busy || DV.readonly || !ok;
+}
+function dvArgs(){
+  return { tpl_id: AN.meta.tpl.tpl_id, items: dvKeys().map(function(k){ return { kind: DV.sel[k].kind, ref: DV.sel[k].ref }; }),
+    focus: $('dv-focus').value, use_web: $('dv-web').checked, model: $('dv-model').value };
+}
+function dvHist(){
+  $('dv-hist').innerHTML = DV.list.length ? DV.list.map(function(x){
+    return '<div class="tp-item' + (x.dv_id === DV.cur ? ' on' : '') + '" data-dvopen="' + esc(x.dv_id) + '" tabindex="0" role="button"><div class="tp-name">' + esc(x.cim || 'Mélyfúrás') + '</div><div class="xs muted">' +
+      esc(huDate(x.created_at) + ' ' + String(x.created_at).slice(11, 16)) + ' · ' + x.item_count + ' tétel' + (x.params && x.params.use_web ? ', webkereséssel' : '') + ' · ' + x.valtozok + ' változó · ' + esc(x.model) + ' · ' + anFmtCost(x.cost_usd) + '</div></div>';
+  }).join('') : '<p class="small muted">Még nincs mélyfúrás ezzel a sablonnal.</p>';
+}
+function dvOpen(id, quiet){
+  if (!quiet) $('dv-err').textContent = '';
+  return call('dvGet', { dv_id: id }).then(function(d){ DV.cur = id; DV.data = d; dvRenderOut(); dvHist(); })
+    .catch(function(e){ $('dv-err').textContent = e.message; });
+}
+function dvRun(){
+  if (DV.busy || DV.readonly || !dvKeys().length) return;
+  $('dv-err').textContent = '';
+  DV.busy = true; fltDisable('dv', true); dvBtns();
+  var t0 = Date.now(), web = $('dv-web').checked;
+  var tick = function(){ $('dv-run-o').innerHTML = '<span class="spin"></span>A mélyfúrás készül (' + (web ? 'webkereséssel általában 2-4 perc' : 'általában 1-2 perc') + ')... ' + Math.round((Date.now() - t0) / 1000) + ' mp'; };
+  tick(); DV.timer = setInterval(tick, 1000);
+  call('dvRun', dvArgs()).then(function(d){
+    DV.cur = d.dv.dv_id; DV.data = d;
+    DV.list.unshift({ dv_id: d.dv.dv_id, created_at: d.dv.created_at, cim: d.content.cim, item_count: d.dv.item_count, params: d.dv.params, valtozok: d.content.kutatasi_valtozok.length, model: d.dv.model, cost_usd: d.dv.cost_usd });
+    dvRenderOut(); dvHist();
+    $('dv-run-o').textContent = 'Kész: ' + anFmtCost(d.dv.cost_usd) + ', ' + Math.round(d.dv.ms / 1000) + ' mp.';
+  }).catch(function(e){ $('dv-err').textContent = e.message; $('dv-run-o').textContent = ''; })
+    .then(function(){ clearInterval(DV.timer); DV.busy = false; fltDisable('dv', false); dvBtns(); });
+}
+function dvPreview(){ anPvOpen('Mélyfúrás', call('dvPreview', dvArgs()), 'A kijelölt tételek szövege (cikkszöveg vagy absztrakt) kerül a modellhez. '); }
+
+function dvDocHtml(){
+  var d = DV.data, c = d.content, src = d.sources, p = d.dv.params || {};
+  var h = '<article class="card brief an-doc">';
+  h += '<div class="profile"><b>' + esc(AN.meta.tpl.name) + '</b> · ' + d.dv.item_count + ' tétel · ' + (p.use_web ? 'webkereséssel' : 'webkeresés nélkül') + (p.focus ? ' · fókusz: ' + esc(p.focus) : '') +
+    '<br>' + esc(huDate(d.dv.created_at) + ' ' + String(d.dv.created_at).slice(11, 16)) + ' · ' + anMetaLine(d.dv) + '</div>';
+  h += '<h2>' + esc(c.cim) + '</h2><p class="lead">' + esc(c.osszegzes) + '</p>';
+  if (c._csonka) h += '<div class="kt-warn">A modell válasza hossza miatt megszakadt, ezért a mélyfúrás hiányos lehet. Jelölj ki kevesebb tételt, és futtasd újra.</div>';
+  if (c._hianyzo_tetel) h += '<p class="xs muted">A modell ' + c._hianyzo_tetel + ' kijelölt tételhez nem adott érvényes kivonatot.</p>';
+  h += '<h3>Tételek</h3>' + c.tetelek.map(function(t){
+    var s = src[t.forras - 1]; if (!s) return '';
+    return '<div class="an-th"><h4><span class="muted">[' + t.forras + ']</span> <a href="' + esc(safeUrl(s.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(s.title) + '</a> <span class="tag ' + AN_KIND[s.kind][1] + '">' + esc(AN_KIND[s.kind][0]) + '</span></h4>' +
+      '<p class="small">' + esc(t.kivonat) + '</p>' + (t.kulcsallitasok.length ? '<ul class="small">' + t.kulcsallitasok.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+      (t.miert_fontos ? '<p class="small"><b>Miért fontos:</b> ' + esc(t.miert_fontos) + '</p>' : '') + (t.bizonyitek ? '<p class="xs muted">Alap: ' + esc(t.bizonyitek) + '</p>' : '') + '</div>';
+  }).join('');
+  var ov = c.osszevetes;
+  if (ov.egyezesek.length || ov.ellentmondasok.length) h += '<h3>Összevetés</h3><div class="an-two small"><div><div class="rb-lbl">Miben egyeznek</div><ul>' + (ov.egyezesek.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') || '<li class="muted">nincs</li>') +
+    '</ul></div><div><div class="rb-lbl">Miben mondanak ellent</div><ul>' + (ov.ellentmondasok.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') || '<li class="muted">nincs</li>') + '</ul></div></div>';
+  if (c.kapcsolodo_forrasok.length) h += '<h3>Kapcsolódó források (webkereséssel találta a modell)</h3><ul class="small">' + c.kapcsolodo_forrasok.map(function(w){
+    return '<li><a href="' + esc(safeUrl(w.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(w.cim) + '</a> <span class="xs muted">' + esc(w.kiado) + (w.datum ? ' · ' + esc(w.datum) : '') + '</span>' + (w.mire_jo ? '<div class="xs">' + esc(w.mire_jo) + '</div>' : '') + '</li>'; }).join('') + '</ul>' +
+    '<p class="xs muted">Ezeket a modell találta meg a keresésben, de nem szerepelnek a gyűjtött listán: a felhasználás előtt nyisd meg és ellenőrizd őket.</p>';
+  else if (p.use_web) h += '<h3>Kapcsolódó források</h3><p class="small muted">A webkeresés nem hozott ellenőrizhető, új forrást.' + (c._elvetett_web ? ' (' + c._elvetett_web + ' jelzett oldalt a rendszer elvetett, mert nem szerepelt a keresési eredményekben, vagy már a kijelölt tételek között volt.)' : '') + '</p>';
+  h += '<h3>Kutatási változók</h3>' + (c.kutatasi_valtozok.length ? '<div class="tablewrap"><table><thead><tr><th>Változó</th><th>Szerep</th><th>Mérés</th><th>Tételek</th></tr></thead><tbody>' + c.kutatasi_valtozok.map(function(v){
+    return '<tr><td><b>' + esc(v.valtozo) + '</b></td><td>' + esc(DV_ROLE[v.szerep] || v.szerep) + '</td><td>' + esc(v.meres) + '</td><td>' + anRefs(src, v.forras) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="small muted">A tételek alapján a modell nem javasolt változót.</p>');
+  if (c.nyitott_kerdesek.length) h += '<h3>Nyitott kérdések</h3><ul class="small">' + c.nyitott_kerdesek.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+  h += '<h3>Korlátok</h3><p class="small">' + esc(c.korlatok) + '</p><h3>Forráslista</h3>' + anSourceList(src.map(function(x){ return Object.assign({ title_orig: '' }, x); }));
+  h += '<div class="row noprint" style="margin-top:12px"><button class="btn sec sm" type="button" data-dvact="print">Nyomtatás vagy PDF</button>' +
+    (DV.readonly ? '' : '<button class="btn sm" type="button" data-dvact="toan">Tovább az Elemzéshez (ez a mélyfúrás bekerül)</button>') + '</div></article>';
+  return h;
+}
+function dvRenderOut(){ $('dv-out').innerHTML = DV.data && DV.data.content ? dvDocHtml() : ''; }
+
+$('t-dv').addEventListener('click', function(ev){
+  var g = ev.target.closest('[data-goto]');
+  if (g) { ev.preventDefault(); var tb = document.querySelector('[data-tab="' + g.getAttribute('data-goto') + '"]'); if (tb) tb.click(); return; }
+  var dr = ev.target.closest('[data-dvdrop]');
+  if (dr) { ev.preventDefault(); delete DV.sel[dr.getAttribute('data-dvdrop')]; dvListRender(); return; }
+  var o = ev.target.closest('[data-dvopen]');
+  if (o) { if (!DV.busy) dvOpen(o.getAttribute('data-dvopen')); return; }
+  var b = ev.target.closest('[data-dvact]');
+  if (!b) return;
+  var act = b.getAttribute('data-dvact');
+  if (act === 'run') dvRun(); else if (act === 'preview') dvPreview(); else if (act === 'print') window.print();
+  else if (act === 'toan') { var tb2 = document.querySelector('[data-tab="an"]'); if (tb2) tb2.click(); }
+});
+$('t-dv').addEventListener('change', function(ev){
+  var t = ev.target, k = t.getAttribute && t.getAttribute('data-dvk');
+  if (k) {
+    if (t.checked) { var x = ((FLT.dv && FLT.dv.stats && FLT.dv.stats.items) || []).filter(function(i){ return i.kind + ':' + i.ref === k; })[0]; if (x && dvKeys().length < DV_MAX) DV.sel[k] = { kind: x.kind, ref: x.ref, title: x.title }; }
+    else delete DV.sel[k];
+    dvListRender(); return;
+  }
+  if (t.id === 'dv-web') DV.web = t.checked;
+});
+$('dv-focus').addEventListener('input', function(){ DV.focus = $('dv-focus').value; });
+$('dv-flt').addEventListener('change', function(ev){ fltChange('dv', ev); });
+$('dv-flt').addEventListener('input', function(ev){ if (ev.target.type === 'number') fltChange('dv', ev); });
 
 /* END AN-JS */
 /* ---------- Admin ---------- */

@@ -14,7 +14,7 @@
  * A gyűjtő függvény (anCollect_) közös a Terv.gs-sel: a kutatási terv ugyanezt a forráslistát és számozást használja.
  */
 
-if (typeof PROMPTS.sci_rank === 'undefined') throw new Error('Az Elemzes fájlnak a Sci fájl után kell következnie (a szerkesztőben húzd lejjebb).');
+if (typeof PROMPTS.dv_run === 'undefined') throw new Error('Az Elemzes fájlnak a Melyfuras fájl után kell következnie (sorrend: Kód, Kutatoi, Sablon, Hirek, Feed, Sci, Melyfuras, Elemzes, Terv).');
 
 APP_VERSION = '2.0-dev-7';
 
@@ -50,7 +50,8 @@ var AN_VARS = {
   osszetetel: 'a forráslista összetétele',
   kuszob: 'a legkisebb AI-relevancia, amellyel egy tétel bekerült',
   darab: 'a források száma',
-  forrasok: 'a számozott forráslista (típus, témakör, cím, kiadó, kivonat, AI-indok)'
+  forrasok: 'a számozott forráslista (típus, témakör, cím, kiadó, kivonat, AI-indok)',
+  melyfuras: 'a hallgató mélyfúrásainak összegzése, változói és nyitott kérdései (vagy: nincs mélyfúrás)'
 };
 
 PROMPTS.an_report = {
@@ -59,7 +60,7 @@ PROMPTS.an_report = {
   vars: tplVars_(AN_VARS),
   sample: tplSample_({
     idoszak: 'az elmúlt 14 nap hírei', temakorok: 'K1 | Keresletelőrejelzés a gyorsan forgó termékeknél: gépi tanulásos és idősoros modellek az FMCG-kiskereskedelemben.',
-    osszetetel: '1 hír a napi hírfolyamból, 1 tudományos cikk', kuszob: '3', darab: '2',
+    osszetetel: '1 hír a napi hírfolyamból, 1 tudományos cikk', kuszob: '3', darab: '2', melyfuras: '(nincs mélyfúrás)',
     forrasok: '[1] Típus: hír (napi hírfolyam) | Témakör: Keresletelőrejelzés | AI-relevancia: 4/5\nCím: Az UNFI kiterjeszti az AI-alapú előrejelzést a beszállítókra\nKiadó: Distribution Strategy | Megjelenés: 2026-12-08\nAlap: a cikk szövege alapján\nKivonat: A nagykereskedő a beszállítói hálózatra is kiterjeszti az AI-modellt.\n\n' +
       '[2] Típus: tudományos cikk | Témakör: Keresletelőrejelzés | AI-relevancia: 5/5\nCím: Machine learning for grocery demand forecasting\nSzerzők, folyóirat: Kovács A.; Smith J., Int. J. of Forecasting | Megjelenés: 2024\nAlap: az absztrakt alapján\nKivonat: Gradiens boosting és LSTM összehasonlítása 1200 termék heti eladásain.'
   }),
@@ -82,7 +83,10 @@ PROMPTS.an_report = {
         '{{temakorok}}',
         '',
         'Forráslista ({{darab}} tétel):',
-        '{{forrasok}}'
+        '{{forrasok}}',
+        '',
+        'Mélyfúrások (a hallgató által kijelölt tételek mélyebb elemzése; ezt is építsd be a megállapításokba, a szakirodalmi képbe és a doktori témának szóló részbe, a hivatkozásokat a forráslista sorszámaival add meg):',
+        '{{melyfuras}}'
       ].join('\n') },
     { id: 'szabalyok', label: '4. Minőségi szabályok', role: 'system',
       text: [
@@ -153,7 +157,7 @@ function anOpts_(ss, a) {
   var hard = Math.min(AN_ITEMS_HARD_MAX, Number(cfgVal_(ss, 'AN_MAX_ITEMS', 60)) || 60);
   return {
     minRel: anInt_(a.min_rel, 1, 5, 3), days: anInt_(a.days, 1, 90, 14),
-    feed: anBool_(a.use_feed, true), sci: anBool_(a.use_sci, true), deep: anBool_(a.use_deep, false), onlyRead: anBool_(a.only_read, false),
+    dives: anBool_(a.use_dives, true), feed: anBool_(a.use_feed, true), sci: anBool_(a.use_sci, true), deep: anBool_(a.use_deep, false), onlyRead: anBool_(a.only_read, false),
     max: anInt_(a.max_items, 10, hard, Math.min(hard, 60)), maxCap: hard
   };
 }
@@ -196,7 +200,7 @@ function anCollect_(ss, owner, ctx, topicIds, o) {
 
   if (o.feed) {
     readTable_(ss, 'feed').forEach(function (r) {
-      if (!mine(r)) return;
+      if (!mine(r) || (o.only && !o.only['hir:' + String(r.feed_id)])) return;
       var st = stats.feed; st.total++;
       var rel = r.ai_rel === '' || r.ai_rel == null ? 0 : Number(r.ai_rel) || 0;
       if (!rel) { st.unrated++; return; }
@@ -214,7 +218,7 @@ function anCollect_(ss, owner, ctx, topicIds, o) {
   }
   if (o.deep) {
     readTable_(ss, 'news').forEach(function (r) {
-      if (!mine(r)) return;
+      if (!mine(r) || (o.only && !o.only['mely:' + String(r.news_id)])) return;
       var st = stats.news; st.total++;
       var rel = Number(r.relevance) || 1;
       if (rel < o.minRel) { st.low++; return; }
@@ -228,7 +232,7 @@ function anCollect_(ss, owner, ctx, topicIds, o) {
   }
   if (o.sci) {
     readTable_(ss, 'sci').forEach(function (r) {
-      if (!mine(r)) return;
+      if (!mine(r) || (o.only && !o.only['tud:' + String(r.sci_id)])) return;
       var st = stats.sci; st.total++;
       var rel = r.ai_rel === '' || r.ai_rel == null ? 0 : Number(r.ai_rel) || 0;
       if (!rel) { st.unrated++; return; }
@@ -298,7 +302,7 @@ function anCompositionText_(sources) {
   return parts.join(', ') || 'nincs forrás';
 }
 
-function anVars_(ctx, col, o) {
+function anVars_(ctx, col, o, dv) {
   var vars = tplPromptVars_(ctx.f);
   vars.idoszak = o.feed || o.deep ? 'a hírek az elmúlt ' + o.days + ' napból (' + col.from + ' és ' + col.today + ' között) valók; a tudományos cikkeknél az időablak nem szűr' : 'nincs hír a listán, csak tudományos cikkek';
   vars.temakorok = col.topics.map(function (t) { return t.id + ' | ' + t.nev + (t.leiras ? ': ' + t.leiras : ''); }).join('\n');
@@ -306,6 +310,7 @@ function anVars_(ctx, col, o) {
   vars.kuszob = String(o.minRel);
   vars.darab = String(col.sources.length);
   vars.forrasok = col.sources.length ? anSourcesText_(col.sources) : '(a beállított szűrőkkel nincs forrás)';
+  vars.melyfuras = dv && dv.count ? dv.text : '(nincs mélyfúrás, vagy a mélyfúrások felhasználása ki van kapcsolva)';
   return vars;
 }
 
@@ -313,7 +318,7 @@ function anVars_(ctx, col, o) {
 function anStatsOut_(col) {
   var st = col.stats;
   return { feed: st.feed, sci: st.sci, news: st.news, used: col.sources.length, cut: col.cut,
-    items: col.sources.map(function (x) { return { n: x.n, kind: x.kind, topic: x.topic, title: x.title, rel: x.rel, date: x.date, basis: x.basis }; }) };
+    items: col.sources.map(function (x) { return { n: x.n, kind: x.kind, ref: x.ref, topic: x.topic, title: x.title, rel: x.rel, date: x.date, basis: x.basis }; }) };
 }
 
 /** Három cellába tördelt JSON-tárolás (egy cella legfeljebb 50 000 karakter). */
@@ -362,7 +367,10 @@ function anStats_(token, a) {
   ensureSchema_(ss);
   var ctx = anTplCtx_(ss, s, a), o = anOpts_(ss, a);
   var col = anCollect_(ss, s.u, ctx, anTopicIds_(ctx, a.topic_ids), o);
-  return anStatsOut_(col);
+  var out = anStatsOut_(col);
+  out.dives = dvForAnalysis_(ss, s.u, ctx.tpl_id, col.sources).count;
+  out.use_dives = o.dives;
+  return out;
 }
 
 /** Kitöltött előnézet: pontosan ez menne a modellnek. Nem hív modellt. */
@@ -372,7 +380,7 @@ function anPreview_(token, a) {
   ensureSchema_(ss);
   var ctx = anTplCtx_(ss, s, a), o = anOpts_(ss, a);
   var col = anCollect_(ss, s.u, ctx, anTopicIds_(ctx, a.topic_ids), o);
-  var pr = renderPrompt_(ss, 'an_report', anVars_(ctx, col, o));
+  var pr = renderPrompt_(ss, 'an_report', anVars_(ctx, col, o, o.dives ? dvForAnalysis_(ss, s.u, ctx.tpl_id, col.sources) : null));
   var def = PROMPTS.an_report, cur = getPrompt_(ss, 'an_report');
   return { key: 'an_report', name: def.name, version: pr.version, system: pr.system, user: pr.user, learned_on: cur.learned_on, sources: col.sources.length,
     parts: def.parts.map(function (p) { return { id: p.id, label: p.label, role: p.role, locked: !!p.locked }; }) };
@@ -451,7 +459,8 @@ function anRun_(token, a) {
       (wait ? ' ' + wait + ' tétel még nincs AI-val értékelve (a Hírek és szakmai források fülön az AI-válogatással és az Elolvasással lehet őket értékelni).' : ' Gyűjts több anyagot, vagy csökkentsd a relevanciaküszöböt, illetve növeld az időablakot.'));
   }
   var cfg = config_(ss);
-  var pr = renderPrompt_(ss, 'an_report', anVars_(ctx, col, o));
+  var dv = o.dives ? dvForAnalysis_(ss, s.u, ctx.tpl_id, col.sources) : null;
+  var pr = renderPrompt_(ss, 'an_report', anVars_(ctx, col, o, dv));
   var model = pickModel_(a.model, cfg.MODEL_ANALYSIS || 'claude-sonnet-5-5', s);
   var payload = { model: model, max_tokens: 14000, system: pr.system, messages: [{ role: 'user', content: pr.user }] };
   var res = callClaudeRaw_(ss, s.u, 'elemzes', payload);
@@ -461,8 +470,9 @@ function anRun_(token, a) {
   }
   var report = anClean_(p, col.sources, col.topics);
   report._csonka = res.stop === 'max_tokens';
+  report.melyfuras = dv ? dv.snapshots : [];
   var id = 'AN' + Date.now() + Math.floor(Math.random() * 100), at = nowStr_();
-  var params = { topic_ids: ids, min_rel: o.minRel, days: o.days, use_feed: o.feed, use_sci: o.sci, use_deep: o.deep, only_read: o.onlyRead, max_items: o.max, cut: col.cut };
+  var params = { topic_ids: ids, min_rel: o.minRel, days: o.days, use_feed: o.feed, use_sci: o.sci, use_deep: o.deep, only_read: o.onlyRead, use_dives: o.dives, dive_count: dv ? dv.count : 0, max_items: o.max, cut: col.cut };
   var stats = anStatsOut_(col); delete stats.items;
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);

@@ -1,9 +1,9 @@
-// Tesztszerver az Elemzés és Kutatási terv felület böngészős teszthez (e2e_elemzes.py). Seedelt hal1 sablon, témakörterv, értékelt hírek és cikkek.
+// Tesztszerver az Elemzés, Kutatási terv és Mélyfúrás felület böngészős teszthez (e2e_elemzes.py). Seedelt hal1 sablon, témakörterv, értékelt hírek és cikkek.
 const http = require('http');
 const assert = require('assert');
 const { makeEnv } = require('./gas.js');
 const SRC = process.env.SRC || require('path').resolve(__dirname, '../src');
-const files = ['Kod.gs', 'Kutatoi.gs', 'Sablon.gs', 'Hirek.gs', 'Feed.gs', 'Sci.gs', 'Elemzes.gs', 'Terv.gs'].map(f => SRC + '/' + f);
+const files = ['Kod.gs', 'Kutatoi.gs', 'Sablon.gs', 'Hirek.gs', 'Feed.gs', 'Sci.gs', 'Melyfuras.gs', 'Elemzes.gs', 'Terv.gs'].map(f => SRC + '/' + f);
 
 let serverClaude = 0, claudeLog = [];
 function sourcesOf(u) {
@@ -15,7 +15,18 @@ function claudeBody(p) {
   const sys = String(p.system || ''), u = String((p.messages[0] || {}).content || '');
   claudeLog.push({ sys, u, model: p.model, max: p.max_tokens });
   let obj;
-  if (/Kutatásmódszertani tanácsadó vagy\. Gyakorló vezetőket/.test(sys)) {
+  if (/mélyebben elemzel néhány kiválasztott/.test(sys)) {
+    const n = (u.match(/^\[\d+\] Típus:/gm) || []).length;
+    obj = { cim: 'Mélyfúrás teszt', osszegzes: 'Összegzés.',
+      tetelek: [{ forras: 1, kivonat: 'K1', kulcsallitasok: ['a', 'b'], bizonyitek: 'szöveg', miert_fontos: 'm' }, { forras: 1, kivonat: 'dupla', kulcsallitasok: [], bizonyitek: '', miert_fontos: '' },
+        { forras: 9, kivonat: 'nincs ilyen', kulcsallitasok: [], bizonyitek: '', miert_fontos: '' }, { forras: n, kivonat: 'Kn', kulcsallitasok: ['c'], bizonyitek: 'absztrakt', miert_fontos: 'm' }],
+      osszevetes: { egyezesek: ['E1'], ellentmondasok: [] },
+      kapcsolodo_forrasok: [{ cim: 'Talált', url: 'https://web.example/a', kiado: 'W', datum: '2026-11-01', mire_jo: 'adat' }, { cim: 'Kitalált', url: 'https://web.example/nincs', kiado: 'X', datum: '', mire_jo: 'x' },
+        { cim: 'Saját tétel', url: 'https://news.example/' + (u.match(/news\.example\/\d+/) || ['x'])[0].split('/')[1], kiado: 'Y', datum: '', mire_jo: 'dup' }],
+      kutatasi_valtozok: [{ valtozo: 'Promóció', szerep: 'magyarazo', meres: 'heti adat', forras: [1, 77] }, { valtozo: 'promóció', szerep: 'fuggo', meres: 'dupla', forras: [] }, { valtozo: 'Ár', szerep: 'furcsa', meres: 'ár', forras: [n] }],
+      nyitott_kerdesek: ['Mi van, ha?'], korlatok: 'Korlát.' };
+    if (p.tools) return { content: [{ type: 'web_search_tool_result', tool_use_id: 'x', content: [{ type: 'web_search_result', url: 'https://web.example/a', title: 't' }] }, { type: 'text', text: JSON.stringify(obj) }], stop_reason: 'end_turn', usage: { input_tokens: 5000, output_tokens: 2000 } };
+  } else if (/Kutatásmódszertani tanácsadó vagy\. Gyakorló vezetőket/.test(sys)) {
     obj = { temakorok: [
       { nev: 'Keresletelőrejelzés', leiras: 'Gépi tanulásos modellek.', kapcsolat_a_temahoz: 'k', tempo: 'lassu', kereses_hu: ['keresletelőrejelzés'], kereses_en: ['demand forecasting'], openalex: ['demand forecasting retail'], kizarasok: [] },
       { nev: 'Saját márka', leiras: 'Árazás és saját márkás termékek.', kapcsolat_a_temahoz: 'k', tempo: 'gyors', kereses_hu: ['saját márka'], kereses_en: ['private label'], openalex: ['private label'], kizarasok: [] },
@@ -60,7 +71,11 @@ function claudeBody(p) {
   return { content: [{ type: 'text', text: JSON.stringify(obj) }], stop_reason: 'end_turn', usage: { input_tokens: 4000, output_tokens: 1500 } };
 }
 
-const env = makeEnv(files, (kind, url, opt) => { serverClaude++; const b = claudeBody(JSON.parse(opt.payload)); return { getResponseCode: () => 200, getContentText: () => JSON.stringify(b) }; });
+const ARTICLE = '<html><article>' + Array.from({ length: 8 }, (_, i) => '<p>Ez a(z) ' + i + '. bekezdés a cikkből, elég hosszú ahhoz, hogy a szövegkinyerő megtartsa a tartalmat.</p>').join('') + '</article></html>';
+let articleFetches = 0;
+const env = makeEnv(files, (kind, url, opt) => {
+  if (!/anthropic/.test(url)) { articleFetches++; return { getResponseCode: () => 200, getContentText: () => ARTICLE, getHeaders: () => ({ 'Content-Type': 'text/html' }) }; }
+  serverClaude++; const b = claudeBody(JSON.parse(opt.payload)); return { getResponseCode: () => 200, getContentText: () => JSON.stringify(b) }; });
 const P = env.post, ok = r => { if (!r.ok) throw new Error(r.error); return r.data; };
 /** A böngésző szerepe: a {__need} lépéseket kiszolgálja, és újraindítja a műveletet. */
 function run(action, token, args) {
@@ -130,7 +145,6 @@ sci(T[1], { ai_rel: 3, doi: '', oa_url: 'https://oa.example/q' });
 sci(T[0], { ai_rel: 3, abstract: '' }, { absztrakt_nelkul: true, osszefoglalo: '', miert_fontos: '' });
 env.appendRow_(ss, 'news', { news_id: 'N1', tpl_id: tpl.tpl_id, owner: 'hal1', topic_id: T[1].id, topic_name: T[1].nev, url: 'https://deep.example/n1', source_name: 'Mély kiadó', title: 'Mély hír', published: D(3),
   date_uncertain: 'FALSE', summary: 'Mély összefoglaló', why: 'mély miért', relevance: 4, status: 'aktiv' });
-
 let browserClaude = 0, keysSeen = [], lastDelay = 0;
 http.createServer((req, res) => {
   let body = ''; req.on('data', c => body += c); req.on('end', () => {

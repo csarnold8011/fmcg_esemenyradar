@@ -2,7 +2,7 @@
 const assert = require('assert');
 const { makeEnv } = require('./gas.js');
 const SRC = process.env.SRC || '/home/claude/fmcg_esemenyradar/dev/src';
-const files = ['Kod.gs', 'Kutatoi.gs', 'Sablon.gs', 'Hirek.gs', 'Feed.gs', 'Sci.gs', 'Elemzes.gs', 'Terv.gs'].map(f => SRC + '/' + f);
+const files = ['Kod.gs', 'Kutatoi.gs', 'Sablon.gs', 'Hirek.gs', 'Feed.gs', 'Sci.gs', 'Melyfuras.gs', 'Elemzes.gs', 'Terv.gs'].map(f => SRC + '/' + f);
 
 let serverClaude = 0, claudeLog = [];
 function sourcesOf(u) {
@@ -14,7 +14,18 @@ function claudeBody(p) {
   const sys = String(p.system || ''), u = String((p.messages[0] || {}).content || '');
   claudeLog.push({ sys, u, model: p.model, max: p.max_tokens });
   let obj;
-  if (/Kutatásmódszertani tanácsadó vagy\. Gyakorló vezetőket/.test(sys)) {
+  if (/mélyebben elemzel néhány kiválasztott/.test(sys)) {
+    const n = (u.match(/^\[\d+\] Típus:/gm) || []).length;
+    obj = { cim: 'Mélyfúrás teszt', osszegzes: 'Összegzés.',
+      tetelek: [{ forras: 1, kivonat: 'K1', kulcsallitasok: ['a', 'b'], bizonyitek: 'szöveg', miert_fontos: 'm' }, { forras: 1, kivonat: 'dupla', kulcsallitasok: [], bizonyitek: '', miert_fontos: '' },
+        { forras: 9, kivonat: 'nincs ilyen', kulcsallitasok: [], bizonyitek: '', miert_fontos: '' }, { forras: n, kivonat: 'Kn', kulcsallitasok: ['c'], bizonyitek: 'absztrakt', miert_fontos: 'm' }],
+      osszevetes: { egyezesek: ['E1'], ellentmondasok: [] },
+      kapcsolodo_forrasok: [{ cim: 'Talált', url: 'https://web.example/a', kiado: 'W', datum: '2026-11-01', mire_jo: 'adat' }, { cim: 'Kitalált', url: 'https://web.example/nincs', kiado: 'X', datum: '', mire_jo: 'x' },
+        { cim: 'Saját tétel', url: 'https://news.example/' + (u.match(/news\.example\/\d+/) || ['x'])[0].split('/')[1], kiado: 'Y', datum: '', mire_jo: 'dup' }],
+      kutatasi_valtozok: [{ valtozo: 'Promóció', szerep: 'magyarazo', meres: 'heti adat', forras: [1, 77] }, { valtozo: 'promóció', szerep: 'fuggo', meres: 'dupla', forras: [] }, { valtozo: 'Ár', szerep: 'furcsa', meres: 'ár', forras: [n] }],
+      nyitott_kerdesek: ['Mi van, ha?'], korlatok: 'Korlát.' };
+    if (p.tools) return { content: [{ type: 'web_search_tool_result', tool_use_id: 'x', content: [{ type: 'web_search_result', url: 'https://web.example/a', title: 't' }] }, { type: 'text', text: JSON.stringify(obj) }], stop_reason: 'end_turn', usage: { input_tokens: 5000, output_tokens: 2000 } };
+  } else if (/Kutatásmódszertani tanácsadó vagy\. Gyakorló vezetőket/.test(sys)) {
     obj = { temakorok: [
       { nev: 'Keresletelőrejelzés', leiras: 'Gépi tanulásos modellek.', kapcsolat_a_temahoz: 'k', tempo: 'lassu', kereses_hu: ['keresletelőrejelzés'], kereses_en: ['demand forecasting'], openalex: ['demand forecasting retail'], kizarasok: [] },
       { nev: 'Saját márka', leiras: 'Árazás és saját márkás termékek.', kapcsolat_a_temahoz: 'k', tempo: 'gyors', kereses_hu: ['saját márka'], kereses_en: ['private label'], openalex: ['private label'], kizarasok: [] },
@@ -59,7 +70,11 @@ function claudeBody(p) {
   return { content: [{ type: 'text', text: JSON.stringify(obj) }], stop_reason: 'end_turn', usage: { input_tokens: 4000, output_tokens: 1500 } };
 }
 
-const env = makeEnv(files, (kind, url, opt) => { serverClaude++; const b = claudeBody(JSON.parse(opt.payload)); return { getResponseCode: () => 200, getContentText: () => JSON.stringify(b) }; });
+const ARTICLE = '<html><article>' + Array.from({ length: 8 }, (_, i) => '<p>Ez a(z) ' + i + '. bekezdés a cikkből, elég hosszú ahhoz, hogy a szövegkinyerő megtartsa a tartalmat.</p>').join('') + '</article></html>';
+let articleFetches = 0;
+const env = makeEnv(files, (kind, url, opt) => {
+  if (!/anthropic/.test(url)) { articleFetches++; return { getResponseCode: () => 200, getContentText: () => ARTICLE, getHeaders: () => ({ 'Content-Type': 'text/html' }) }; }
+  serverClaude++; const b = claudeBody(JSON.parse(opt.payload)); return { getResponseCode: () => 200, getContentText: () => JSON.stringify(b) }; });
 const P = env.post, ok = r => { if (!r.ok) throw new Error(r.error); return r.data; };
 /** A böngésző szerepe: a {__need} lépéseket kiszolgálja, és újraindítja a műveletet. */
 function run(action, token, args) {
@@ -282,8 +297,49 @@ assert.match(runErr('plBase', H1, { tpl_id: tpl.tpl_id, topic_ids: [T[2].id] }),
 // a másik hallgató elemzésére nem lehet tervet építeni
 assert.match(P('plBase', H1, { tpl_id: tpl.tpl_id, an_id: 'NINCS' }).error, /nem található/);
 
+// --- Mélyfúrás
+const feedItems = ok(P('anStats', H1, { tpl_id: tpl.tpl_id, topic_ids: [T[0].id, T[1].id] })).items;
+assert.ok(feedItems.every(x => x.ref), 'a statisztika tételei hordozzák az azonosítót');
+const pickK = (kind, k) => { const x = feedItems.filter(i => i.kind === kind)[k]; return { kind: x.kind, ref: x.ref }; };
+assert.match(P('dvRun', H1, { tpl_id: tpl.tpl_id, items: [] }).error, /legalább egy tételt/);
+assert.match(P('dvRun', H1, { tpl_id: tpl.tpl_id, items: [pickK('hir', 0), pickK('hir', 1), pickK('hir', 2), pickK('tud', 0), pickK('tud', 1), pickK('tud', 2), pickK('tud', 3)] }).error, /legfeljebb 6/);
+assert.match(P('dvRun', H1, { tpl_id: tpl.tpl_id, items: [{ kind: 'hir', ref: 'NINCS' }] }).error, /nem található/);
+assert.match(P('dvRun', H2, { tpl_id: tpl.tpl_id, items: [pickK('hir', 0)] }).error, /A sablon nem található/);
+const unratedFeed = env.table('feed').filter(r => r.ai_rel === '' && r.owner === 'hal1')[0];
+assert.match(P('dvRun', H1, { tpl_id: tpl.tpl_id, items: [{ kind: 'hir', ref: unratedFeed.feed_id }] }).error, /nincs AI-val értékelve|nem található/);
+const pvd = ok(P('dvPreview', H1, { tpl_id: tpl.tpl_id, items: [pickK('hir', 0), pickK('tud', 0)], focus: 'FOKUSZ-X' }));
+assert.equal(pvd.key, 'dv_run'); assert.equal(pvd.parts.length, 7); assert.match(pvd.user, /FOKUSZ-X/); assert.match(pvd.system, /nincs engedélyezve/);
+const itemsD = [pickK('hir', 0), pickK('tud', 0), pickK('tud', 1)];
+const art0 = articleFetches, calls0 = serverClaude;
+const dv = run('dvRun', H1, { tpl_id: tpl.tpl_id, items: itemsD, focus: 'FOKUSZ-Y', use_web: false });
+assert.equal(serverClaude, calls0, 'a mélyfúrás a hallgató kulcsával, a böngészőből fut');
+assert.ok(articleFetches > art0, 'a hír szövegét a szerver letölti, AI nélkül');
+assert.equal(dv.content.tetelek.length, 2, 'dupla és nem létező sorszámú tétel elvetve');
+assert.equal(dv.content.kapcsolodo_forrasok.length, 0, 'webeszköz nélkül nincs kapcsolódó forrás');
+assert.equal(dv.content.kutatasi_valtozok.length, 2, 'a duplikált változó elvetve'); assert.equal(dv.content.kutatasi_valtozok[1].szerep, 'egyeb'); assert.deepEqual(dv.content.kutatasi_valtozok[0].forras, [1]);
+assert.match(claudeLog[claudeLog.length - 1].u, /Szöveg: Ez a\(z\) 0\. bekezdés/, 'a letöltött cikkszöveg a modellnek is átment');
+assert.match(claudeLog[claudeLog.length - 1].u, /FOKUSZ-Y/); assert.equal(claudeLog[claudeLog.length - 1].max, 9000);
+assert.equal(dv.sources.length, 3);
+const dvW = run('dvRun', H1, { tpl_id: tpl.tpl_id, items: itemsD, use_web: true });
+assert.deepEqual(dvW.content.kapcsolodo_forrasok.map(x => x.cim), ['Talált'], 'csak a keresésben szereplő, nem saját oldal marad'); assert.equal(dvW.content._elvetett_web, 2);
+assert.match(claudeLog[claudeLog.length - 1].sys, /legfeljebb 6 keresés/); assert.equal(claudeLog[claudeLog.length - 1].max, 12000);
+const dvl = ok(P('dvList', H1, {})); assert.equal(dvl.items.length, 2); assert.equal(dvl.items[0].cim, 'Mélyfúrás teszt');
+assert.equal(ok(P('dvGet', A, { dv_id: dv.dv.dv_id })).content.cim, 'Mélyfúrás teszt'); assert.match(P('dvGet', H2, { dv_id: dv.dv.dv_id }).error, /nem található/); assert.equal(ok(P('dvList', H2, {})).items.length, 0);
+// az elemzés felhasználja a mélyfúrásokat
+const stD = ok(P('anStats', H1, { tpl_id: tpl.tpl_id })); assert.equal(stD.dives, 2); assert.equal(stD.use_dives, true);
+const anD = run('anRun', H1, { tpl_id: tpl.tpl_id });
+assert.match(claudeLog[claudeLog.length - 1].u, /Mélyfúrás M1: Mélyfúrás teszt/); assert.match(claudeLog[claudeLog.length - 1].u, /Kutatási változók: Promóció \(magyarazo\)/);
+assert.equal(anD.report.melyfuras.length, 2); assert.equal(anD.report.melyfuras[0].valtozok.length, 2); assert.ok(anD.report.melyfuras[0].tetelek.some(t => t.n > 0), 'a mélyfúrás tételei az elemzés sorszámaira képeződnek');
+assert.equal(anD.an.params.dive_count, 2);
+const anN = run('anRun', H1, { tpl_id: tpl.tpl_id, use_dives: false });
+assert.equal(anN.report.melyfuras.length, 0); assert.match(claudeLog[claudeLog.length - 1].u, /nincs mélyfúrás, vagy a mélyfúrások felhasználása ki van kapcsolva/);
+// a terv az elemzésen keresztül megkapja a változókat és a nyitott kérdéseket
+run('plBase', H1, { tpl_id: tpl.tpl_id, an_id: anD.an.an_id, constraints: '' });
+assert.match(claudeLog[claudeLog.length - 1].u, /Mélyfúrás M1: Mélyfúrás teszt/); assert.match(claudeLog[claudeLog.length - 1].u, /Kutatási változók: Promóció \(magyarazo, mérés: heti adat\)/);
+assert.match(claudeLog[claudeLog.length - 1].u, /Nyitott kérdések: Mi van, ha\?/);
+
 // --- promptok az admin számára
 const pr = ok(P('prompts', A, {})) ; const keys = pr.prompts.map(p => p.key);
-['an_report', 'pl_base', 'pl_option', 'pl_compare'].forEach(k => assert.ok(keys.indexOf(k) >= 0, k));
+['an_report', 'dv_run', 'pl_base', 'pl_option', 'pl_compare'].forEach(k => assert.ok(keys.indexOf(k) >= 0, k));
 assert.equal(pr.prompts.find(p => p.key === 'an_report').parts.length, 7);
 console.log('Elemzés és Kutatási terv: minden teszt rendben (' + claudeLog.length + ' modellhívás a végén, szerver: ' + serverClaude + ')');

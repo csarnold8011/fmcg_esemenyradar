@@ -27,6 +27,27 @@ with sync_playwright() as p:
     assert not any(pg.is_visible('#nav-' + x) for x in ('radar', 'brief', 'research')), 'a régi fülek a hallgatónak rejtettek'
     assert pg.is_visible('#t-tpl')
     pg.click('#nav-keys'); pg.fill('#k-anth', 'sk-ant-STUDENT-123'); pg.click('#f-keys button[type=submit]')
+    # ---- Mélyfúrás
+    pg.click('#nav button[data-tab=dv]'); pg.wait_for_selector('#dv-main:not(.hidden)')
+    pg.wait_for_function("document.querySelectorAll('#dv-list input[data-dvk]').length >= 5", timeout=10000)
+    assert pg.is_disabled('#dv-run')
+    n0 = pg.locator('#dv-list input[data-dvk]').count()
+    for i in range(7):
+        if i < 6: pg.locator('#dv-list input[data-dvk]').nth(i).check()
+    assert pg.inner_text('#dv-selcount') == '(6 / 6)', pg.inner_text('#dv-selcount')
+    assert pg.locator('#dv-list input[data-dvk]:not(:checked)').first.is_disabled(), 'a 7. tétel nem jelölhető'
+    for i in range(3): pg.click('#dv-sel a[data-dvdrop] >> nth=0')
+    assert pg.inner_text('#dv-selcount') == '(3 / 6)'
+    pg.fill('#dv-focus', 'külső változók'); pg.check('#dv-web')
+    pg.click('[data-dvact=preview]'); pg.wait_for_selector('#tp-pv textarea')
+    assert 'külső változók' in pg.input_value('#tp-pv textarea >> nth=1') and 'legfeljebb 6 keresés' in pg.input_value('#tp-pv textarea >> nth=0'); pg.click('#tp-pv-close')
+    cl0 = stats()['browserClaude']
+    pg.click('#dv-run'); pg.wait_for_selector('#dv-out .an-doc', timeout=40000)
+    st = stats(); assert st['browserClaude'] - cl0 == 1 and st['serverClaude'] == 0
+    d = pg.text_content('#dv-out')
+    assert 'Mélyfúrás teszt' in d and 'Kutatási változók' in d and 'Nyitott kérdések' in d and 'Kapcsolódó források' in d and 'Talált' in d and 'Kitalált' not in d, d[:900]
+    assert pg.locator('#dv-hist .tp-item').count() == 1
+    pg.screenshot(path='dv1_melyfuras.png', full_page=True)
     # ---- Elemzés
     pg.click('#nav button[data-tab=an]'); pg.wait_for_selector('#an-main:not(.hidden)')
     assert pg.locator('#an-flt input[data-fk=topic]').count() == 3
@@ -52,6 +73,7 @@ with sync_playwright() as p:
     assert 'Egyforrású trend' not in d, 'az egyforrású trendet a backend elveti'
     assert 'Kétforrású trend' in d
     assert pg.locator('#an-out a.ref').count() >= 3 and pg.locator('#an-out a[href^="https://news.example/"]').count() >= 1
+    assert 'Mélyfúrások eredménye' in d and 'Mélyfúrás teszt' in d, 'a mélyfúrás bekerült az elemzésbe'
     assert pg.locator('#an-hist .tp-item').count() == 1
     pg.screenshot(path='an1_elemzes.png', full_page=True)
     # előzmény újranyitása
@@ -96,7 +118,7 @@ with sync_playwright() as p:
     pg.select_option('#viewSel', 'u:hal1'); pg.wait_for_timeout(600)
     pg.click('#nav button[data-tab=an]'); pg.wait_for_selector('.an-doc')
     assert not pg.is_visible('#an-setup') and 'csak olvasásra' in pg.inner_text('#an-active') and pg.locator('[data-anact=mkplan]').count() == 0
-    pg.click('#nav button[data-tab=kt]'); pg.wait_for_selector('.kt-opt')
+    pg.click('#nav button[data-tab=kt]'); pg.wait_for_function("document.getElementById('kt-active').textContent.indexOf('csak olvasásra') >= 0", timeout=10000); pg.wait_for_selector('.kt-opt')
     assert not pg.is_visible('#kt-setup') and pg.locator('[data-ktact=refresh]').count() == 0 and pg.locator('[data-ktact=refreshcmp]').count() == 0
     pg.screenshot(path='kt2_admin.png', full_page=True)
     b.close()

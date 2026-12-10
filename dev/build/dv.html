@@ -1,0 +1,30 @@
+    <!-- ============ MÉLYFÚRÁS (2.0) ============ -->
+    <section id="t-dv" class="hidden">
+      <h1>Mélyfúrás</h1>
+      <p class="muted" style="margin-top:0">Jelölj ki egy vagy több (legfeljebb 6) már összegyűjtött és AI-val értékelt hírt vagy tudományos cikket, és a modell mélyebben elemzi őket: tételenkénti kivonat és kulcsállítás, a tételek összevetése, <b>kutatási változók</b>, nyitott kérdések. Kapcsolóra webkereséssel további, kapcsolódó forrásokat is keres. Az eredmény <b>bekerül az Elemzésbe</b> is, onnan pedig a Kutatási tervbe.</p>
+      <div class="small" id="dv-active" style="margin-bottom:10px"></div>
+      <div class="err" id="dv-err" role="alert"></div>
+      <div id="dv-empty" class="notice hidden"></div>
+      <div id="dv-main" class="hidden">
+        <div class="card noprint" id="dv-setup">
+          <h2 style="margin-top:0">Mit fúrjon meg?</h2>
+          <div id="dv-flt"></div>
+          <div class="rb-lbl">Kijelölt tételek <span class="muted" id="dv-selcount"></span></div>
+          <div id="dv-sel" class="small" style="margin-bottom:6px"></div>
+          <div class="flt-items dv-list" id="dv-list" style="max-height:340px"></div>
+          <label class="f" for="dv-focus" style="margin-top:12px">Szűkítő kérdés vagy fókusz (nem kötelező)</label>
+          <textarea id="dv-focus" rows="2" maxlength="400" placeholder="pl. a külső változók szerepe a keresletelőrejelzésben; vagy: mit jelent ez a saját márkás árazásra"></textarea>
+          <label class="cbx" style="margin-top:10px"><input type="checkbox" id="dv-web"> Kapcsolódó források keresése a weben (drágább: webkeresés, legfeljebb 6 keresés)</label>
+          <div class="row" style="margin-top:12px;align-items:flex-end">
+            <div><label class="f" for="dv-model">Modell</label><select id="dv-model"></select><div class="mhelp" id="dv-model-h"></div></div>
+            <button class="btn sec" type="button" data-dvact="preview" id="dv-preview">Mit kap a modell?</button>
+            <button class="btn" type="button" data-dvact="run" id="dv-run">Mélyfúrás indítása</button>
+            <span class="small muted" id="dv-run-o"></span>
+          </div>
+          <div class="mhelp">Egy modellhívás a saját kulcsodon. Becsült költség webkeresés nélkül 0,1-0,3 USD, webkereséssel 0,3-0,8 USD (Sonnetnél). A hírek cikkszövegét a rendszer a futtatáskor ingyen letölti, ahol lehet.</div>
+        </div>
+        <div id="dv-out" style="margin-top:14px"></div>
+        <details class="card noprint" style="margin-top:14px" id="dv-hist-d"><summary><b>Korábbi mélyfúrások</b></summary><div id="dv-hist"></div></details>
+      </div>
+    </section>
+

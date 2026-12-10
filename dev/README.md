@@ -44,3 +44,11 @@
 - Az elemzés csak AI-val értékelt tételekből dolgozik (hírfolyam, tudományos cikk, opcionálisan mély keresés), a hivatkozásokat a háttér ellenőrzi. A terv három lépésben készül (váz, három opció párhuzamosan, összehasonlítás), a hívások a hallgató kulcsával a böngészőből futnak.
 - **Felület:** `build/elemzes.html|css|js`, `build/terv.js`. Az index-dev.html frissítése: `python3 dev/build/patch_an.py index-dev.html` (ismételhető, BEGIN/END jelölők között cserél).
 - **Tesztek:** `node dev/test/elemzes.js`; böngészős: `node dev/test/server_an.js` (friss indítással, 8788) + `python3 dev/test/e2e_elemzes.py`.
+
+## Mélyfúrás (Melyfuras.gs 2.0-dev-9)
+
+- `src/Melyfuras.gs` (a Sci.gs után, az Elemzes.gs előtt; teljes sorrend: Kód, Kutatoi, Sablon, Hirek, Feed, Sci, Melyfuras, Elemzes, Terv). Lap: `dives`. Műveletek: dvPreview, dvRun, dvGet, dvList. Prompt: `dv_run` (hét részes váz). Config: `MODEL_DIVE`, `DV_TEXT_MAX`.
+- A hallgató 1-6 már AI-val értékelt tételt (hír, mély keresés, tudományos cikk) jelöl ki; egy modellhívás: tételenkénti kivonat és kulcsállítás, összevetés, kutatási változók, nyitott kérdések. Kapcsolóra webkeresés (csak a keresésben szereplő, nem saját oldal kerülhet a kapcsolódó források közé). A hírek szövegét a szerver AI nélkül tölti le (feedRead_).
+- **Elemzés-integráció:** az elemzés alapból felhasználja a legfrissebb 5 mélyfúrást (`use_dives`): a modell kivonatot kap, a jelentés `melyfuras` pillanatképet tárol, a Kutatási terv az elemzésen át megkapja a változókat és a nyitott kérdéseket.
+- **Felület:** `build/dv.html|js` (a patch_an.py illeszti be). A régi Eseményradar, Vezetői és Kutatói briefing a hallgatóknak rejtett, adminnak halvány.
+
