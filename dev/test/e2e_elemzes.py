@@ -25,7 +25,7 @@ with sync_playwright() as p:
     pg.fill('#l-user', 'hal1'); pg.fill('#l-pass', 'jelszo123456'); pg.click('#b-login')
     pg.wait_for_selector('#v-app:not(.hidden)')
     assert not any(pg.is_visible('#nav-' + x) for x in ('radar', 'brief', 'research')), 'a régi fülek a hallgatónak rejtettek'
-    assert pg.is_visible('#t-tpl')
+    pg.wait_for_selector('#t-tpl:not(.hidden)'); pg.wait_for_timeout(800); assert not pg.is_visible('#e-app') or pg.inner_text('#e-app') == ''; assert pg.inner_text('#tp-err') == '' if pg.locator('#tp-err').count() else True
     pg.click('#nav-keys'); pg.fill('#k-anth', 'sk-ant-STUDENT-123'); pg.click('#f-keys button[type=submit]')
     # ---- Mélyfúrás
     pg.click('#nav button[data-tab=dv]'); pg.wait_for_selector('#dv-main:not(.hidden)')

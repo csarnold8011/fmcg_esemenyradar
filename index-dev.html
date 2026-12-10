@@ -995,8 +995,7 @@ function enter(){
   keyNote();
   $('b-role').innerHTML = ROLES.map(function(r){ return '<option>' + esc(r) + '</option>'; }).join('');
   $('b-company').innerHTML = COMPANIES.map(function(r){ return '<option>' + esc(r) + '</option>'; }).join('');
-  loadHome();
-  tab('tpl');
+  loadHome().then(function(){ tab('tpl'); });
 }
 
 function loadHome(){
