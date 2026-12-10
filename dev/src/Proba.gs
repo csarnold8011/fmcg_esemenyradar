@@ -50,6 +50,7 @@ function probaWrite_(sh, rows) {
   var w = rows.reduce(function (m, r) { return Math.max(m, r.length); }, 0);
   rows = rows.map(function (r) { while (r.length < w) r.push(''); return r.map(function (c) { return String(c == null ? '' : c).slice(0, 500); }); });
   sh.getRange(1, 1, rows.length, w).setValues(rows);
+  try { sh.getParent().setActiveSheet(sh); sh.getParent().moveActiveSheet(1); } catch (e) {}   // első fül: így az egész lap olvasható CSV-ként
 }
 
 function probaGoogleNews_(q, lang, days) {
@@ -72,7 +73,7 @@ function probaGoogleNews_(q, lang, days) {
 
 function probaGdelt_(q, lang, days) {
   var langName = lang === 'hu' ? 'hungarian' : 'english';
-  var query = '(' + q + ') sourcelang:' + langName;
+  var query = q + ' sourcelang:' + langName;   // a GDELT zárójelet csak VAGY-kapcsolathoz fogad el, a szavak egyébként ÉS-kapcsolatban állnak
   var url = 'https://api.gdeltproject.org/api/v2/doc/doc?query=' + encodeURIComponent(query) + '&mode=ArtList&format=json&maxrecords=25&sort=datedesc&timespan=' + days + 'd';
   var resp = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
   var code = resp.getResponseCode();

@@ -28,6 +28,7 @@ const found = d.filter(r => r[0] === 'talalat');
 assert.equal(urls.length, 18, 'lekérések');
 assert.equal(found.length, 9 * (2 + 1));
 assert.ok(urls.some(u => /when%3A7d/.test(u)) && urls.some(u => /timespan=7d/.test(u)) && urls.some(u => /sourcelang%3Ahungarian/.test(u)));
+assert.ok(!urls.some(u => /query=%28/.test(u)), 'nincs zárójel a GDELT-lekérdezésben');
 const g = found.find(r => r[1] === 'google_news');
 assert.equal(g[6], 'AI & készlet - Portfolio'); assert.equal(g[8], 'www.portfolio.hu'); assert.match(g[9], /^2026-12-08 11:00/);
 assert.equal(found.find(r => r[1] === 'gdelt')[9], '2026-12-08');
