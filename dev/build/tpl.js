@@ -131,7 +131,7 @@ function tplRunBox(regen){
       '<div class="mhelp">Az előző terv témaköreit is megkapja, és ami jó volt, megtartja. Az előző változat elmentődik.</div></div>' : '') +
     '<div><label class="f" for="tp-model">Modell</label><select id="tp-model"></select><div class="mhelp" id="tp-model-h"></div></div></div>' +
     '<div class="row" style="margin-top:10px"><button class="btn" type="button" data-tpact="run">' + (regen ? 'Újragenerálás' : 'Témakörterv készítése') + '</button>' +
-    '<span class="small muted" id="tp-run-o">Általában 20-60 másodperc.' + (ownKeyMode() ? ' A saját API-kulcsoddal.' : '') + '</span></div>';
+    '<span class="small muted" id="tp-run-o">Általában 20-60 másodperc.' + (ownKeyMode() ? (serverKeyMode() ? ' A szerver kulcsával, az admin engedélyével.' : ' A saját API-kulcsoddal.') : '') + '</span></div>';
 }
 
 function tplTopicHtml(x, i, n, ro){

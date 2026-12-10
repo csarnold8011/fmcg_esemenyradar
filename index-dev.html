@@ -381,6 +381,7 @@ label.chip input{display:none}
 
   <main class="wrap">
     <div class="err" id="e-app" role="alert"></div>
+    <div class="notice hidden" id="keyinfo" style="margin-bottom:14px"></div>
     <div class="notice hidden" id="keynote" style="margin-bottom:14px"><b>Saját API-kulcs szükséges.</b> A gyűjtés, a mélyfúrás és a briefingek a saját Anthropic-kulcsoddal futnak. <button type="button" class="btn sm" onclick="tab('keys')">Kulcs megadása</button> Kulcs nélkül böngészni és a megosztott anyagokat olvasni tudod.</div>
 
     <!-- ============ KIINDULÓ SABLONOK (2.0) ============ -->
@@ -919,6 +920,7 @@ function call(action, args, _r){
   var a = Object.assign({}, args || {});
   if (isAdmin() && S.view && S.view !== 'sajat' && a.view === undefined) a.view = S.view;
   if (_r) a._r = _r;
+  if (ownKeyMode() && KEYS.get('anthropic')) a._own = true;
   return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ action: action, token: S.token, args: a }) })
     .then(function(r){ if (!r.ok) throw new Error('A szerver nem érhető el (HTTP ' + r.status + ').'); return r.json(); })
@@ -1034,8 +1036,8 @@ function dayLock(){
 }
 function modelSelect(id, dflt){
   var el = $(id), ms = S.home.models || [];
-  el.innerHTML = ms.map(function(m){ var dis = m.adminOnly && !isAdmin() && !ownKeyMode();
-    return '<option value="' + esc(m.id) + '"' + (m.id === dflt ? ' selected' : '') + (dis ? ' disabled' : '') + '>' + esc(m.name + ' (' + m.tag + ')' + (dis ? ', csak admin' : '')) + '</option>'; }).join('');
+  el.innerHTML = ms.map(function(m){ var dis = m.adminOnly && !isAdmin() && (!ownKeyMode() || serverKeyMode());
+    return '<option value="' + esc(m.id) + '"' + (m.id === dflt ? ' selected' : '') + (dis ? ' disabled' : '') + '>' + esc(m.name + ' (' + m.tag + ')' + (dis ? (serverKeyMode() ? ', csak saját kulccsal' : ', csak admin') : '')) + '</option>'; }).join('');
   var upd = function(){ var m = ms.filter(function(x){ return x.id === el.value; })[0]; $(id + '-h').textContent = m ? m.help : ''; };
   el.addEventListener('change', upd); upd();
 }
@@ -1246,7 +1248,7 @@ function ddRender(){
   if (missing && !anyRun) {
     var q = DD.quota || {};
     var blocked = q.canStart === false;
-    var ms = ((S.home && S.home.models) || []).map(function(m){ var dis = m.adminOnly && !isAdmin() && !ownKeyMode(); return '<option value="' + esc(m.id) + '"' + (m.id === DD.model ? ' selected' : '') + (dis ? ' disabled' : '') + '>' + esc(m.name + ' (' + m.tag + ')' + (dis ? ', csak admin' : '')) + '</option>'; }).join('');
+    var ms = ((S.home && S.home.models) || []).map(function(m){ var dis = m.adminOnly && !isAdmin() && (!ownKeyMode() || serverKeyMode()); return '<option value="' + esc(m.id) + '"' + (m.id === DD.model ? ' selected' : '') + (dis ? ' disabled' : '') + '>' + esc(m.name + ' (' + m.tag + ')' + (dis ? (serverKeyMode() ? ', csak saját kulccsal' : ', csak admin') : '')) + '</option>'; }).join('');
     h += '<div class="dd-start noprint"><b>' + (P_.elemzes || P_.kivonat || P_.teljes ? 'A mélyfúrás egy része még hiányzik.' : 'Ehhez az eseményhez még nem készült mélyfúrás.') + '</b>' +
       '<p class="small" style="margin:6px 0 10px">A rendszer lekéri a cikket és magyar kivonatot készít belőle, webkereséssel kapcsolódó forrásokat keres (más lapok, hivatalos dokumentum, előzmények, újabb fejlemények), háttérelemzést és kutatási változókat javasol, majd tudományos cikkeket keres az OpenAlexben. Általában 2-4 perc. Az elkészült mélyfúrás mindenki számára megmarad, újranyitni ingyenes.</p>' +
       '<div class="row"><label class="small" for="dd-model"><b>Modell</b></label><select id="dd-model" style="width:auto">' + ms + '</select>' +
@@ -1730,6 +1732,8 @@ var KEYS = {
   clearSession: function(){ try { ['anthropic','openalex'].forEach(function(k){ sessionStorage.removeItem(KEYS.name(k)); }); } catch(e){} }
 };
 function ownKeyMode(){ return !!(S.user && S.user.r !== 'admin'); }
+/* Az admin engedélyezte a szerver kulcsát, és a hallgató nem adott meg sajátot: a hívások a szerveren futnak. */
+function serverKeyMode(){ return !!(ownKeyMode() && S.home && S.home.serverKey && !KEYS.get('anthropic')); }
 function maskKey(k){ k = String(k || ''); return k ? k.slice(0, 7) + '…' + k.slice(-4) : ''; }
 
 function runNeed(n){
@@ -1763,13 +1767,19 @@ function runNeed(n){
 function keysRender(){
   var a = KEYS.get('anthropic'), o = KEYS.get('openalex');
   var w = function(k){ var x = KEYS.where(k); return x === 'eszkoz' ? 'ezen az eszközön megjegyezve' : 'csak ebben a böngészőlapban, bezáráskor törlődik'; };
-  $('k-st').innerHTML = '<div><b>Anthropic:</b> ' + (a ? '<span class="ok">beállítva</span> <code>' + esc(maskKey(a)) + '</code> · ' + esc(w('anthropic')) : '<span class="warn">nincs megadva</span>') + '</div>' +
+  $('k-st').innerHTML = '<div><b>Anthropic:</b> ' + (a ? '<span class="ok">beállítva</span> <code>' + esc(maskKey(a)) + '</code> · ' + esc(w('anthropic')) : (S.home && S.home.serverKey ? '<span class="muted">nincs megadva, az admin engedélyével a szerver kulcsa használható</span>' : '<span class="warn">nincs megadva</span>')) + '</div>' +
     '<div><b>OpenAlex:</b> ' + (o ? '<span class="ok">beállítva</span> <code>' + esc(maskKey(o)) + '</code> · ' + esc(w('openalex')) : '<span class="muted">nincs megadva (a tudományos cikkekhez kell)</span>') + '</div>';
   keyNote();
 }
 function keyNote(){
-  var need = ownKeyMode() && !KEYS.get('anthropic');
+  var sk = !!(ownKeyMode() && S.home && S.home.serverKey);
+  var need = ownKeyMode() && !KEYS.get('anthropic') && !sk;
   show('keynote', need);
+  var ki = $('keyinfo');
+  if (ki) {
+    ki.innerHTML = sk ? '<b>A szerver kulcsa engedélyezve.</b> ' + (KEYS.get('anthropic') ? 'Saját kulcsot is megadtál, ezért a hívások azzal futnak, a te költségedre.' : 'Nem kell saját kulcsot megadnod. Mai keret: ' + esc(String(S.home.serverKey.used)) + ' / ' + esc(String(S.home.serverKey.limit)) + ' USD. Az Opus modell csak saját kulccsal választható.') : '';
+    show('keyinfo', sk);
+  }
 }
 $('f-keys').addEventListener('submit', function(ev){
   ev.preventDefault(); $('k-err').textContent = ''; $('k-ok').textContent = '';
@@ -2010,7 +2020,7 @@ function tplRunBox(regen){
       '<div class="mhelp">Az előző terv témaköreit is megkapja, és ami jó volt, megtartja. Az előző változat elmentődik.</div></div>' : '') +
     '<div><label class="f" for="tp-model">Modell</label><select id="tp-model"></select><div class="mhelp" id="tp-model-h"></div></div></div>' +
     '<div class="row" style="margin-top:10px"><button class="btn" type="button" data-tpact="run">' + (regen ? 'Újragenerálás' : 'Témakörterv készítése') + '</button>' +
-    '<span class="small muted" id="tp-run-o">Általában 20-60 másodperc.' + (ownKeyMode() ? ' A saját API-kulcsoddal.' : '') + '</span></div>';
+    '<span class="small muted" id="tp-run-o">Általában 20-60 másodperc.' + (ownKeyMode() ? (serverKeyMode() ? ' A szerver kulcsával, az admin engedélyével.' : ' A saját API-kulcsoddal.') : '') + '</span></div>';
 }
 
 function tplTopicHtml(x, i, n, ro){
@@ -4206,8 +4216,24 @@ function pBind(){
 }
 function renderUsers(us){
   var rl = { admin: 'admin', felhasznalo: 'felhasználó' };
-  $('users').innerHTML = '<tr><th>Felhasználó</th><th>Név</th><th>Szerepkör</th><th>Létrehozva</th></tr>' + us.map(function(u){ return '<tr><td>' + esc(u.username) + '</td><td>' + esc(u.display_name) + '</td><td>' + esc(rl[u.role] || u.role) + '</td><td>' + esc(u.created_at) + '</td></tr>'; }).join('');
+  $('users').innerHTML = '<tr><th>Felhasználó</th><th>Név</th><th>Szerepkör</th><th>Létrehozva</th><th title="Használhatja-e a szerveren tárolt Anthropic-kulcsot, saját kulcs nélkül">Szerver kulcs</th><th title="Üresen hagyva az alapértelmezett keret érvényes">Napi keret (USD)</th><th>Ma elhasznált</th><th></th></tr>' + us.map(function(u){
+    var ctl = u.role === 'admin' ? '<td colspan="4" class="muted small">a szerver kulcsát használja</td>' :
+      '<td><input type="checkbox" data-uk="on" data-un="' + esc(u.username) + '"' + (u.server_key ? ' checked' : '') + ' aria-label="Szerver kulcs engedélyezése: ' + esc(u.username) + '"></td>' +
+      '<td><input type="number" min="0" max="1000" step="0.1" style="width:90px" data-uk="usd" data-un="' + esc(u.username) + '" value="' + (u.daily_usd === null || u.daily_usd === undefined ? '' : esc(String(u.daily_usd))) + '" placeholder="' + esc(String(u.limit_usd)) + '" aria-label="Napi keret: ' + esc(u.username) + '"></td>' +
+      '<td>' + esc(String(u.used_usd)) + ' USD</td>' +
+      '<td><button class="btn sm" type="button" data-uk="save" data-un="' + esc(u.username) + '">Mentés</button></td>';
+    return '<tr><td>' + esc(u.username) + '</td><td>' + esc(u.display_name) + '</td><td>' + esc(rl[u.role] || u.role) + '</td><td>' + esc(u.created_at) + '</td>' + ctl + '</tr>'; }).join('');
 }
+$('users').addEventListener('click', function(ev){
+  var b = ev.target.closest && ev.target.closest('[data-uk="save"]'); if (!b) return;
+  var un = b.getAttribute('data-un');
+  var on = $('users').querySelector('[data-uk="on"][data-un="' + un + '"]').checked;
+  var usd = $('users').querySelector('[data-uk="usd"][data-un="' + un + '"]').value.trim();
+  b.disabled = true; $('e-user').textContent = '';
+  call('setUserKey', { username: un, on: on, daily_usd: usd })
+    .then(function(us){ renderUsers(us); $('e-user').innerHTML = '<span class="ok">Mentve: ' + esc(un) + (on ? ', a szerver kulcsa engedélyezve.' : ', a szerver kulcsa letiltva.') + ' A hallgatónak újra kell töltenie az oldalt.</span>'; })
+    .catch(function(e){ $('e-user').textContent = e.message; b.disabled = false; });
+});
 $('f-user').addEventListener('submit', function(ev){
   ev.preventDefault(); $('e-user').textContent = '';
   call('addUser', { username: $('u-user').value.trim(), display_name: $('u-name').value.trim(), role: $('u-role').value, password: $('u-pass').value })

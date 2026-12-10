@@ -16,7 +16,7 @@
 
 if (typeof PROMPTS.an_report === 'undefined') throw new Error('A Terv fájlnak az Elemzes fájl után kell következnie (a szerkesztőben húzd lejjebb).');
 
-APP_VERSION = '2.0-dev-10';
+APP_VERSION = '2.0-dev-11';
 
 SCHEMA.plans = ['pl_id', 'tpl_id', 'owner', 'created_at', 'an_id', 'constraints', 'params_json', 'item_count', 'model', 'prompt_ver', 'ok', 'cost_usd', 'ms',
   'content_json', 'content_json2', 'content_json3'];

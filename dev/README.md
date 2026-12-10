@@ -52,3 +52,13 @@
 - **Elemzés-integráció:** az elemzés alapból felhasználja a legfrissebb 5 mélyfúrást (`use_dives`): a modell kivonatot kap, a jelentés `melyfuras` pillanatképet tárol, a Kutatási terv az elemzésen át megkapja a változókat és a nyitott kérdéseket.
 - **Felület:** `build/dv.html|js` (a patch_an.py illeszti be). A régi Eseményradar, Vezetői és Kutatói briefing a hallgatóknak rejtett, adminnak halvány.
 
+
+## Szerver kulcs engedélyezése hallgatónak
+
+Alapból a hallgató a saját Anthropic-kulcsával dolgozik (a böngésző hív, a szerver nem látja a kulcsot). Az Admin fül Felhasználók táblájában felhasználónként bekapcsolható a "Szerver kulcs": ilyenkor a hívások a szerveren tárolt kulccsal futnak, és a hallgató üresen hagyhatja a Kulcsaim mezőt.
+
+- Tárolás: `users.server_key` és `users.daily_usd` oszlop (az `ensureSchema_` veszi fel, APP_VERSION emelésére fut). A kapcsoló azonnal hat, nem kell újra belépni.
+- Keret: felhasználónként napi USD (üresen: `SERVER_KEY_DAILY_USD` config, alapértelmezés 1). A globális `DAILY_CAP_USD` mellette is érvényes. A költséget az `api_calls` lapon a `user` és `key=szerver` sorok adják.
+- Opus csak admin vagy saját kulcs mellett választható. Ha a hallgató saját kulcsot is megad, a böngésző a `_own` jelzést küldi, és a hívás a saját kulcsával fut (a jelzés csak szűkíthet, jogot nem ad).
+- Szerveroldali hívásra az Apps Script 6 perces korlátja vonatkozik.
+- Tesztek: `node dev/test/serverkey.js`, `python3 dev/test/e2e_serverkey.py` (server_an.js mellett).

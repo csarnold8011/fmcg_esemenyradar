@@ -45,7 +45,7 @@ var APP_VERSION = '1.5';
 var ROLES = ['admin', 'felhasznalo'];
 
 var SCHEMA = {
-  users: ['username', 'display_name', 'role', 'salt', 'pw_hash', 'active', 'created_at'],
+  users: ['username', 'display_name', 'role', 'salt', 'pw_hash', 'active', 'created_at', 'server_key', 'daily_usd'],
   config: ['key', 'value', 'note'],
   events: ['event_id', 'url', 'source_name', 'tier', 'published', 'topic', 'geo', 'title_hu', 'summary_hu',
            'why_hu', 'segment_hu', 'direction', 'significance', 'spillover_hu', 'extra_sources_json',
@@ -97,7 +97,7 @@ function pickModel_(requested, fallback, sess) {
   var id = requested || fallback || 'claude-sonnet-5-5';
   var m = MODELS.filter(function (x) { return x.id === id; })[0];
   if (!m) throw new Error('Ismeretlen modell: ' + id);
-  if (m.adminOnly && sess.r !== 'admin' && !delegated_()) throw new Error('A(z) ' + m.name + ' modellt csak admin választhatja.');
+  if (m.adminOnly && sess.r !== 'admin' && !delegated_()) throw new Error('A(z) ' + m.name + ' modellt csak admin vagy saját API-kulccsal lehet választani.');
   return m.id;
 }
 
@@ -355,8 +355,8 @@ function doPost(e) {
     if (!fn) throw new Error('Ismeretlen művelet.');
     var args = req.args || {};
     // Saját kulcsos módban a böngésző a korábbi lépések külső válaszait visszaküldi (_r), a művelet ezekkel újrafut.
-    REQ = { sess: null, resp: Array.isArray(args._r) ? args._r.slice(0, 12) : [], i: 0 };
-    delete args._r;
+    REQ = { sess: null, resp: Array.isArray(args._r) ? args._r.slice(0, 12) : [], i: 0, own: args._own === true, sk: undefined };
+    delete args._r; delete args._own;
     var data = fn(req.token, args);
     return json_({ ok: true, data: data });
   } catch (err) {
@@ -386,6 +386,7 @@ var ACTIONS = {
   adminLog: function (t, a) { return adminLog_(t, a); },
   users: function (t) { return listUsers_(t); },
   addUser: function (t, a) { return addUser_(t, a); },
+  setUserKey: function (t, a) { return setUserKey_(t, a); },
   testApi: function (t) { return testApi_(t); },
   setKey: function (t, a) { return setApiKey_(t, a.key); },
   feedback: function (t, a) { return saveFeedback_(t, a); },
@@ -467,6 +468,7 @@ function seedConfig_(ss) {
 
 /** Az 1.3-ban bevezetett config-kulcsok. Meglévő adatbázisnál az ensureSchema_ veszi fel őket, ha hiányoznak. */
 var CONFIG_V13 = [
+  { key: 'SERVER_KEY_DAILY_USD', value: 1, note: 'Napi USD-keret azoknak a hallgatóknak, akiknek az admin engedélyezte a szerveren tárolt kulcs használatát (felhasználónként felülírható az Admin fülön)' },
   { key: 'MODEL_DEEPDIVE', value: 'claude-sonnet-5-5', note: 'Mélyfúrás alapértelmezett modellje' },
   { key: 'DEEPDIVE_USER_DAILY', value: 5, note: 'Egy felhasználói (hallgatói) fiók naponta legfeljebb ennyi eseményre indíthat új mélyfúrást (a kész mélyfúrás újranyitása ingyenes)' },
   { key: 'DD_MAX_SOURCES', value: 8, note: 'Mélyfúrás: legfeljebb ennyi kapcsolódó forrás' },
@@ -547,6 +549,7 @@ function getHome_(token, a) {
     batches: batches,
     openalexReady: s.r === 'admin' ? !!PropertiesService.getScriptProperties().getProperty('OPENALEX_API_KEY') : true,
     ownKey: s.r !== 'admin',
+    serverKey: s.r !== 'admin' && serverKeyOn_() ? serverKeyLimit_(ss, s.u) : null,
     view: V.view,
     people: s.r === 'admin' ? peopleList_(ss) : [],
     shares: s.r === 'admin' ? shareMap_(ss) : {},
@@ -1510,8 +1513,40 @@ function adminLog_(token, a) {
 function listUsers_(token) {
   requireAdmin_(token);
   return readTable_(db_(), 'users').map(function (u) {
-    return { username: u.username, display_name: u.display_name, role: u.role, active: u.active, created_at: u.created_at };
+    var isUser = u.role !== 'admin';
+    var lim = isUser ? serverKeyLimit_(db_(), u.username) : null;
+    return { username: u.username, display_name: u.display_name, role: u.role, active: u.active, created_at: u.created_at,
+             server_key: isUser && (u.server_key === true || String(u.server_key).toUpperCase() === 'TRUE'),
+             daily_usd: isUser && u.daily_usd !== '' && u.daily_usd !== undefined ? Number(u.daily_usd) : null,
+             limit_usd: lim ? lim.limit : null, used_usd: lim ? lim.used : null };
   });
+}
+
+/** Admin: a felhasználó szerverkulcs-engedélyének és napi keretének beállítása. args: {username, on, daily_usd ('' = alapértelmezett)}. */
+function setUserKey_(token, a) {
+  requireAdmin_(token);
+  var ss = db_();
+  ensureSchema_(ss);
+  var u = findUser_(a.username);
+  if (!u) throw new Error('A felhasználó nem található.');
+  if (u.role === 'admin') throw new Error('Az adminnak nincs szükség engedélyre, ő a szerver kulcsát használja.');
+  var usd = '';
+  if (a.daily_usd !== '' && a.daily_usd !== null && a.daily_usd !== undefined) {
+    usd = Number(a.daily_usd);
+    if (!isFinite(usd) || usd < 0 || usd > 1000) throw new Error('A napi keret 0 és 1000 USD közötti szám legyen.');
+  }
+  var sh = ss.getSheetByName('users');
+  var values = sh.getDataRange().getValues();
+  var head = values[0], ci = head.indexOf('username'), ki = head.indexOf('server_key'), di = head.indexOf('daily_usd');
+  if (ki < 0 || di < 0) throw new Error('A users tábla fejléce még nem frissült. Töltsd újra az oldalt.');
+  for (var i = 1; i < values.length; i++) {
+    if (String(values[i][ci]).toLowerCase() === String(u.username).toLowerCase()) {
+      sh.getRange(i + 1, ki + 1).setValue(a.on === true);
+      sh.getRange(i + 1, di + 1).setValue(usd);
+      return listUsers_(token);
+    }
+  }
+  throw new Error('A felhasználó nem található.');
 }
 
 function addUser_(token, form) {
@@ -2019,9 +2054,14 @@ function callClaudeRaw_(ss, user, purpose, payload) {
   if (/^claude-opus-5/.test(model)) payload.max_tokens = Math.max(Number(payload.max_tokens || 0), 16000);
   // Nem admin munkamenet: a hívást a böngésző indítja a saját kulcsával. A szerverkulcs ide nem kerülhet.
   if (delegated_()) return claudeDelegated_(ss, cfg, user, purpose, payload);
-  if (!REQ.sess || REQ.sess.r !== 'admin') throw new Error('A szerveren tárolt API-kulcsot csak admin munkamenet használhatja.');
+  if (!REQ.sess) throw new Error('A szerveren tárolt API-kulcsot csak bejelentkezett felhasználó használhatja.');
+  if (REQ.sess.r !== 'admin' && !serverKeyOn_()) throw new Error('A szerveren tárolt API-kulcsot csak admin munkamenet, vagy engedéllyel rendelkező felhasználó használhatja.');
   var cap = Number(cfg.DAILY_CAP_USD || 10);
   if (costToday_(ss) >= cap) throw new Error('Elérted a napi API-keretet (' + cap + ' USD). A config lapon emelhető.');
+  if (REQ.sess.r !== 'admin') {
+    var ul = serverKeyLimit_(ss, REQ.sess.u);
+    if (ul.used >= ul.limit) throw new Error('Elérted a mai szerverkulcsos keretedet (' + ul.limit + ' USD). Holnap újra használhatod, vagy adj meg saját API-kulcsot a Kulcsaim oldalon.');
+  }
   var key = PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY');
   if (!key) throw new Error('Nincs beállítva API-kulcs.');
 
@@ -2063,7 +2103,34 @@ function callClaudeRaw_(ss, user, purpose, payload) {
 var REQ = { sess: null, resp: [], i: 0 };
 
 /** Nem admin munkamenetben minden külső hívás a böngészőből, a felhasználó saját kulcsával megy. */
-function delegated_() { return !!(REQ.sess && REQ.sess.r !== 'admin'); }
+function delegated_() {
+  if (!REQ.sess || REQ.sess.r === 'admin') return false;
+  if (REQ.own) return true;
+  return !serverKeyOn_();
+}
+
+/** Engedélyezte-e az admin, hogy a felhasználó a szerveren tárolt kulcsot használja (kérésenként egyszer olvassa a táblát). */
+function serverKeyOn_() {
+  if (!REQ.sess || REQ.sess.r === 'admin') return false;
+  if (REQ.sk === undefined) {
+    var u = findUser_(REQ.sess.u);
+    REQ.sk = !!(u && (u.server_key === true || String(u.server_key).toUpperCase() === 'TRUE'));
+  }
+  return REQ.sk;
+}
+
+/** A felhasználó mai szerverkulcsos költsége és napi kerete (USD). Keret: a felhasználó saját értéke, különben a SERVER_KEY_DAILY_USD config. */
+function serverKeyLimit_(ss, username) {
+  var u = findUser_(username);
+  var lim = u && u.daily_usd !== '' && u.daily_usd !== undefined && u.daily_usd !== null ? Number(u.daily_usd) : NaN;
+  if (!isFinite(lim) || lim < 0) lim = Number(cfgVal_(ss, 'SERVER_KEY_DAILY_USD', 1));
+  if (!isFinite(lim) || lim < 0) lim = 1;
+  var today = todayStr_(), used = 0;
+  readTable_(ss, 'api_calls').forEach(function (c) {
+    if (String(c.ts).slice(0, 10) === today && String(c.user) === String(username) && c.key !== 'sajat') used += Number(c.cost_usd || 0);
+  });
+  return { limit: lim, used: Math.round(used * 1e4) / 1e4 };
+}
 
 /**
  * Delegált Claude-hívás. Ha a soron következő lépés válasza még nincs meg, a művelet egy {__need} jelzéssel áll meg:
